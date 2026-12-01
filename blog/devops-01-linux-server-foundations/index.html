@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 1: Linux server foundations: provisioning, users, SSH and firewalls · tung1883</title>
+<meta name="description" content="What a server is, users and permissions, hardening SSH, default-deny firewalls and defence in depth, with the commands and the reasons behind them.">
+<link rel="canonical" href="https://tung1883.github.io/blog/devops-01-linux-server-foundations/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Part 1: Linux server foundations: provisioning, users, SSH and firewalls · tung1883">
+<meta property="og:description" content="What a server is, users and permissions, hardening SSH, default-deny firewalls and defence in depth, with the commands and the reasons behind them.">
+<meta property="og:url" content="https://tung1883.github.io/blog/devops-01-linux-server-foundations/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-what-a-server-actually-is">1. What a server actually is</a></li><li><a href="#2-everything-is-a-file-and-where-files-live">2. Everything is a file (and where files live)</a></li><li><a href="#3-users-groups-and-permissions">3. Users, groups and permissions</a></li><li><a href="#4-provisioning-the-machine">4. Provisioning the machine</a></li><li><a href="#5-ssh-the-front-door">5. SSH: the front door</a></li><li><a href="#6-the-firewall-default-deny">6. The firewall: default deny</a></li><li><a href="#7-defence-in-depth">7. Defence in depth</a></li><li><a href="#8-verify-do-not-assume">8. Verify, do not assume</a></li><li><a href="#9-make-it-repeatable">9. Make it repeatable</a></li><li><a href="#10-when-things-go-wrong-recovering-from-a-lockout">10. When things go wrong: recovering from a lockout</a></li><li><a href="#11-a-checklist-for-a-new-server">11. A checklist for a new server</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav><nav class="series-box" aria-label="Series"><div class="post-toc-title">DevOps and sysadmin</div><ul><li class="here">Part 1: Linux server foundations: provisioning, users, SSH and firewalls</li><li class="soon">Part 2: Running the application <small>soon</small></li><li class="soon">Part 3: Data, storage and backups <small>soon</small></li><li class="soon">Part 4: DNS, TLS and web-layer hardening <small>soon</small></li><li class="soon">Part 5: CI/CD and zero-downtime deployment <small>soon</small></li><li class="soon">Part 6: Monitoring, performance and incident response <small>soon</small></li></ul></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Part 1: Linux server foundations: provisioning, users, SSH and firewalls</h1>
+    <div class="post-meta">25 Sep 2026 · 24 min read · linux · security · ssh</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-what-a-server-actually-is">1. What a server actually is</a></li><li><a href="#2-everything-is-a-file-and-where-files-live">2. Everything is a file (and where files live)</a></li><li><a href="#3-users-groups-and-permissions">3. Users, groups and permissions</a></li><li><a href="#4-provisioning-the-machine">4. Provisioning the machine</a></li><li><a href="#5-ssh-the-front-door">5. SSH: the front door</a></li><li><a href="#6-the-firewall-default-deny">6. The firewall: default deny</a></li><li><a href="#7-defence-in-depth">7. Defence in depth</a></li><li><a href="#8-verify-do-not-assume">8. Verify, do not assume</a></li><li><a href="#9-make-it-repeatable">9. Make it repeatable</a></li><li><a href="#10-when-things-go-wrong-recovering-from-a-lockout">10. When things go wrong: recovering from a lockout</a></li><li><a href="#11-a-checklist-for-a-new-server">11. A checklist for a new server</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<p>This is the first post in a series on running real software on real servers: the part of engineering that decides whether your code is reachable, safe, and still alive at 3 a.m. The series follows the shape of a production deployment, from a blank virtual machine to a monitored, automatically deployed service.</p>
+<p>Today's topic is <strong>the foundation</strong>: what a Linux server actually is, how users and permissions work, how to provision a machine, how to lock down SSH, and how to put a firewall in front of everything. Nothing later in the series is safe if this layer is wrong, so we will go slowly and explain the <em>why</em> behind every command.</p>
+<p>All examples assume Debian or Ubuntu (the most common choice for a first server) and a root or <code>sudo</code> shell. Commands that change security settings are marked so you do not run them blindly, because <strong>the most common way to lose a server is to lock yourself out of it</strong>.</p>
+<h2 id="1-what-a-server-actually-is">1. What a server actually is</h2>
+<p>A server is not special hardware. It is an ordinary computer running an operating system whose job is to run programs for other computers, continuously, without a person sitting at it. On Linux, that system has four layers worth separating in your head:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it is</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hardware (or virtual hardware)</strong></td>
+<td>CPU, RAM, disk, network card; in the cloud, virtual versions of each</td>
+<td>A 2-vCPU, 4 GB cloud instance</td>
+</tr>
+<tr>
+<td><strong>Kernel</strong></td>
+<td>The one program with full access to hardware; it schedules processes, manages memory, drives devices, enforces permissions</td>
+<td><code>linux 6.x</code></td>
+</tr>
+<tr>
+<td><strong>Userspace</strong></td>
+<td>Everything else: shells, services, libraries, your application</td>
+<td><code>bash</code>, <code>nginx</code>, <code>python</code></td>
+</tr>
+<tr>
+<td><strong>Services (daemons)</strong></td>
+<td>Long-running userspace programs that wait for work</td>
+<td><code>sshd</code>, <code>cron</code>, <code>postgres</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The kernel boundary matters for security. A normal program cannot touch hardware or other programs' memory directly. It asks the kernel through <strong>system calls</strong> (<code>open</code>, <code>read</code>, <code>write</code>, <code>fork</code>, <code>execve</code>, <code>socket</code>...), and the kernel checks whether the caller is <em>allowed</em>. Almost all of system administration is configuring who is allowed to do what.</p>
+<h3 id="the-boot-sequence">The boot sequence</h3>
+<p>When the machine starts, a chain of programs hands control forward until your services are running. Knowing the chain tells you where to look when a server will not come up.</p>
+<pre class="mermaid">flowchart LR
+    FW[&quot;Firmware (UEFI/BIOS) runs self-tests and finds a boot device&quot;] --&gt; BL[&quot;Bootloader (GRUB) loads the kernel and initial RAM disk&quot;]
+    BL --&gt; K[&quot;Kernel starts, mounts the root filesystem, starts PID 1&quot;]
+    K --&gt; INIT[&quot;PID 1: systemd starts units in dependency order&quot;]
+    INIT --&gt; NET[&quot;Network up, filesystems mounted&quot;]
+    NET --&gt; SVC[&quot;Services start: sshd, cron, your app&quot;]
+    SVC --&gt; READY[&quot;Server is reachable&quot;]</pre>
+
+<p>On modern distributions PID 1 is <strong>systemd</strong>, the init system and service manager. You will meet it constantly: <code>systemctl status sshd</code> shows a service, <code>journalctl -u sshd</code> shows its logs. Cloud images also run <strong>cloud-init</strong> early in boot, which reads instructions from the provider (your SSH key, a hostname, a setup script) and applies them. That is how a brand-new VM already knows your key.</p>
+<h2 id="2-everything-is-a-file-and-where-files-live">2. Everything is a file (and where files live)</h2>
+<p>A guiding idea of Unix: <strong>resources are presented as files</strong>. Regular data, directories, devices (<code>/dev/sda</code>), processes (<code>/proc/1234</code>), kernel settings (<code>/proc/sys</code>, <code>/sys</code>), and sockets all appear in one tree and are accessed through the same few calls. That is why the same tool (<code>cat</code>, <code>grep</code>, <code>ls</code>) works on a log, a device and a process.</p>
+<p>The tree follows the <strong>Filesystem Hierarchy Standard</strong>:</p>
+<pre class="mermaid">flowchart TB
+    R[&quot;/ (root)&quot;] --&gt; ETC[&quot;/etc: system-wide configuration (text files)&quot;]
+    R --&gt; VAR[&quot;/var: data that changes: logs, caches, spools, databases&quot;]
+    R --&gt; USR[&quot;/usr: installed programs and libraries (mostly read-only)&quot;]
+    R --&gt; HOME[&quot;/home: users&#x27; personal files&quot;]
+    R --&gt; OPT[&quot;/opt and /srv: add-on software and data served by this machine&quot;]
+    R --&gt; TMP[&quot;/tmp: temporary files, cleared on reboot&quot;]
+    R --&gt; PROC[&quot;/proc and /sys: live view of kernel and processes (not on disk)&quot;]
+    R --&gt; DEV[&quot;/dev: device files&quot;]
+    R --&gt; BOOT[&quot;/boot: kernel and bootloader files&quot;]</pre>
+
+<p>Three habits come from this layout:</p>
+<ul>
+<li><strong>Configuration lives in <code>/etc</code></strong> as plain text. You can read it, diff it, version it and back it up.</li>
+<li><strong>Logs live in <code>/var/log</code></strong> (and in the systemd journal). When something fails, this is where you look first.</li>
+<li><strong>Never store important data in <code>/tmp</code>.</strong></li>
+</ul>
+<p>Two filesystem ideas you will need later:</p>
+<ul>
+<li><strong>Inodes.</strong> A filename is just a directory entry pointing to an <em>inode</em>, which holds the file's metadata (owner, permissions, size, timestamps) and the location of its data blocks. A <strong>hard link</strong> is a second name for the same inode; a <strong>symbolic link</strong> is a small file containing a path. Atomic deployments in a later post rely on swapping a symbolic link.</li>
+<li><strong>Mounts.</strong> Disks and partitions are attached to the tree at mount points (<code>/</code>, <code>/boot</code>, <code>/var</code>). <code>df -h</code> shows space per mount and <code>df -i</code> shows inode usage; a disk can be "full" by running out of inodes while having free bytes.</li>
+</ul>
+<h2 id="3-users-groups-and-permissions">3. Users, groups and permissions</h2>
+<h3 id="31-identities">3.1 Identities</h3>
+<p>Every process runs as a <strong>user</strong> (a numeric <strong>UID</strong>) and a set of <strong>groups</strong> (numeric <strong>GIDs</strong>). Names are conveniences defined in text files:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc/passwd</code></td>
+<td>One line per user: name, UID, primary GID, home, login shell (no passwords despite the name)</td>
+</tr>
+<tr>
+<td><code>/etc/shadow</code></td>
+<td>Password hashes, readable only by root</td>
+</tr>
+<tr>
+<td><code>/etc/group</code></td>
+<td>Group names and their members</td>
+</tr>
+</tbody>
+</table></div>
+<p>UID 0 is <strong>root</strong>, which bypasses nearly all permission checks. That is exactly why you should not use it day to day: every typo and every compromised program runs with the power to destroy the machine. Services get their own <strong>unprivileged</strong> users (<code>www-data</code>, <code>postgres</code>) so a compromised web server cannot read the database files.</p>
+<h3 id="32-permission-bits">3.2 Permission bits</h3>
+<p>Each file has an owner, a group and three sets of permission bits: for the <strong>owner</strong>, the <strong>group</strong> and <strong>others</strong>. Each set has <strong>r</strong>ead (4), <strong>w</strong>rite (2) and e<strong>x</strong>ecute (1):</p>
+<div class="hl"><pre><span></span><code>-rwxr-x---  1  deploy  www-data  4096  app.py
+ │└┬┘└┬┘└┬┘
+ │ │  │  └── others: no access           (0)
+ │ │  └───── group: read + execute       (5 = 4+1)
+ │ └──────── owner: read + write + exec  (7 = 4+2+1)
+ └────────── file type (- regular, d directory, l symlink)
+</code></pre></div>
+
+<p>That file is mode <strong>750</strong>. Read it as three digits, one per audience. For <strong>directories</strong>, the bits mean something slightly different: <code>r</code> lists names, <code>w</code> creates and removes entries, and <code>x</code> lets you <em>enter</em> and access things inside. A directory without <code>x</code> for you is a locked door even if you can read its listing.</p>
+<div class="hl"><pre><span></span><code>chmod<span class="w"> </span><span class="m">750</span><span class="w"> </span>app.py<span class="w">                 </span><span class="c1"># set exact mode</span>
+chmod<span class="w"> </span>u+x,g-w<span class="w"> </span>script.sh<span class="w">          </span><span class="c1"># symbolic form: add exec for owner, remove write for group</span>
+chown<span class="w"> </span>deploy:www-data<span class="w"> </span>app.py<span class="w">     </span><span class="c1"># change owner and group</span>
+<span class="nb">umask</span><span class="w">                            </span><span class="c1"># default bits removed from new files (commonly 022 or 027)</span>
+</code></pre></div>
+
+<p>Three special bits are worth knowing because they are both useful and dangerous:</p>
+<ul>
+<li><strong>setuid</strong> on an executable makes it run as the <em>file's owner</em> (this is how <code>passwd</code> can edit <code>/etc/shadow</code>). A buggy setuid root program is a privilege-escalation hole.</li>
+<li><strong>setgid</strong> on a directory makes new files inherit its group, which is handy for shared project folders.</li>
+<li><strong>sticky bit</strong> on a directory (as on <code>/tmp</code>) lets users delete only their own files.</li>
+</ul>
+<h3 id="33-sudo-and-least-privilege">3.3 sudo and least privilege</h3>
+<p><code>sudo</code> lets a permitted user run a single command as another user (usually root), logs it, and requires the user's own password. It is far better than logging in as root: access is auditable, per command and revocable.</p>
+<p>Create an unprivileged administrator and stop using root:</p>
+<div class="hl"><pre><span></span><code>adduser<span class="w"> </span>deploy<span class="w">                    </span><span class="c1"># creates the user, home directory and asks for a password</span>
+usermod<span class="w"> </span>-aG<span class="w"> </span>sudo<span class="w"> </span>deploy<span class="w">           </span><span class="c1"># grant sudo (Debian/Ubuntu: the 'sudo' group)</span>
+id<span class="w"> </span>deploy<span class="w">                         </span><span class="c1"># verify: uid, gid and groups</span>
+</code></pre></div>
+
+<p>Edit sudo rules only with <code>visudo</code>, which validates the syntax before saving (a broken sudoers file can lock everyone out of root). A narrow rule is better than a blanket one:</p>
+<div class="hl"><pre><span></span><code># /etc/sudoers.d/deploy  (edit with: visudo -f /etc/sudoers.d/deploy)
+deploy ALL=(root) NOPASSWD: /bin/systemctl restart myapp, /bin/systemctl status myapp
+</code></pre></div>
+
+<p>The principle underneath is <strong>least privilege</strong>: every account and process should have exactly the access its job requires and no more.</p>
+<h2 id="4-provisioning-the-machine">4. Provisioning the machine</h2>
+<h3 id="41-choosing-and-creating-a-server">4.1 Choosing and creating a server</h3>
+<p>Decisions that are cheap now and costly to change later:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Guidance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Provider and region</strong></td>
+<td>Pick a region near your users and any services you call. Latency is physics</td>
+</tr>
+<tr>
+<td><strong>Size</strong></td>
+<td>Start small and measure; vertical resizing is easy. RAM is usually the first limit for web stacks</td>
+</tr>
+<tr>
+<td><strong>Image</strong></td>
+<td>A current LTS release of a mainstream distribution gets security updates for years</td>
+</tr>
+<tr>
+<td><strong>Storage</strong></td>
+<td>Separate data volumes from the OS disk if you can: you can detach, snapshot and move them</td>
+</tr>
+<tr>
+<td><strong>Networking</strong></td>
+<td>Use the provider's cloud firewall as an <em>extra</em> layer, not a replacement for the host firewall</td>
+</tr>
+<tr>
+<td><strong>Access</strong></td>
+<td>Provide your <strong>SSH public key</strong> at creation so password login is never needed</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-the-first-ten-minutes">4.2 The first ten minutes</h3>
+<p>Log in as root once (the provider injected your key), and set the machine up before exposing anything:</p>
+<div class="hl"><pre><span></span><code><span class="c1"># 1. Bring packages up to date. A fresh image can be months behind on security patches.</span>
+apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>apt<span class="w"> </span>full-upgrade<span class="w"> </span>-y
+
+<span class="c1"># 2. Create your admin user (section 3.3), then copy your key to it</span>
+adduser<span class="w"> </span>deploy<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>usermod<span class="w"> </span>-aG<span class="w"> </span>sudo<span class="w"> </span>deploy
+rsync<span class="w"> </span>--archive<span class="w"> </span>--chown<span class="o">=</span>deploy:deploy<span class="w"> </span>~/.ssh<span class="w"> </span>/home/deploy<span class="w">      </span><span class="c1"># reuse the key the provider installed</span>
+
+<span class="c1"># 3. Set the hostname and timezone (UTC is the least surprising choice for servers)</span>
+hostnamectl<span class="w"> </span>set-hostname<span class="w"> </span>web-1
+timedatectl<span class="w"> </span>set-timezone<span class="w"> </span>UTC
+
+<span class="c1"># 4. Keep the clock right: logs, TLS certificates and distributed systems depend on it</span>
+apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>chrony<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>chrony
+
+<span class="c1"># 5. Install unattended security updates</span>
+apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </span>unattended-upgrades<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>dpkg-reconfigure<span class="w"> </span>--priority<span class="o">=</span>low<span class="w"> </span>unattended-upgrades
+</code></pre></div>
+
+<p>A word on step 5. <strong>Patching is the highest-return security practice there is</strong>: most compromises exploit a known, already-fixed vulnerability. Unattended security upgrades apply fixes for you; check <code>/var/log/unattended-upgrades/</code> and schedule reboots when a kernel update needs one (<code>needrestart</code> tells you which services are stale).</p>
+<p>Before you leave this session, <strong>open a second terminal and confirm you can log in as <code>deploy</code> with <code>sudo</code></strong>. Only then continue. This is the habit that prevents lockouts.</p>
+<h2 id="5-ssh-the-front-door">5. SSH: the front door</h2>
+<p><strong>SSH</strong> (Secure Shell) is how you administer a server remotely. It gives you an encrypted channel, authentication of both sides, and a remote shell, file copy (<code>scp</code>, <code>sftp</code>) and port forwarding. Because it is exposed to the whole internet, it is the first thing attackers probe, and the first thing to harden.</p>
+<h3 id="51-how-an-ssh-login-works">5.1 How an SSH login works</h3>
+<pre class="mermaid">sequenceDiagram
+    participant C as Client (your laptop)
+    participant S as Server (sshd)
+    C-&gt;&gt;S: Connect, negotiate protocol and algorithms
+    S-&gt;&gt;C: Host public key and key-exchange data
+    Note over C: Client checks the host key against ~/.ssh/known_hosts
+    C-&gt;&gt;S: Key exchange completes, both derive a session key
+    Note over C,S: From here on, traffic is encrypted and integrity-protected
+    C-&gt;&gt;S: &quot;I am deploy. Here is my public key&quot;
+    S-&gt;&gt;C: Challenge (random data, bound to the session)
+    C-&gt;&gt;S: Signature made with the private key
+    Note over S: Server checks the signature against ~/.ssh/authorized_keys
+    S-&gt;&gt;C: Authenticated, start the shell</pre>
+
+<p>Two separate trust questions are answered here, and people confuse them:</p>
+<ol>
+<li><strong>Is this really my server?</strong> The server proves its identity with its <strong>host key</strong>. The client pins it in <code>~/.ssh/known_hosts</code> on first contact (<em>trust on first use</em>). If the key ever changes unexpectedly, SSH warns loudly. Do not ignore that warning; it may be a man-in-the-middle. Verify the fingerprint through a second channel (the cloud console) on first connection.</li>
+<li><strong>Is this really me?</strong> You prove your identity with a <strong>private key</strong> that never leaves your machine. The server holds only the matching <strong>public key</strong>. Nothing secret crosses the network, unlike a password.</li>
+</ol>
+<h3 id="52-keys-instead-of-passwords">5.2 Keys instead of passwords</h3>
+<p>Passwords on an internet-facing SSH port are a liability: bots try millions of guesses, and people reuse and choose weak ones. Public-key authentication replaces them with something unguessable.</p>
+<div class="hl"><pre><span></span><code><span class="c1"># On your laptop: create a modern key pair, protected by a passphrase</span>
+ssh-keygen<span class="w"> </span>-t<span class="w"> </span>ed25519<span class="w"> </span>-C<span class="w"> </span><span class="s2">"you@laptop"</span>
+
+<span class="c1"># Install the public half on the server</span>
+ssh-copy-id<span class="w"> </span>deploy@your.server.ip
+
+<span class="c1"># Test BEFORE changing anything else</span>
+ssh<span class="w"> </span>deploy@your.server.ip
+</code></pre></div>
+
+<p>The private key (<code>~/.ssh/id_ed25519</code>) must stay private (mode 600) and should have a <strong>passphrase</strong>, so a stolen laptop does not mean a stolen server. <code>ssh-agent</code> caches the unlocked key so you type the passphrase once per session. On the server the permissions matter, and <code>sshd</code> will refuse keys if they are too open:</p>
+<div class="hl"><pre><span></span><code>chmod<span class="w"> </span><span class="m">700</span><span class="w"> </span>~/.ssh
+chmod<span class="w"> </span><span class="m">600</span><span class="w"> </span>~/.ssh/authorized_keys
+</code></pre></div>
+
+<h3 id="53-hardening-sshd">5.3 Hardening sshd</h3>
+<p>The server's configuration is <code>/etc/ssh/sshd_config</code> (drop-in files live in <code>/etc/ssh/sshd_config.d/</code>). A sensible hardened baseline:</p>
+<div class="hl"><pre><span></span><code># /etc/ssh/sshd_config.d/10-hardening.conf
+PermitRootLogin no               # nobody logs in as root directly
+PasswordAuthentication no        # keys only
+KbdInteractiveAuthentication no  # close the other password-like path
+PubkeyAuthentication yes
+AllowUsers deploy                # allow-list: only these accounts may log in
+MaxAuthTries 3                   # few guesses per connection
+LoginGraceTime 30                # unauthenticated connections time out quickly
+X11Forwarding no                 # you almost certainly do not need it
+ClientAliveInterval 300          # drop dead sessions after ~10 minutes of silence
+ClientAliveCountMax 2
+</code></pre></div>
+
+<p><strong>Apply it safely.</strong> This is the dangerous moment:</p>
+<div class="hl"><pre><span></span><code>sshd<span class="w"> </span>-t<span class="w">                          </span><span class="c1"># test the configuration for syntax errors (no output means OK)</span>
+systemctl<span class="w"> </span>reload<span class="w"> </span>ssh<span class="w">             </span><span class="c1"># reload without dropping existing sessions</span>
+<span class="c1"># KEEP your current session open. In a NEW terminal, confirm you can still log in:</span>
+ssh<span class="w"> </span>deploy@your.server.ip
+</code></pre></div>
+
+<p>Only close the original session once the new login works. Changing the SSH <em>port</em> (for example to 2222) reduces log noise from automated scans but is <strong>not security</strong>; a port scan finds it in seconds. Treat it as optional tidiness, never as a defence.</p>
+<p>Convenient extras: <code>~/.ssh/config</code> on your laptop stores per-host settings, and <code>ProxyJump</code> lets you reach private servers <em>through</em> one hardened bastion host instead of exposing them all:</p>
+<div class="hl"><pre><span></span><code># ~/.ssh/config
+Host web-1
+    HostName 203.0.113.10
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519
+
+Host db-1
+    HostName 10.0.0.5
+    User deploy
+    ProxyJump web-1          # connect to db-1 via web-1
+</code></pre></div>
+
+<h2 id="6-the-firewall-default-deny">6. The firewall: default deny</h2>
+<p>A <strong>firewall</strong> inspects network packets and decides whether to accept, reject or drop them. The right default for a server is <strong>deny everything inbound, then allow exactly what you serve</strong>. A service you forgot about (a debug port, a database bound to all interfaces) is a hole; a default-deny firewall turns forgotten services into closed doors.</p>
+<pre class="mermaid">flowchart LR
+    NET[&quot;Packet arrives from the internet&quot;] --&gt; EST{&quot;Part of an established connection?&quot;}
+    EST -- yes --&gt; ACC[&quot;Accept&quot;]
+    EST -- no --&gt; RULES{&quot;Matches an allow rule?&lt;br/&gt;(e.g. TCP 22, 80, 443)&quot;}
+    RULES -- yes --&gt; ACC
+    RULES -- no --&gt; DROP[&quot;Drop (default deny)&quot;]</pre>
+
+<p>On Debian and Ubuntu, <code>ufw</code> ("uncomplicated firewall") is a friendly front end for the kernel's packet filter (<code>nftables</code>/<code>iptables</code> underneath):</p>
+<div class="hl"><pre><span></span><code>ufw<span class="w"> </span>default<span class="w"> </span>deny<span class="w"> </span>incoming<span class="w">        </span><span class="c1"># block everything inbound by default</span>
+ufw<span class="w"> </span>default<span class="w"> </span>allow<span class="w"> </span>outgoing<span class="w">       </span><span class="c1"># let the server make outbound requests</span>
+ufw<span class="w"> </span>allow<span class="w"> </span>OpenSSH<span class="w">                </span><span class="c1"># allow TCP 22 FIRST, or you will lock yourself out</span>
+ufw<span class="w"> </span>allow<span class="w"> </span><span class="m">80</span>/tcp<span class="w">                 </span><span class="c1"># HTTP, when you run a web server</span>
+ufw<span class="w"> </span>allow<span class="w"> </span><span class="m">443</span>/tcp<span class="w">                </span><span class="c1"># HTTPS</span>
+ufw<span class="w"> </span>limit<span class="w"> </span>OpenSSH<span class="w">                </span><span class="c1"># rate-limit SSH: blocks IPs that open too many connections</span>
+ufw<span class="w"> </span><span class="nb">enable</span>
+ufw<span class="w"> </span>status<span class="w"> </span>verbose<span class="w">               </span><span class="c1"># verify</span>
+</code></pre></div>
+
+<p>Order matters: <strong>allow SSH before you enable the firewall.</strong> Two refinements:</p>
+<ul>
+<li><strong>Restrict by source</strong> when you can: <code>ufw allow from 203.0.113.0/24 to any port 22</code> limits SSH to your office or VPN range.</li>
+<li><strong>Audit what is listening.</strong> The firewall is only half the story; also know which programs are actually bound to which addresses:</li>
+</ul>
+<div class="hl"><pre><span></span><code>ss<span class="w"> </span>-tulpn<span class="w">                        </span><span class="c1"># TCP/UDP listening sockets and the process for each</span>
+</code></pre></div>
+
+<p>Anything listening on <code>0.0.0.0</code> (all interfaces) that is not meant to be public (a database, a cache, an admin UI) should be bound to <code>127.0.0.1</code> or a private interface instead. The firewall is your second line; correct binding is the first.</p>
+<p><strong>fail2ban</strong> adds a reactive layer: it watches logs for repeated failures and temporarily bans the offending IP in the firewall.</p>
+<div class="hl"><pre><span></span><code><span class="c1"># /etc/fail2ban/jail.local</span>
+<span class="k">[sshd]</span>
+<span class="na">enabled</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
+<span class="na">maxretry</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">5</span>
+<span class="na">findtime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">10m</span>
+<span class="na">bantime</span><span class="w">  </span><span class="o">=</span><span class="w"> </span><span class="s">1h</span>
+</code></pre></div>
+
+<p>With key-only SSH, brute force cannot succeed anyway, so fail2ban mainly cuts log noise and protects other services (web logins, mail). It is cheap defence in depth, not a substitute for the controls above.</p>
+<h2 id="7-defence-in-depth">7. Defence in depth</h2>
+<p>No single control is enough, so you stack independent ones. If one fails, another still stands.</p>
+<pre class="mermaid">flowchart TB
+    A[&quot;Provider firewall: only expected ports reach the VM&quot;] --&gt; B[&quot;Host firewall (ufw): default deny&quot;]
+    B --&gt; C[&quot;sshd: keys only, no root, allow-list of users&quot;]
+    C --&gt; D[&quot;Accounts: unprivileged users, sudo with audit trail&quot;]
+    D --&gt; E[&quot;Patching: unattended security updates&quot;]
+    E --&gt; F[&quot;Services: bound to localhost unless public, run as their own users&quot;]
+    F --&gt; G[&quot;Detection: logs, fail2ban, alerts&quot;]</pre>
+
+<p>A useful way to think about it is a <strong>threat model</strong>: who might attack, what do they want, and how would they get it? For a public server the realistic attackers are automated scanners, which probe SSH and well-known web paths constantly, so an unprotected machine tends to see login attempts within minutes of going online. They are not targeting <em>you</em>; they are trying everything, everywhere. The controls above defeat that class of attacker. Targeted attackers need more, and that is what later posts (TLS, web-layer hardening, CI scanning, monitoring) add.</p>
+<h2 id="8-verify-do-not-assume">8. Verify, do not assume</h2>
+<p>After hardening, <strong>test the result as an attacker would</strong>:</p>
+<div class="hl"><pre><span></span><code>sshd<span class="w"> </span>-T<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'permitrootlogin|passwordauthentication|allowusers'</span><span class="w">   </span><span class="c1"># the settings actually in effect</span>
+ufw<span class="w"> </span>status<span class="w"> </span>verbose<span class="w">                                                        </span><span class="c1"># firewall rules</span>
+ss<span class="w"> </span>-tulpn<span class="w">                                                                 </span><span class="c1"># what is listening</span>
+last<span class="w"> </span>-a<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w">                                                            </span><span class="c1"># recent logins</span>
+journalctl<span class="w"> </span>-u<span class="w"> </span>ssh<span class="w"> </span>--since<span class="w"> </span><span class="s2">"1 hour ago"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span><span class="s1">'failed\|invalid'</span><span class="w">        </span><span class="c1"># failed attempts</span>
+</code></pre></div>
+
+<p>And from <strong>another machine</strong>, scan from the outside: <code>nmap -Pn your.server.ip</code> should show only the ports you intended. A tool like <strong>Lynis</strong> (<code>apt install lynis &amp;&amp; lynis audit system</code>) produces a hardening report with concrete suggestions. If the scan from outside disagrees with what you believe, believe the scan.</p>
+<h2 id="9-make-it-repeatable">9. Make it repeatable</h2>
+<p>Typing commands into one server is how you build a <strong>snowflake</strong>: a machine nobody can reproduce. Two habits fix this:</p>
+<ol>
+<li><strong>Script it.</strong> Even a short shell script in version control documents exactly how the server was built.</li>
+<li><strong>Use configuration management or cloud-init.</strong> A declarative description says what state you want, and the tool makes it so, <em>idempotently</em> (running it twice changes nothing the second time).</li>
+</ol>
+<div class="hl"><pre><span></span><code><span class="c1">#cloud-config</span>
+<span class="c1"># Applied by cloud-init at first boot</span>
+<span class="nt">package_update</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nt">package_upgrade</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nt">users</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">deploy</span>
+<span class="w">    </span><span class="nt">groups</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">sudo</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">shell</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/bin/bash</span>
+<span class="w">    </span><span class="nt">ssh_authorized_keys</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ssh-ed25519 AAAA... you@laptop</span>
+<span class="nt">write_files</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/ssh/sshd_config.d/10-hardening.conf</span>
+<span class="w">    </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+<span class="w">      </span><span class="no">PermitRootLogin no</span>
+<span class="w">      </span><span class="no">PasswordAuthentication no</span>
+<span class="w">      </span><span class="no">AllowUsers deploy</span>
+<span class="nt">runcmd</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ufw default deny incoming</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ufw allow OpenSSH</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ufw --force enable</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">systemctl reload ssh</span>
+</code></pre></div>
+
+<p>The same server built from this file is identical every time, and you can review it in a pull request. Tools like Ansible, Terraform (for the infrastructure itself) and NixOS take the idea further and are covered later in the series.</p>
+<h2 id="10-when-things-go-wrong-recovering-from-a-lockout">10. When things go wrong: recovering from a lockout</h2>
+<p>You will eventually lock yourself out. Know the way back in before you need it:</p>
+<pre class="mermaid">flowchart TD
+    A[&quot;Cannot SSH in&quot;] --&gt; B{&quot;Does the host respond at all? (ping, provider console)&quot;}
+    B -- no --&gt; C[&quot;Check provider status, instance state and cloud firewall&quot;]
+    B -- yes --&gt; D{&quot;Port 22 reachable? (nc -vz host 22)&quot;}
+    D -- no --&gt; E[&quot;Firewall or sshd not listening: use the provider&#x27;s web console&quot;]
+    D -- yes --&gt; F{&quot;Authentication failing?&quot;}
+    F -- yes --&gt; G[&quot;Wrong key or user? Check -v output, permissions on ~/.ssh, AllowUsers&quot;]
+    F -- no --&gt; H[&quot;Read the server log: journalctl -u ssh&quot;]
+    E --&gt; I[&quot;Fix via console: ufw allow OpenSSH, systemctl restart ssh&quot;]</pre>
+
+<p>Practical rules: <strong><code>ssh -v</code> (and <code>-vv</code>) shows exactly where authentication fails</strong>; the cloud <strong>web console</strong> gives you a login path that does not depend on SSH or the network firewall (set a local password on <code>deploy</code> for console use, or use the provider's rescue mode); and <strong>snapshot the machine before risky changes</strong>, so the worst case is a rollback and not a rebuild.</p>
+<h2 id="11-a-checklist-for-a-new-server">11. A checklist for a new server</h2>
+<ol>
+<li>Patch: <code>apt full-upgrade</code>, enable unattended security updates.</li>
+<li>Create an unprivileged admin user; grant <code>sudo</code>; stop using root.</li>
+<li>SSH keys only; <code>PermitRootLogin no</code>; <code>AllowUsers</code>; verify in a second session.</li>
+<li>Firewall: default deny incoming; allow only SSH and what you serve; allow SSH <em>before</em> enabling.</li>
+<li>Audit listening ports with <code>ss -tulpn</code>; bind private services to localhost.</li>
+<li>Set hostname, timezone and time sync.</li>
+<li>Install fail2ban (optional but cheap).</li>
+<li>Verify from outside with <code>nmap</code>; run a Lynis audit.</li>
+<li>Capture the setup as a script or cloud-init file in version control.</li>
+<li>Snapshot the clean, hardened server.</li>
+</ol>
+<h2 id="what-comes-next">What comes next</h2>
+<p>Next in the series: <strong>running the application</strong>. We will deploy a real stack onto this hardened server, covering memory and swap, process managers (systemd and Supervisor), WSGI servers such as Gunicorn, and how to keep services alive and observable. Later parts cover data and backups, DNS and TLS, automated zero-downtime deployments with CI/CD, and monitoring.</p>
+<h2 id="sources-and-further-reading">Sources and further reading</h2>
+<ul>
+<li>Imad Saddik, <em>Full Stack Deployment Handbook</em> (module 1, the foundation): <a href="https://github.com/ImadSaddik/FullStackDeploymentHandbook">https://github.com/ImadSaddik/FullStackDeploymentHandbook</a></li>
+<li>Evi Nemeth, Garth Snyder, Trent Hein, Ben Whaley, Dan Mackin, <em>UNIX and Linux System Administration Handbook</em> (5th ed.)</li>
+<li><code>man sshd_config</code>, <code>man ssh-keygen</code>, <code>man ufw</code>, <code>man sudoers</code>, and the Filesystem Hierarchy Standard.</li>
+</ul>
+<h2 id="quiz">Quiz</h2>
+<div class="quiz-score" aria-live="polite"></div>
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why should you avoid using the root account for everyday administration?&quot;, &quot;options&quot;: [&quot;Root cannot run network commands&quot;, &quot;Root bypasses nearly all permission checks, so every mistake or compromise has full power, and its actions are not individually attributable&quot;, &quot;Root is slower&quot;, &quot;Root cannot use SSH keys&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Least privilege: use an unprivileged user and sudo, which logs each privileged command and can be limited to specific commands.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;A file has mode 750. What can &#x27;others&#x27; (users who are neither owner nor in the group) do?&quot;, &quot;options&quot;: [&quot;Read and execute&quot;, &quot;Read only&quot;, &quot;Nothing&quot;, &quot;Write only&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;Mode 750 is owner 7 (rwx), group 5 (r-x), others 0 (no access).&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does the &#x27;x&#x27; permission mean on a directory?&quot;, &quot;options&quot;: [&quot;You can list its filenames&quot;, &quot;You can enter it and access entries inside by name&quot;, &quot;You can delete it&quot;, &quot;It is executable code&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;On directories, r lists names, w creates and removes entries, and x allows traversal. Without x you cannot get to the files inside even if you can see their names.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;During SSH login, what does the host key verify?&quot;, &quot;options&quot;: [&quot;That your password is correct&quot;, &quot;That the server is really the machine you meant to reach&quot;, &quot;That your private key is strong&quot;, &quot;That your laptop is patched&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;The host key authenticates the server to you (checked against known_hosts). Your private key separately authenticates you to the server.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;You edited sshd_config to disable password login. What is the safest way to apply it?&quot;, &quot;options&quot;: [&quot;Restart sshd and close your session to test&quot;, &quot;Run sshd -t, reload, and confirm a NEW session can log in before closing the old one&quot;, &quot;Reboot the server&quot;, &quot;Disable the firewall first&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Validating the config and testing in a second session before closing the first prevents the most common self-inflicted lockout.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why is changing SSH from port 22 to another port NOT a real security control?&quot;, &quot;options&quot;: [&quot;Other ports cannot carry SSH&quot;, &quot;A port scan finds the new port in seconds; it only reduces log noise from naive bots&quot;, &quot;It breaks key authentication&quot;, &quot;It disables the firewall&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Security through obscurity does not stop a scanner. Key-only authentication, an allow-list and a firewall do the real work.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What is the correct firewall default for a server?&quot;, &quot;options&quot;: [&quot;Allow all inbound, block outbound&quot;, &quot;Deny all inbound, then allow only the ports you intentionally serve&quot;, &quot;Allow all traffic and rely on fail2ban&quot;, &quot;Block everything including SSH&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Default deny means forgotten or misconfigured services are not reachable. Allow SSH before enabling the firewall.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;`ss -tulpn` shows a database listening on 0.0.0.0:5432 that should be private. What is the best fix?&quot;, &quot;options&quot;: [&quot;Ignore it, the firewall will handle it&quot;, &quot;Bind it to 127.0.0.1 or a private interface (and keep the firewall rule too)&quot;, &quot;Change its port to 5433&quot;, &quot;Run it as root&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Correct binding is the first line of defence and the firewall is the second. Layers should not depend on each other being perfect.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which statement about fail2ban is accurate?&quot;, &quot;options&quot;: [&quot;It replaces the need for SSH keys&quot;, &quot;It temporarily bans IPs that repeatedly fail authentication, adding a reactive layer and cutting log noise&quot;, &quot;It encrypts SSH traffic&quot;, &quot;It patches the kernel&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;With key-only SSH, brute force cannot succeed anyway; fail2ban is cheap defence in depth and also protects other services.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does idempotent mean for server configuration?&quot;, &quot;options&quot;: [&quot;It runs only once ever&quot;, &quot;Applying it repeatedly leaves the system in the same desired state with no extra changes&quot;, &quot;It is fast&quot;, &quot;It needs root&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Idempotent tools (cloud-init modules, Ansible, Nix) converge to a declared state, so rerunning is safe and the result is reproducible.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which is the highest-return security practice listed in this post?&quot;, &quot;options&quot;: [&quot;Hiding the server&#x27;s IP address&quot;, &quot;Keeping packages patched (unattended security updates)&quot;, &quot;Using a long hostname&quot;, &quot;Disabling logging&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Most compromises exploit known vulnerabilities that already have fixes. Automatic security updates close that window.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;You cannot SSH into your server and port 22 is closed from outside. What gives you a way in that does not depend on SSH?&quot;, &quot;options&quot;: [&quot;Wait and retry&quot;, &quot;The cloud provider&#x27;s web console or rescue mode&quot;, &quot;Delete the firewall from your laptop&quot;, &quot;Use telnet&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Out-of-band console access is the recovery path for firewall or sshd mistakes. Set it up and test it before you need it.&quot;}"></div>
+  </article>
+  <nav class="series-box" aria-label="Series"><div class="post-toc-title">DevOps and sysadmin</div><ul><li class="here">Part 1: Linux server foundations: provisioning, users, SSH and firewalls</li><li class="soon">Part 2: Running the application <small>soon</small></li><li class="soon">Part 3: Data, storage and backups <small>soon</small></li><li class="soon">Part 4: DNS, TLS and web-layer hardening <small>soon</small></li><li class="soon">Part 5: CI/CD and zero-downtime deployment <small>soon</small></li><li class="soon">Part 6: Monitoring, performance and incident response <small>soon</small></li></ul></nav>
+  
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>

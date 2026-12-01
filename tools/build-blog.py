@@ -128,7 +128,8 @@ def tail(root):
 
 
 def build():
-    posts = json.loads((POSTS / "index.json").read_text(encoding="utf8"))
+    everything = json.loads((POSTS / "index.json").read_text(encoding="utf8"))
+    posts = [p for p in everything if not p.get("planned")]   # pages, feed and sitemap
     BLOG.mkdir(exist_ok=True)
 
     # syntax-highlighting stylesheet (dark code blocks in both themes)
@@ -148,8 +149,24 @@ def build():
             '<nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol>%s</ol></nav>' % toc_items
         ) if len(toc) >= 3 else ""
         toc_inline = toc_html.replace('class="post-toc"', 'class="post-toc inline"')
-        prev_p = posts[i - 1] if i > 0 else None
-        next_p = posts[i + 1] if i + 1 < len(posts) else None
+        mates = [q for q in posts if q.get("series", "") == p.get("series", "")]
+        k = mates.index(p)
+        prev_p = mates[k - 1] if k > 0 else None
+        next_p = mates[k + 1] if k + 1 < len(mates) else None
+        series_box = ""
+        if p.get("series"):
+            rows = ""
+            for q in everything:
+                if q.get("series") != p["series"]:
+                    continue
+                label = esc(q["title"])
+                if q.get("planned"):
+                    rows += '<li class="soon">%s <small>soon</small></li>' % label
+                elif q["slug"] == p["slug"]:
+                    rows += '<li class="here">%s</li>' % label
+                else:
+                    rows += '<li><a href="../%s/index.html">%s</a></li>' % (q["slug"], label)
+            series_box = '<nav class="series-box" aria-label="Series"><div class="post-toc-title">%s</div><ul>%s</ul></nav>' % (esc(p["series"]), rows)
         pager = ""
         if prev_p or next_p:
             pager = '<nav class="pager">'
@@ -159,7 +176,7 @@ def build():
         tags = " · ".join(esc(t) for t in p.get("tags", []))
         page = head(f"{p['title']} · {SITE_NAME}", p["summary"], url, root, "article")
         page += f"""<div class="post-layout">
-<aside class="side-toc">{toc_html}</aside>
+<aside class="side-toc">{toc_html}{series_box}</aside>
 <main class="post-panel">
   <div class="post-head">
     <a href="../index.html" class="post-back">&larr; all posts</a>
@@ -170,6 +187,7 @@ def build():
 {toc_inline}
 {body}
   </article>
+  {series_box}
   {pager}
 </main>
 </div>
@@ -181,7 +199,7 @@ def build():
 
     # index page
     groups, order = {}, []
-    for p in posts:
+    for p in everything:
         g = p.get("series", "")
         if g not in groups:
             groups[g] = []
@@ -192,6 +210,11 @@ def build():
         if g:
             cards += '<h2 class="series-title">%s</h2>' % esc(g)
         for p in groups[g]:
+            if p.get("planned"):
+                cards += ('<div class="post-card planned"><span class="post-title">%s</span>'
+                          '<span class="post-meta">coming soon</span><span class="post-sum">%s</span></div>'
+                          % (esc(p["title"]), esc(p["summary"])))
+                continue
             tags = " · ".join(esc(t) for t in p.get("tags", []))
             cards += (
                 '<a class="post-card" href="%s/index.html"><span class="post-title">%s</span>'

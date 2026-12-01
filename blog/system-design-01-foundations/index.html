@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs · tung1883</title>
+<meta name="description" content="Load and percentiles, CAP and PACELC, consistency models, architectural styles, Conway&#x27;s law, estimation and a design framework.">
+<link rel="canonical" href="https://tung1883.github.io/blog/system-design-01-foundations/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs · tung1883">
+<meta property="og:description" content="Load and percentiles, CAP and PACELC, consistency models, architectural styles, Conway&#x27;s law, estimation and a design framework.">
+<meta property="og:url" content="https://tung1883.github.io/blog/system-design-01-foundations/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-three-goals-reliable-scalable-maintainable">1. The three goals: reliable, scalable, maintainable</a></li><li><a href="#2-scalability-describing-load-and-performance">2. Scalability: describing load and performance</a></li><li><a href="#3-maintainability-most-of-the-cost-is-after-launch">3. Maintainability: most of the cost is after launch</a></li><li><a href="#4-the-vocabulary-of-distributed-trade-offs">4. The vocabulary of distributed trade-offs</a></li><li><a href="#5-architectural-styles-and-the-forces-behind-them">5. Architectural styles and the forces behind them</a></li><li><a href="#6-back-of-the-envelope-estimation">6. Back-of-the-envelope estimation</a></li><li><a href="#7-a-framework-for-a-design-discussion">7. A framework for a design discussion</a></li><li><a href="#8-principles-to-carry-forward">8. Principles to carry forward</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav><nav class="series-box" aria-label="Series"><div class="post-toc-title">System design and patterns</div><ul><li class="here">Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs</li><li class="soon">Part 2: Design patterns in practice <small>soon</small></li><li class="soon">Part 3: Storage engines, replication and partitioning <small>soon</small></li><li class="soon">Part 4: Transactions, consistency and consensus <small>soon</small></li><li class="soon">Part 5: Microservice patterns <small>soon</small></li><li class="soon">Part 6: Resilience and observability <small>soon</small></li></ul></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs</h1>
+    <div class="post-meta">27 Feb 2026 · 27 min read · architecture · distributed systems</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-three-goals-reliable-scalable-maintainable">1. The three goals: reliable, scalable, maintainable</a></li><li><a href="#2-scalability-describing-load-and-performance">2. Scalability: describing load and performance</a></li><li><a href="#3-maintainability-most-of-the-cost-is-after-launch">3. Maintainability: most of the cost is after launch</a></li><li><a href="#4-the-vocabulary-of-distributed-trade-offs">4. The vocabulary of distributed trade-offs</a></li><li><a href="#5-architectural-styles-and-the-forces-behind-them">5. Architectural styles and the forces behind them</a></li><li><a href="#6-back-of-the-envelope-estimation">6. Back-of-the-envelope estimation</a></li><li><a href="#7-a-framework-for-a-design-discussion">7. A framework for a design discussion</a></li><li><a href="#8-principles-to-carry-forward">8. Principles to carry forward</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<p>System design is the discipline of deciding <strong>what the parts of a system are, how they talk, and what happens when things break</strong>, before and while you write the code. It is where most of the expensive mistakes live: a wrong boundary or a wrong consistency choice cannot be fixed with a faster server or a better framework.</p>
+<p>This series covers the fundamentals of data systems (replication, partitioning, transactions and consensus), the vocabulary of object-level design, and a practical map of distributed-system patterns (domain-driven design, sagas, the outbox, resilience, observability, deployment), organised around a useful mental model: <strong>Design, then Build, then Run</strong>.</p>
+<p>This first post builds the foundation everything else rests on: the three properties every system is judged by, how to measure load and latency honestly, the trade-offs hidden inside the word "consistency", architectural styles and why they exist, back-of-the-envelope estimation, and a repeatable framework for a design discussion. At the end there is a quiz.</p>
+<h2 id="1-the-three-goals-reliable-scalable-maintainable">1. The three goals: reliable, scalable, maintainable</h2>
+<p>Kleppmann opens his book with three words that organise the whole subject. Almost every design decision can be traced back to one of them.</p>
+<pre class="mermaid">flowchart TB
+    G[&quot;A good data system&quot;] --&gt; R[&quot;Reliable: keeps working correctly when things go wrong&quot;]
+    G --&gt; S[&quot;Scalable: copes sensibly as load grows&quot;]
+    G --&gt; M[&quot;Maintainable: many people can work on it productively over time&quot;]
+    R --&gt; R1[&quot;Hardware faults&quot;]
+    R --&gt; R2[&quot;Software faults&quot;]
+    R --&gt; R3[&quot;Human errors&quot;]
+    S --&gt; S1[&quot;Describe load&quot;]
+    S --&gt; S2[&quot;Describe performance&quot;]
+    S --&gt; S3[&quot;Scale up or out&quot;]
+    M --&gt; M1[&quot;Operability&quot;]
+    M --&gt; M2[&quot;Simplicity&quot;]
+    M --&gt; M3[&quot;Evolvability&quot;]</pre>
+
+<h3 id="11-reliability-faults-are-not-failures">1.1 Reliability: faults are not failures</h3>
+<p>A <strong>fault</strong> is one component deviating from its specification. A <strong>failure</strong> is the whole system stopping providing the service to the user. The goal is a <strong>fault-tolerant</strong> system: faults happen constantly, but they are contained and do not become failures. You cannot reduce the fault rate to zero, so you design for it.</p>
+<p>Three sources of faults:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Example</th>
+<th>Defence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hardware</strong></td>
+<td>Disk dies, RAM flips a bit, power cut, network cable pulled</td>
+<td>Redundancy (RAID, replicas, multiple zones), health checks, fast failover</td>
+</tr>
+<tr>
+<td><strong>Software</strong></td>
+<td>A bug triggered by a rare input, a runaway process eating memory, a cascading failure where one slow service drags others down</td>
+<td>Careful design and testing, isolation (process limits, bulkheads), monitoring, and chaos testing that <em>deliberately</em> kills things</td>
+</tr>
+<tr>
+<td><strong>Human</strong></td>
+<td>A bad config push, a wrong command in production</td>
+<td>Well-designed interfaces, sandboxes, easy rollback, gradual rollouts, good tooling. Studies of large internet services consistently find operator error a leading cause of outages</td>
+</tr>
+</tbody>
+</table></div>
+<p>A practical consequence: <strong>test the failure paths.</strong> Netflix's Chaos Monkey is the famous example of a tool that randomly kills instances in production so teams learn that their redundancy actually works. A fault-tolerance mechanism that has never been exercised is a hypothesis, not a feature.</p>
+<h3 id="12-availability-in-numbers">1.2 Availability in numbers</h3>
+<p>"High availability" is usually expressed in nines of uptime. The numbers are worth memorising because they connect a marketing claim to real time:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Availability</th>
+<th>Downtime per year</th>
+<th>Downtime per month</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>99% ("two nines")</td>
+<td>3.65 days</td>
+<td>7.3 hours</td>
+</tr>
+<tr>
+<td>99.9% ("three nines")</td>
+<td>8.76 hours</td>
+<td>43.8 minutes</td>
+</tr>
+<tr>
+<td>99.99% ("four nines")</td>
+<td>52.6 minutes</td>
+<td>4.4 minutes</td>
+</tr>
+<tr>
+<td>99.999% ("five nines")</td>
+<td>5.26 minutes</td>
+<td>26 seconds</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two observations. First, each extra nine is roughly ten times harder and costs far more. Second, <strong>availability composes multiplicatively across dependencies in a chain</strong>: if your request needs three services in series each at 99.9%, the best you can offer is about 99.7%. Redundancy (parallel components) raises availability; serial dependencies lower it. This is why a service that calls many others must treat their failure as normal.</p>
+<h2 id="2-scalability-describing-load-and-performance">2. Scalability: describing load and performance</h2>
+<p>"Our system scales" is meaningless until you say <strong>scales in what, from what to what?</strong> Scalability is the ability to keep performance acceptable as <strong>load</strong> grows, and you first need to describe load in numbers.</p>
+<h3 id="21-load-parameters">2.1 Load parameters</h3>
+<p>A <strong>load parameter</strong> is whatever number best captures the stress on your system: requests per second to a web server, the read/write ratio of a database, the number of simultaneous users, the cache hit rate. Which parameters matter depends on the architecture.</p>
+<p>Kleppmann's worked example is a social network's home timeline (Twitter's, circa 2012: roughly 4,600 new tweets per second on average, peaking around 12,000, while home-timeline reads were about 300,000 per second). The data volume is not the hard part; the hard part is <strong>fan-out</strong>: each user follows many accounts and is followed by many. There are two ways to build the timeline:</p>
+<pre class="mermaid">flowchart LR
+    subgraph A[&quot;Approach 1: fan-out on READ&quot;]
+        direction TB
+        A1[&quot;Tweet is stored once&quot;] --&gt; A2[&quot;On timeline request: query tweets of everyone I follow, merge, sort&quot;]
+    end
+    subgraph B[&quot;Approach 2: fan-out on WRITE&quot;]
+        direction TB
+        B1[&quot;Tweet is stored&quot;] --&gt; B2[&quot;Push it into the cached timeline of every follower&quot;]
+        B2 --&gt; B3[&quot;Timeline request is a cheap cache read&quot;]
+    end</pre>
+
+<p>Approach 1 makes writes cheap and reads expensive. Approach 2 makes reads cheap and writes expensive, and since reads outnumber writes by about 60 to 1 here, it wins for most users. But a celebrity with 30 million followers turns one tweet into 30 million cache writes. The real answer is a <strong>hybrid</strong>: fan out on write for ordinary users, and merge celebrity tweets in at read time. The lesson generalises: <strong>the right design depends on the distribution of the load, not only its average.</strong></p>
+<h3 id="22-performance-latency-throughput-and-percentiles">2.2 Performance: latency, throughput and percentiles</h3>
+<p>Two different measurements get confused:</p>
+<ul>
+<li><strong>Throughput</strong>: how many things per second the system handles (requests/s, records processed/hour). Matters for batch and capacity.</li>
+<li><strong>Response time / latency</strong>: how long one request takes, from the client's view. Matters for interactive systems.</li>
+</ul>
+<p>(Strictly, <em>latency</em> is the time a request waits to be handled and <em>response time</em> is what the client sees including queueing and service time, but people use them interchangeably.)</p>
+<p>Response time is not one number; it is a <strong>distribution</strong>, because the same request takes different times (a garbage-collection pause, a cache miss, a retransmitted packet, a noisy neighbour). <strong>The mean hides the pain.</strong> Use percentiles:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Percentile</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>p50 (median)</strong></td>
+<td>Half of requests are faster than this; typical experience</td>
+</tr>
+<tr>
+<td><strong>p95</strong></td>
+<td>1 in 20 requests is slower</td>
+</tr>
+<tr>
+<td><strong>p99</strong></td>
+<td>1 in 100 is slower</td>
+</tr>
+<tr>
+<td><strong>p99.9</strong></td>
+<td>1 in 1000 is slower</td>
+</tr>
+</tbody>
+</table></div>
+<pre class="mermaid">xychart-beta
+    title &quot;Response time distribution (illustrative): a long tail&quot;
+    x-axis &quot;Percentile&quot; [p10, p25, p50, p75, p90, p95, p99, p99.9]
+    y-axis &quot;Response time (ms)&quot; 0 --&gt; 1200
+    bar [12, 15, 20, 30, 55, 110, 480, 1100]</pre>
+
+<p><strong>Why the tail matters more than you think.</strong> The slowest requests often belong to your most valuable users (those with the most data, such as the biggest accounts), and they dominate perceived quality. Worse, <strong>tail latency amplifies with fan-out</strong>: if one user request must wait for 100 backend calls and each backend is slow 1% of the time, then the chance that <em>at least one</em> call is slow is <code>1 - 0.99^100 ≈ 63%</code>. A service that looks fine at the median is slow for most users whenever it touches many dependencies (this is the argument of Dean and Barroso's paper <em>The Tail at Scale</em>). That is why serious systems set targets such as "p99 under 300 ms" in <strong>service level objectives (SLOs)</strong>, and use techniques such as hedged requests and timeouts to tame the tail.</p>
+<p>A queueing fact worth keeping in mind is <strong>Little's Law</strong>: the average number of items in a stable system <code>L</code> equals the arrival rate <code>λ</code> times the average time each spends in the system <code>W</code>:</p>
+<div class="hl"><pre><span></span><code>L = λ × W
+</code></pre></div>
+
+<p>If your service handles 2,000 requests/s and each takes 50 ms on average, there are on average <code>2000 × 0.05 = 100</code> requests in flight, which sizes your thread pool or connection limit. And because of queueing, response time grows sharply as utilisation nears 100%: a server at 90% utilisation has much worse waiting times than one at 60%, which is why you provision headroom instead of running hot.</p>
+<p><strong>Measure honestly.</strong> Measure on the client side (a slow server that cannot accept new requests looks fast from its own logs), measure under realistic load, and generate load <strong>independently of response time</strong> (a test client that waits for each reply before sending the next hides queueing, a flaw known as <em>coordinated omission</em>).</p>
+<h3 id="23-approaches-to-scaling">2.3 Approaches to scaling</h3>
+<pre class="mermaid">flowchart LR
+    V[&quot;Vertical scaling (scale up): a bigger machine&quot;] --&gt; VP[&quot;Simple, no distribution needed, but has a ceiling and is a single point of failure&quot;]
+    H[&quot;Horizontal scaling (scale out): more machines&quot;] --&gt; HP[&quot;Near-unlimited and fault tolerant, but adds distributed-systems complexity&quot;]
+    H --&gt; SN[&quot;Shared-nothing: each node has its own CPU, memory and disk&quot;]</pre>
+
+<p>There is <strong>no magic scaling sauce</strong>: an architecture that handles 10,000 requests/s is rarely the one that handles 1,000,000. Each order of magnitude of growth tends to force a rethink. Two pragmatic rules:</p>
+<ol>
+<li><strong>Keep it on one machine as long as you honestly can.</strong> A single modern server with a good database handles a surprising amount, and distribution is a tax you pay in complexity forever.</li>
+<li><strong>Stateless services scale out easily; state is the hard part.</strong> Put state in a small number of well-understood places (a database, a cache, a queue), and keep application servers stateless so you can add and remove them freely.</li>
+</ol>
+<h2 id="3-maintainability-most-of-the-cost-is-after-launch">3. Maintainability: most of the cost is after launch</h2>
+<p>The majority of software's lifetime cost is not the initial build but the ongoing work: fixing bugs, keeping it running, adapting it to new requirements, paying down technical debt. Maintainability has three parts:</p>
+<ul>
+<li><strong>Operability</strong>: make life easy for operations. Good monitoring, sensible defaults, no surprises, the ability to restart a node without drama, documentation of runbooks.</li>
+<li><strong>Simplicity</strong>: manage complexity. A big ball of mud slows every change. The main tool is <strong>abstraction</strong>: hide detail behind a clean interface (the subject of the software-philosophy post on this blog).</li>
+<li><strong>Evolvability</strong>: make change easy. Agile practices, tests and refactoring, and architectures that localise change, are all aimed at this.</li>
+</ul>
+<p>The thread connecting all three: <strong>design for the person who has to change this at 2 a.m. in a year</strong>, who may be you.</p>
+<h2 id="4-the-vocabulary-of-distributed-trade-offs">4. The vocabulary of distributed trade-offs</h2>
+<p>Once a system spans more than one machine, you inherit a set of trade-offs that no framework can hide. You need the words to discuss them.</p>
+<h3 id="41-why-distribute-at-all">4.1 Why distribute at all</h3>
+<p>Reasons to use many machines: <strong>scalability</strong> (more load than one box handles), <strong>fault tolerance and availability</strong> (survive a machine dying), <strong>latency</strong> (put data near users on different continents), and <strong>isolation</strong> (separate teams or failure domains). Every one of them costs you something, because machines communicate over a network that is <strong>unreliable, with unbounded delay, and with no shared clock.</strong> Messages can be lost, duplicated, reordered or delayed; a node that is slow looks exactly like a node that is dead; and two nodes' clocks disagree. Almost all of distributed systems is dealing with those three facts.</p>
+<h3 id="42-the-cap-theorem-stated-carefully">4.2 The CAP theorem, stated carefully</h3>
+<p>CAP is the most quoted and most misquoted result. Gilbert and Lynch proved that a distributed data store cannot simultaneously guarantee all three of:</p>
+<ul>
+<li><strong>Consistency (C)</strong>: every read sees the most recent write, as if there were a single copy (strictly: <em>linearizability</em>).</li>
+<li><strong>Availability (A)</strong>: every request to a non-failing node gets a (non-error) response.</li>
+<li><strong>Partition tolerance (P)</strong>: the system keeps operating when the network splits nodes into groups that cannot talk to each other.</li>
+</ul>
+<p>Partitions are not optional: networks do fail, so you do not get to "choose" away P. The real statement is: <strong>when a partition happens, you must choose between consistency and availability.</strong></p>
+<pre class="mermaid">flowchart TD
+    P[&quot;Network partition: node A cannot reach node B&quot;] --&gt; Q{&quot;A client writes to A. What should B do for reads?&quot;}
+    Q -- &quot;Refuse until the partition heals&quot; --&gt; CP[&quot;CP: stays consistent, gives up availability (returns errors/timeouts)&quot;]
+    Q -- &quot;Answer with what it has&quot; --&gt; AP[&quot;AP: stays available, may return stale data (reconcile later)&quot;]</pre>
+
+<p>CAP says nothing about the normal case, where there is no partition. <strong>PACELC</strong> (Daniel Abadi) extends it: if there is a <strong>P</strong>artition, choose <strong>A</strong> or <strong>C</strong>; <strong>E</strong>lse, choose <strong>L</strong>atency or <strong>C</strong>onsistency. Even without failures, getting stronger consistency means coordinating between replicas, which costs time. That is the more day-to-day trade-off.</p>
+<p>Note the narrow meaning of "C" in CAP (linearizability). It is <em>not</em> the "C" in ACID, which means a transaction leaves the database in a valid state according to its invariants.</p>
+<h3 id="43-a-ladder-of-consistency-models">4.3 A ladder of consistency models</h3>
+<p>"Consistent" covers a spectrum, from strongest (and most expensive) to weakest (and cheapest):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>What it promises</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linearizability</strong></td>
+<td>Behaves as if there is one copy and operations are atomic and ordered by real time</td>
+<td>Highest latency; needs coordination</td>
+</tr>
+<tr>
+<td><strong>Sequential / causal</strong></td>
+<td>All see operations in an order consistent with cause and effect (causal)</td>
+<td>Lower; no global clock needed</td>
+</tr>
+<tr>
+<td><strong>Read-your-writes</strong></td>
+<td>After you write, your own reads reflect it</td>
+<td>Cheap and often enough for users</td>
+</tr>
+<tr>
+<td><strong>Monotonic reads</strong></td>
+<td>You never see time go backwards</td>
+<td>Cheap</td>
+</tr>
+<tr>
+<td><strong>Eventual consistency</strong></td>
+<td>If writes stop, replicas converge</td>
+<td>Cheapest; the application must tolerate stale reads and conflicts</td>
+</tr>
+</tbody>
+</table></div>
+<p>A useful rule: <strong>use the weakest model that keeps your application correct.</strong> A "like" counter can be eventually consistent; a bank balance and a seat reservation cannot.</p>
+<h3 id="44-acid-and-base">4.4 ACID and BASE</h3>
+<p>Relational databases offer <strong>ACID</strong> transactions: <strong>A</strong>tomicity (all or nothing), <strong>C</strong>onsistency (invariants hold), <strong>I</strong>solation (concurrent transactions do not interfere, to some degree), <strong>D</strong>urability (committed data survives crashes). Many distributed stores relax these for scale and availability, summarised as <strong>BASE</strong>: <strong>B</strong>asically <strong>A</strong>vailable, <strong>S</strong>oft state, <strong>E</strong>ventually consistent. The honest framing is not "ACID good, BASE bad" but "which guarantees does each part of <em>my</em> system actually need, and what is the cost of providing them across machines?"</p>
+<h2 id="5-architectural-styles-and-the-forces-behind-them">5. Architectural styles and the forces behind them</h2>
+<p>An architectural style is a recurring answer to the question <em>how should the parts be arranged?</em> The right one depends on forces, not fashion.</p>
+<pre class="mermaid">flowchart LR
+    M[&quot;Monolith: one deployable unit&quot;] --&gt; MM[&quot;Modular monolith: one deployable, strict internal module boundaries&quot;]
+    MM --&gt; MS[&quot;Microservices: many independently deployable services&quot;]
+    MS --&gt; EDA[&quot;Event-driven: services communicate through events and queues&quot;]</pre>
+
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Style</th>
+<th>Strengths</th>
+<th>Costs</th>
+<th>Fits when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Monolith</strong></td>
+<td>Simple to develop, test, deploy and debug; in-process calls are fast and transactional</td>
+<td>One failure domain; deploys are all-or-nothing; can become a tangle</td>
+<td>Small teams, early products, unstable requirements</td>
+</tr>
+<tr>
+<td><strong>Modular monolith</strong></td>
+<td>Keeps a single deployment but enforces module boundaries (clean seams to split later)</td>
+<td>Needs discipline to keep boundaries real</td>
+<td>Most products, for longer than people expect</td>
+</tr>
+<tr>
+<td><strong>Microservices</strong></td>
+<td>Independent deploy and scaling; team autonomy; fault isolation; technology freedom</td>
+<td>Network calls everywhere, distributed transactions, much more operational overhead, hard to debug</td>
+<td>Many teams, stable domain boundaries, genuine scaling or independence needs</td>
+</tr>
+<tr>
+<td><strong>Event-driven</strong></td>
+<td>Loose coupling; natural audit log; absorbs bursts; easy to add consumers</td>
+<td>Eventual consistency; ordering and duplicate delivery; harder to trace</td>
+<td>Workflows reacting to facts; integration between systems</td>
+</tr>
+</tbody>
+</table></div>
+<p>The mature position is that <strong>microservices are an organisational scaling technique</strong>, not a performance technique. They exist so many teams can ship independently. Adopting them with five engineers trades a simple problem for a hard one.</p>
+<p><strong>Conway's Law</strong> explains why: <em>organisations design systems that mirror their communication structure.</em> If three teams own three services, you will get three services, with boundaries where the teams' communication is thin. The practical corollary is the <strong>inverse Conway manoeuvre</strong>: shape the teams to produce the architecture you want, and draw service boundaries around <strong>business capabilities</strong> (the subject of domain-driven design, covered later in this series), not around technical layers.</p>
+<p>Two measures guide any decomposition:</p>
+<ul>
+<li><strong>Cohesion</strong>: things that change together should live together.</li>
+<li><strong>Coupling</strong>: parts that must change together should be as few and as explicit as possible.</li>
+</ul>
+<p>High cohesion inside a module and low coupling between modules is the same principle as deep modules and information hiding, applied at system scale.</p>
+<h2 id="6-back-of-the-envelope-estimation">6. Back-of-the-envelope estimation</h2>
+<p>Before drawing boxes, estimate. Rough numbers tell you whether a design is plausible, which resources it stresses, and whether you need one machine or a thousand. The skill is to compute quickly, round aggressively, and keep units straight.</p>
+<h3 id="61-latency-numbers-worth-knowing">6.1 Latency numbers worth knowing</h3>
+<p>These are the well-known "latency numbers every programmer should know", popularised by Jeff Dean and Peter Norvig. They are <strong>orders of magnitude</strong> (real values vary by hardware and year), and the ratios are the lesson:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Approximate time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1 cache reference</td>
+<td>0.5 ns</td>
+</tr>
+<tr>
+<td>Branch mispredict</td>
+<td>5 ns</td>
+</tr>
+<tr>
+<td>Mutex lock/unlock</td>
+<td>25 ns</td>
+</tr>
+<tr>
+<td>Main memory reference</td>
+<td>100 ns</td>
+</tr>
+<tr>
+<td>Compress 1 KB</td>
+<td>a few µs</td>
+</tr>
+<tr>
+<td>Send 1 KB over a 1 Gbps network</td>
+<td>~10 µs</td>
+</tr>
+<tr>
+<td>Read 1 MB sequentially from memory</td>
+<td>~250 µs</td>
+</tr>
+<tr>
+<td>Round trip within the same datacenter</td>
+<td>~500 µs</td>
+</tr>
+<tr>
+<td>SSD random read</td>
+<td>~100-150 µs</td>
+</tr>
+<tr>
+<td>Read 1 MB sequentially from SSD</td>
+<td>~1 ms</td>
+</tr>
+<tr>
+<td>Disk seek (spinning disk)</td>
+<td>~10 ms</td>
+</tr>
+<tr>
+<td>Round trip across continents</td>
+<td>~150 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>The lessons: memory is ~1000x faster than SSD for random access and ~100,000x faster than a spinning-disk seek; a network hop inside a datacenter costs as much as thousands of memory references; and a cross-continent call dwarfs everything. That is why caching, batching and locality dominate performance work.</p>
+<h3 id="62-a-worked-example-a-url-shortener">6.2 A worked example: a URL shortener</h3>
+<p>Requirement: users submit long URLs and get short links; visiting a short link redirects. Assume <strong>100 million new URLs per month</strong> and a <strong>read:write ratio of 100:1</strong>.</p>
+<div class="hl"><pre><span></span><code>Writes:  100,000,000 / (30 days x 86,400 s)  ≈  100M / 2.6M  ≈ 40 writes/s
+Reads:   40 x 100  =  4,000 reads/s average   (peak maybe 3x: ~12,000/s)
+
+Storage: assume ~500 bytes per record (long URL + short key + metadata)
+         100M x 500 B  =  50 GB per month   -&gt;   ~3 TB over 5 years
+
+Short key length: base62 (a-z, A-Z, 0-9). 62^7 ≈ 3.5 trillion unique keys.
+         At 100M/month for 5 years = 6 billion URLs, so 7 characters is plenty.
+
+Bandwidth (reads): 12,000/s x ~500 B ≈ 6 MB/s: trivial.
+Cache: the hot ~20% of URLs get ~80% of reads. Caching 20% of one day's reads:
+         4,000 x 86,400 = 345M reads/day x 500 B = ~170 GB/day; 20% = ~35 GB, which fits in one cache node.
+</code></pre></div>
+
+<p>What the estimate told us before any design work: write volume is tiny, read volume is modest, the dataset is small (terabytes), and a single well-indexed database plus a cache can carry it initially. We should <em>not</em> start with a sharded cluster. The interesting problems are <strong>generating unique keys without collisions</strong> and <strong>low-latency redirects</strong>, not raw scale.</p>
+<h2 id="7-a-framework-for-a-design-discussion">7. A framework for a design discussion</h2>
+<p>Whether you are in an interview, a design review or planning a real service, the same sequence keeps you honest. It mirrors the <em>Design, Build, Run</em> model.</p>
+<pre class="mermaid">flowchart TD
+    A[&quot;1. Clarify requirements: functional and non-functional (scale, latency, consistency, availability)&quot;] --&gt; B[&quot;2. Estimate: traffic, storage, bandwidth&quot;]
+    B --&gt; C[&quot;3. Define the API and the core data model&quot;]
+    C --&gt; D[&quot;4. Sketch a high-level design: components and data flow&quot;]
+    D --&gt; E[&quot;5. Deep-dive the hard parts: data partitioning, consistency, hot spots&quot;]
+    E --&gt; F[&quot;6. Find bottlenecks and failure modes: what breaks first? what is the blast radius?&quot;]
+    F --&gt; G[&quot;7. Plan to operate it: metrics, alerts, rollouts, capacity&quot;]
+    G -.-&gt;|&quot;learn from incidents&quot;| A</pre>
+
+<p>Applied to the URL shortener, the high-level design that falls out is small:</p>
+<pre class="mermaid">flowchart LR
+    U[&quot;Client&quot;] --&gt; LB[&quot;Load balancer&quot;]
+    LB --&gt; API1[&quot;Stateless API server&quot;]
+    LB --&gt; API2[&quot;Stateless API server&quot;]
+    API1 --&gt; C[&quot;Cache (hot short keys)&quot;]
+    API2 --&gt; C
+    C --&gt; DB[(&quot;Database: key, long_url, created_at&quot;)]
+    API1 --&gt; KG[&quot;Key generator: unique IDs, base62-encoded&quot;]
+    API2 --&gt; KG</pre>
+
+<p>The <strong>deep dive</strong> is where the value is. How do you generate unique short keys across multiple API servers? Options: a counter in the database (simple, but a single point of contention), pre-allocated ranges of IDs per server (fast, no coordination per request), or random keys with a collision check (needs a retry loop and the unique-key constraint of the database). Each has a different failure mode, and naming them and choosing deliberately is exactly what a senior discussion looks like. The same habit (name the deciding variables, state the trade-off, pick, and say what would change your mind) applies to every system in the rest of this series.</p>
+<h2 id="8-principles-to-carry-forward">8. Principles to carry forward</h2>
+<ol>
+<li><strong>Start from requirements and numbers</strong>, not from technology.</li>
+<li><strong>Describe load and measure percentiles</strong>; the average lies.</li>
+<li><strong>Assume faults are normal</strong> and design the failure paths first.</li>
+<li><strong>Prefer the weakest consistency that keeps the application correct.</strong></li>
+<li><strong>Keep it simple and on one machine until measurement says otherwise</strong>; distribution is a permanent tax.</li>
+<li><strong>Draw boundaries around business capabilities</strong>, and remember Conway's Law.</li>
+<li><strong>Make state the explicit, small, well-understood part</strong> of the system.</li>
+<li><strong>Design to operate</strong>: observability and rollback are features, not extras.</li>
+</ol>
+<h2 id="what-comes-next">What comes next</h2>
+<p>The next parts of the series: <strong>design patterns in practice</strong> (the Gang of Four's creational, structural and behavioural patterns, and which still earn their keep), <strong>data storage and replication</strong>, <strong>partitioning, transactions and consensus</strong>, <strong>microservice patterns</strong> (domain-driven design, sagas, the outbox, CQRS and event sourcing), and <strong>resilience and observability</strong>.</p>
+<h2 id="sources-and-further-reading">Sources and further reading</h2>
+<ul>
+<li>Martin Kleppmann, <em>Designing Data-Intensive Applications</em> (chapters 1, 5 to 9 for this series).</li>
+<li>Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides, <em>Design Patterns: Elements of Reusable Object-Oriented Software</em>.</li>
+<li>Microservices Design and Architecture guide: <a href="https://nitinkc.github.io/Microservices-Design-Architecture/">https://nitinkc.github.io/Microservices-Design-Architecture/</a></li>
+<li>Jeffrey Dean and Luiz André Barroso, <em>The Tail at Scale</em> (Communications of the ACM, 2013).</li>
+<li>Seth Gilbert and Nancy Lynch, <em>Brewer's Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services</em>; Daniel Abadi, <em>Consistency Tradeoffs in Modern Distributed Database System Design</em> (PACELC).</li>
+</ul>
+<h2 id="quiz">Quiz</h2>
+<div class="quiz-score" aria-live="polite"></div>
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What is the difference between a fault and a failure?&quot;, &quot;options&quot;: [&quot;They are the same thing&quot;, &quot;A fault is one component deviating from its spec; a failure is the whole system no longer providing the service&quot;, &quot;A failure is caused only by hardware&quot;, &quot;A fault is always caused by humans&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Fault tolerance means containing faults so they do not become failures. You cannot prevent all faults, so you design for them.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Three services in series each have 99.9% availability. Roughly what availability can the whole chain offer?&quot;, &quot;options&quot;: [&quot;99.9%&quot;, &quot;99.99%&quot;, &quot;About 99.7%&quot;, &quot;100%&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;Availabilities of serial dependencies multiply: 0.999^3 ≈ 0.997. Redundancy in parallel raises availability; serial dependencies lower it.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why is the mean response time a poor summary of user experience?&quot;, &quot;options&quot;: [&quot;It is hard to compute&quot;, &quot;Response times have a long-tailed distribution, so the mean hides the slow requests that many users actually hit&quot;, &quot;It is always equal to the median&quot;, &quot;It ignores throughput&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Use percentiles (p50, p95, p99). The tail matters, and it amplifies when a request fans out to many backends.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;A request calls 100 backends in parallel and each is slow 1% of the time. About how often is the request slow?&quot;, &quot;options&quot;: [&quot;1%&quot;, &quot;10%&quot;, &quot;About 63%&quot;, &quot;100%&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;1 - 0.99^100 ≈ 0.63. Tail latency amplifies with fan-out, which is why p99 targets matter for services with many dependencies.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Little&#x27;s Law says L = λ × W. A service handles 2,000 requests/s at 50 ms each on average. How many requests are in flight on average?&quot;, &quot;options&quot;: [&quot;10&quot;, &quot;100&quot;, &quot;1,000&quot;, &quot;40,000&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;2000 × 0.05 = 100. This sizes thread pools and connection limits.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;In the home-timeline example, why is a hybrid fan-out approach used?&quot;, &quot;options&quot;: [&quot;Fan-out on write is always best&quot;, &quot;Fan-out on write is cheap for ordinary users but a celebrity&#x27;s tweet would require millions of cache writes, so their tweets are merged at read time&quot;, &quot;Fan-out on read is always best&quot;, &quot;To avoid using a cache&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;The right design depends on the distribution of load, not just its average. Celebrities are the heavy tail of the follower distribution.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does CAP actually say about a partition?&quot;, &quot;options&quot;: [&quot;You can have all three of C, A and P&quot;, &quot;During a network partition you must choose between consistency and availability&quot;, &quot;Partitions never happen in practice&quot;, &quot;Consistency and partition tolerance can be ignored&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Partitions are a fact of networks, so P is not optional. The choice is between returning errors (consistent) and returning possibly stale data (available).&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does PACELC add to CAP?&quot;, &quot;options&quot;: [&quot;A fourth guarantee called durability&quot;, &quot;Even when there is no partition (Else), there is a trade-off between Latency and Consistency&quot;, &quot;A rule that partitions are impossible&quot;, &quot;A definition of ACID&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Stronger consistency needs coordination between replicas, which costs time even in the healthy case.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which statement about microservices matches the mature view in this post?&quot;, &quot;options&quot;: [&quot;They are mainly a performance optimisation&quot;, &quot;They are an organisational scaling technique that let many teams deploy independently, at the cost of distributed-systems complexity&quot;, &quot;Every system should start as microservices&quot;, &quot;They remove the need for monitoring&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;With a small team and unstable boundaries, a (modular) monolith is usually the better start. Microservices pay off with many teams and stable domain boundaries.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does Conway&#x27;s Law say?&quot;, &quot;options&quot;: [&quot;Systems should have exactly seven components&quot;, &quot;Organisations design systems that mirror their own communication structure&quot;, &quot;Latency doubles every year&quot;, &quot;Databases should be normalised&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Service boundaries tend to appear where team boundaries are. The inverse Conway manoeuvre shapes teams to produce the architecture you want.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;For the URL shortener estimate (100M new URLs per month), about how many writes per second is that?&quot;, &quot;options&quot;: [&quot;About 4&quot;, &quot;About 40&quot;, &quot;About 4,000&quot;, &quot;About 400,000&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;100M / (30 × 86,400 s) ≈ 38, so about 40 writes per second. Reads at 100:1 are about 4,000/s. A single database plus a cache is a sensible start.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which is the best first step in a system-design discussion?&quot;, &quot;options&quot;: [&quot;Choose a database&quot;, &quot;Clarify functional and non-functional requirements and estimate the load&quot;, &quot;Draw a Kubernetes cluster&quot;, &quot;Pick the programming language&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Requirements and numbers decide which problems are real. Technology choices come after.&quot;}"></div>
+  </article>
+  <nav class="series-box" aria-label="Series"><div class="post-toc-title">System design and patterns</div><ul><li class="here">Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs</li><li class="soon">Part 2: Design patterns in practice <small>soon</small></li><li class="soon">Part 3: Storage engines, replication and partitioning <small>soon</small></li><li class="soon">Part 4: Transactions, consistency and consensus <small>soon</small></li><li class="soon">Part 5: Microservice patterns <small>soon</small></li><li class="soon">Part 6: Resilience and observability <small>soon</small></li></ul></nav>
+  
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>

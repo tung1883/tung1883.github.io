@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound · tung1883</title>
+<meta name="description" content="One forward pass, prefill versus decode, the roofline, KV cache sizing, capacity planning and sampling, with the arithmetic worked out.">
+<link rel="canonical" href="https://tung1883.github.io/blog/ai-infra-01-how-inference-works/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound · tung1883">
+<meta property="og:description" content="One forward pass, prefill versus decode, the roofline, KV cache sizing, capacity planning and sampling, with the arithmetic worked out.">
+<meta property="og:url" content="https://tung1883.github.io/blog/ai-infra-01-how-inference-works/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-from-text-to-tokens">1. From text to tokens</a></li><li><a href="#2-one-forward-pass-step-by-step">2. One forward pass, step by step</a></li><li><a href="#3-attention-and-the-kv-cache">3. Attention and the KV cache</a></li><li><a href="#4-two-phases-prefill-and-decode">4. Two phases: prefill and decode</a></li><li><a href="#5-the-roofline-compute-bound-versus-memory-bound">5. The roofline: compute-bound versus memory-bound</a></li><li><a href="#6-capacity-planning-how-many-users-per-gpu">6. Capacity planning: how many users per GPU?</a></li><li><a href="#7-from-scores-to-text-sampling">7. From scores to text: sampling</a></li><li><a href="#8-the-whole-generation-loop">8. The whole generation loop</a></li><li><a href="#9-what-to-remember">9. What to remember</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav><nav class="series-box" aria-label="Series"><div class="post-toc-title">AI infrastructure: harness, serving and inference engines</div><ul><li class="here">Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound</li><li class="soon">Part 2: Inference engines <small>soon</small></li><li class="soon">Part 3: Quantization and model compression <small>soon</small></li><li class="soon">Part 4: Serving infrastructure <small>soon</small></li><li class="soon">Part 5: The agent harness <small>soon</small></li><li class="soon">Part 6: Evaluating and observing LLM systems <small>soon</small></li><li class="soon">Part 7: Safety, sandboxing and reliability for agents <small>soon</small></li></ul></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound</h1>
+    <div class="post-meta">9 Nov 2026 · 28 min read · llm · inference · gpu</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-from-text-to-tokens">1. From text to tokens</a></li><li><a href="#2-one-forward-pass-step-by-step">2. One forward pass, step by step</a></li><li><a href="#3-attention-and-the-kv-cache">3. Attention and the KV cache</a></li><li><a href="#4-two-phases-prefill-and-decode">4. Two phases: prefill and decode</a></li><li><a href="#5-the-roofline-compute-bound-versus-memory-bound">5. The roofline: compute-bound versus memory-bound</a></li><li><a href="#6-capacity-planning-how-many-users-per-gpu">6. Capacity planning: how many users per GPU?</a></li><li><a href="#7-from-scores-to-text-sampling">7. From scores to text: sampling</a></li><li><a href="#8-the-whole-generation-loop">8. The whole generation loop</a></li><li><a href="#9-what-to-remember">9. What to remember</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<p>A large language model is, mechanically, a function that takes a sequence of integers (tokens) and returns a probability distribution over the next one. Everything else you see, from chat to code completion to autonomous agents, is machinery built around that single function call, repeated thousands of times.</p>
+<p>This series is about that machinery in three layers, from the bottom up:</p>
+<ol>
+<li><strong>The inference engine</strong>: how a single model actually executes on a GPU, and why it is shaped the way it is (this post and the next).</li>
+<li><strong>Serving infrastructure</strong>: how you turn an engine into a reliable, affordable service that many users share (batching, scheduling, parallelism across GPUs, autoscaling, cost).</li>
+<li><strong>The agent harness</strong>: the program wrapped around the model that gives it tools, memory, a loop and guardrails, and the evaluation and observability needed to trust it.</li>
+</ol>
+<p>This first post gives you the foundation: how text becomes tokens, what happens inside one forward pass, why generation has two very different phases, how to calculate (not guess) the memory and speed limits of a given model and GPU, and how sampling turns scores into text. The arithmetic is simple, and it is the same arithmetic engineers use to decide what hardware to buy. A quiz closes the post.</p>
+<h2 id="1-from-text-to-tokens">1. From text to tokens</h2>
+<p>Models do not read characters or words. A <strong>tokenizer</strong> splits text into <strong>tokens</strong>: pieces from a fixed vocabulary of typically 32,000 to 200,000 entries. Most modern tokenizers use <strong>byte-pair encoding (BPE)</strong> or a close relative: start from individual bytes, repeatedly merge the most frequent adjacent pair into a new token, until the vocabulary reaches the target size.</p>
+<pre class="mermaid">flowchart LR
+    T[&quot;&#x27;Unbelievably fast inference&#x27;&quot;] --&gt; TOK[&quot;Tokenizer (BPE)&quot;]
+    TOK --&gt; P[&quot;[&#x27;Un&#x27;, &#x27;believ&#x27;, &#x27;ably&#x27;, &#x27; fast&#x27;, &#x27; inference&#x27;]&quot;]
+    P --&gt; IDS[&quot;[3118, 29142, 2606, 5409, 49669]&quot;]
+    IDS --&gt; M[&quot;Model: embeddings, transformer layers, logits&quot;]</pre>
+
+<p>The consequences are practical:</p>
+<ul>
+<li><strong>A token is not a word.</strong> For English prose a common rule of thumb is about 0.75 words per token (roughly 4 characters), but code, numbers, rare words and many non-English languages split into many more tokens. Always count tokens with the model's own tokenizer.</li>
+<li><strong>Cost and limits are measured in tokens.</strong> The <strong>context window</strong> (maximum tokens the model can attend to, prompt plus output) and the price you pay are both in tokens.</li>
+<li><strong>Quirks follow from tokenization.</strong> Models are worse at counting letters in a word or doing digit arithmetic partly because those operations cross token boundaries.</li>
+</ul>
+<h2 id="2-one-forward-pass-step-by-step">2. One forward pass, step by step</h2>
+<p>Most current LLMs are <strong>decoder-only transformers</strong>. The input tokens flow through a stack of identical layers, and the last position's output becomes the next-token distribution.</p>
+<pre class="mermaid">flowchart TB
+    TOK[&quot;Token ids: [t1, t2, ..., tn]&quot;] --&gt; EMB[&quot;Embedding lookup: each id becomes a vector of size d_model&quot;]
+    EMB --&gt; L1[&quot;Layer 1&quot;]
+    L1 --&gt; L2[&quot;Layer 2&quot;]
+    L2 --&gt; DOTS[&quot;...&quot;]
+    DOTS --&gt; LN[&quot;Layer N&quot;]
+    LN --&gt; NORM[&quot;Final normalisation&quot;]
+    NORM --&gt; HEAD[&quot;Output projection (unembedding): vector to a score for every vocabulary token&quot;]
+    HEAD --&gt; SM[&quot;Softmax: scores to probabilities&quot;]
+    SM --&gt; SAMPLE[&quot;Sample or pick the next token&quot;]
+    subgraph Layer[&quot;Inside one layer&quot;]
+        direction TB
+        X[&quot;Input x&quot;] --&gt; N1[&quot;Normalise&quot;]
+        N1 --&gt; ATT[&quot;Self-attention&quot;]
+        ATT --&gt; ADD1[&quot;Add residual: x + attention output&quot;]
+        ADD1 --&gt; N2[&quot;Normalise&quot;]
+        N2 --&gt; MLP[&quot;Feed-forward network (MLP)&quot;]
+        MLP --&gt; ADD2[&quot;Add residual&quot;]
+    end</pre>
+
+<p>Four building blocks do all the work:</p>
+<ol>
+<li><strong>Embeddings.</strong> A table of shape <code>vocab × d_model</code> turns each token id into a vector (typical <code>d_model</code> values are 2,048 to 16,384).</li>
+<li><strong>Self-attention.</strong> Lets each position gather information from earlier positions (section 3).</li>
+<li><strong>MLP (feed-forward network).</strong> Two or three matrix multiplications with a non-linearity, applied to each position independently. It usually holds about two thirds of a layer's parameters.</li>
+<li><strong>Residual connections and normalisation.</strong> Each sub-block <em>adds</em> its output to its input (<code>x + f(x)</code>) and normalises (LayerNorm or RMSNorm), which keeps deep stacks trainable and stable.</li>
+</ol>
+<h3 id="21-counting-parameters">2.1 Counting parameters</h3>
+<p>You can estimate model size on the back of an envelope. For a classic layer with hidden size <code>d</code>: attention uses four <code>d × d</code> matrices (queries, keys, values, output) ≈ <code>4d²</code> parameters, and an MLP with a 4x expansion uses <code>d × 4d</code> twice ≈ <code>8d²</code>. So a layer is about <code>12d²</code> parameters, and a model with <code>L</code> layers is about:</p>
+<div class="hl"><pre><span></span><code>parameters ≈ 12 · L · d²   (plus the embedding tables)
+</code></pre></div>
+
+<p>For <code>d = 4096</code> and <code>L = 32</code>: <code>12 × 32 × 4096² ≈ 6.4 × 10⁹</code>, and the embeddings and architecture details bring a "7B" model to about 6.7 billion. The exact count varies with the MLP design and attention variant, but the estimate is good to within about 10%.</p>
+<p><strong>Memory for weights</strong> is then parameters times bytes per parameter:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Precision</th>
+<th>Bytes/param</th>
+<th>7B model</th>
+<th>70B model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP32</td>
+<td>4</td>
+<td>28 GB</td>
+<td>280 GB</td>
+</tr>
+<tr>
+<td>FP16 / BF16</td>
+<td>2</td>
+<td>14 GB</td>
+<td>140 GB</td>
+</tr>
+<tr>
+<td>INT8</td>
+<td>1</td>
+<td>7 GB</td>
+<td>70 GB</td>
+</tr>
+<tr>
+<td>INT4</td>
+<td>0.5</td>
+<td>3.5 GB</td>
+<td>35 GB</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is why quantization (storing weights in fewer bits) is a first-class tool: it directly cuts memory and, as we will see, speed-limiting memory traffic.</p>
+<h2 id="3-attention-and-the-kv-cache">3. Attention and the KV cache</h2>
+<p>Attention is the one operation where positions interact. For each token position, the model computes three vectors by multiplying the hidden state with learned matrices: a <strong>query</strong> (Q, "what am I looking for?"), a <strong>key</strong> (K, "what do I contain?") and a <strong>value</strong> (V, "what do I contribute if selected?"). The output for a position is a weighted average of the values of all positions it may look at, with weights from how well its query matches each key:</p>
+<div class="hl"><pre><span></span><code>Attention(Q, K, V) = softmax( Q Kᵀ / √d_head ) · V
+</code></pre></div>
+
+<p>In a <strong>decoder</strong> the attention is <strong>causal</strong>: position <code>i</code> may only look at positions <code>≤ i</code> (it cannot see the future), enforced by a mask. Models use many <strong>heads</strong> in parallel (each with its own <code>d_head</code>, commonly 64 or 128), so different heads can specialise in different relationships.</p>
+<pre class="mermaid">flowchart LR
+    H[&quot;Hidden states (n positions)&quot;] --&gt; WQ[&quot;x W_Q = Q&quot;]
+    H --&gt; WK[&quot;x W_K = K&quot;]
+    H --&gt; WV[&quot;x W_V = V&quot;]
+    WQ --&gt; S[&quot;scores = Q Kᵀ / √d_head (n x n)&quot;]
+    WK --&gt; S
+    S --&gt; MASK[&quot;causal mask: block future positions&quot;]
+    MASK --&gt; SMX[&quot;softmax per row&quot;]
+    SMX --&gt; OUT[&quot;scores x V = output&quot;]
+    WV --&gt; OUT</pre>
+
+<h3 id="31-why-a-cache-exists">3.1 Why a cache exists</h3>
+<p>Processing a prompt of <code>n</code> tokens computes Q, K and V for all <code>n</code> positions, and the score matrix is <code>n × n</code>: cost grows with <code>n²</code>. Now generate the next token. Positions <code>1..n</code> have not changed, so their <strong>keys and values</strong> are exactly what they were a moment ago. Only the new token needs fresh Q, K and V, and its query attends over the stored keys and values of the past.</p>
+<p>So we <strong>cache every past token's K and V</strong> (the <strong>KV cache</strong>), and each new token costs work proportional to <code>n</code> (one query against <code>n</code> keys) rather than <code>n²</code>:</p>
+<pre class="mermaid">sequenceDiagram
+    participant E as Engine
+    participant C as KV cache (GPU memory)
+    E-&gt;&gt;C: Prefill: compute K,V for all n prompt tokens and store them
+    E--&gt;&gt;E: Predict token n+1
+    loop For each new token
+        E-&gt;&gt;C: Read all stored K,V (n entries)
+        E-&gt;&gt;E: Compute Q,K,V for the new token only
+        E-&gt;&gt;C: Append the new K,V
+        E--&gt;&gt;E: Predict the next token
+    end</pre>
+
+<p>The cache turns generation from quadratic to linear in sequence length, at the price of <strong>memory that grows with every token of every active conversation</strong>. That memory, not raw compute, is what limits how many users one GPU can serve.</p>
+<h3 id="32-how-big-is-the-kv-cache">3.2 How big is the KV cache?</h3>
+<p>For each token, each layer stores one key vector and one value vector per KV head:</p>
+<div class="hl"><pre><span></span><code>KV bytes per token = 2 (K and V) × layers × kv_heads × head_dim × bytes_per_value
+</code></pre></div>
+
+<p>Worked examples at 16-bit precision (2 bytes):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model (approx. architecture)</th>
+<th>Layers</th>
+<th>KV heads</th>
+<th>head_dim</th>
+<th>KV per token</th>
+<th>4,096-token context</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7B, full multi-head attention (32 heads)</td>
+<td>32</td>
+<td>32</td>
+<td>128</td>
+<td>2×32×32×128×2 = 524,288 B ≈ <strong>0.5 MB</strong></td>
+<td>≈ 2 GB</td>
+</tr>
+<tr>
+<td>8B, grouped-query attention (8 KV heads)</td>
+<td>32</td>
+<td>8</td>
+<td>128</td>
+<td>2×32×8×128×2 = 131,072 B = <strong>128 KiB</strong></td>
+<td>≈ 0.5 GB</td>
+</tr>
+<tr>
+<td>70B, grouped-query attention (8 KV heads)</td>
+<td>80</td>
+<td>8</td>
+<td>128</td>
+<td>2×80×8×128×2 = 327,680 B = <strong>320 KiB</strong></td>
+<td>≈ 1.25 GB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Look at the row for the 7B model: <em>one</em> 4,096-token conversation needs 2 GB of cache, and a long 128,000-token context needs 64 GB, more than the model's own weights. This is why architectures changed. <strong>Multi-query attention (MQA)</strong> shares one K/V across all query heads; <strong>grouped-query attention (GQA)</strong> shares each K/V among a group of query heads. Both shrink the cache dramatically (the second row is 4x smaller than the first) with little quality loss, which is why most recent open models use GQA. Other levers are quantizing the cache to 8 or 4 bits, and sliding-window or compressed-attention variants.</p>
+<h2 id="4-two-phases-prefill-and-decode">4. Two phases: prefill and decode</h2>
+<p>Generation has two phases with opposite performance characteristics, and nearly every optimisation in the next posts is about one or the other.</p>
+<pre class="mermaid">sequenceDiagram
+    participant U as User
+    participant G as GPU
+    U-&gt;&gt;G: Prompt of n tokens
+    Note over G: PREFILL: all n tokens processed in parallel (big matrix multiplies)
+    G--&gt;&gt;U: First output token (time to first token, TTFT)
+    loop Until stop token or limit
+        Note over G: DECODE: one token per step, reading all weights and the KV cache
+        G--&gt;&gt;U: Next token (time per output token, TPOT)
+    end</pre>
+
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Prefill</strong></th>
+<th><strong>Decode</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Work</td>
+<td>Process <code>n</code> prompt tokens at once</td>
+<td>Produce 1 token per step per sequence</td>
+</tr>
+<tr>
+<td>Parallelism</td>
+<td>Huge: <code>n</code> tokens × all weights</td>
+<td>Tiny: a single token's vector</td>
+</tr>
+<tr>
+<td>Bound by</td>
+<td><strong>Compute</strong> (FLOPs)</td>
+<td><strong>Memory bandwidth</strong></td>
+</tr>
+<tr>
+<td>User-visible metric</td>
+<td><strong>TTFT</strong> (time to first token)</td>
+<td><strong>TPOT</strong> or inter-token latency; tokens/s</td>
+</tr>
+<tr>
+<td>Scales with</td>
+<td>Prompt length (and quadratically in attention)</td>
+<td>Number of generated tokens</td>
+</tr>
+</tbody>
+</table></div>
+<p>The key question is why decode is so different, and the answer is a calculation you can do yourself.</p>
+<h2 id="5-the-roofline-compute-bound-versus-memory-bound">5. The roofline: compute-bound versus memory-bound</h2>
+<p>A GPU has two ceilings: how fast it can do arithmetic (<strong>peak FLOP/s</strong>) and how fast it can read memory (<strong>peak bandwidth</strong>, bytes/s). A computation's <strong>arithmetic intensity</strong> is the number of floating-point operations it performs per byte it moves from memory:</p>
+<div class="hl"><pre><span></span><code>arithmetic intensity = FLOPs / bytes moved
+</code></pre></div>
+
+<p>If intensity is high, the GPU's arithmetic units are the bottleneck (<strong>compute-bound</strong>). If it is low, the units wait for data (<strong>memory-bound</strong>). The crossover point is the hardware's <strong>ridge point</strong> = peak FLOP/s ÷ peak bytes/s.</p>
+<p>Using published figures for two common data-center GPUs (dense BF16, no sparsity; check the vendor datasheet for the exact part you use):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>GPU</th>
+<th>Peak BF16</th>
+<th>HBM bandwidth</th>
+<th>Ridge point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVIDIA A100 80GB</td>
+<td>~312 TFLOP/s</td>
+<td>~2.0 TB/s</td>
+<td>~150 FLOP/byte</td>
+</tr>
+<tr>
+<td>NVIDIA H100 SXM</td>
+<td>~989 TFLOP/s</td>
+<td>~3.35 TB/s</td>
+<td>~295 FLOP/byte</td>
+</tr>
+</tbody>
+</table></div>
+<p>Now compute the intensity of decoding. To produce one token, the model multiplies a vector by every weight matrix. Each parameter is used for one multiply and one add (2 FLOPs) and must be read from memory (2 bytes in FP16):</p>
+<div class="hl"><pre><span></span><code>decode, batch size 1:   2 FLOPs / 2 bytes  =  1 FLOP per byte
+</code></pre></div>
+
+<p>One FLOP per byte against a ridge point of 150 to 300. <strong>Decode at batch size 1 uses well under 1% of the GPU's arithmetic capacity</strong>; it is entirely limited by how fast the weights stream out of memory. This gives a hard upper bound on speed:</p>
+<div class="hl"><pre><span></span><code>max tokens/s  ≈  memory bandwidth / bytes of weights read per token
+</code></pre></div>
+
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setup</th>
+<th>Weights read per token</th>
+<th>Bandwidth</th>
+<th>Upper bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7B FP16 on A100</td>
+<td>14 GB</td>
+<td>2.0 TB/s</td>
+<td>≈ 143 tokens/s</td>
+</tr>
+<tr>
+<td>7B FP16 on H100</td>
+<td>14 GB</td>
+<td>3.35 TB/s</td>
+<td>≈ 240 tokens/s</td>
+</tr>
+<tr>
+<td>7B INT4 on H100</td>
+<td>3.5 GB</td>
+<td>3.35 TB/s</td>
+<td>≈ 950 tokens/s</td>
+</tr>
+<tr>
+<td>70B FP16 (needs 2+ GPUs)</td>
+<td>140 GB total</td>
+<td>3.35 TB/s per GPU</td>
+<td>each GPU streams its shard in parallel</td>
+</tr>
+</tbody>
+</table></div>
+<p>Real engines reach a fraction of these bounds (the KV cache must be read too, there are kernel overheads, and bandwidth is never fully achieved), but they are the right mental model: <strong>at small batch sizes, token speed ≈ bandwidth ÷ model size.</strong> It also explains why quantization speeds up decoding almost in proportion to the bit reduction: fewer bytes to move per token.</p>
+<h3 id="51-batching-is-the-lever">5.1 Batching is the lever</h3>
+<p>The weights read per step are the same whether you decode one sequence or many. If you decode <code>B</code> sequences in the same step, each weight, once loaded, is used <code>B</code> times:</p>
+<div class="hl"><pre><span></span><code>decode, batch size B:   2B FLOPs / 2 bytes  =  B FLOPs per byte
+</code></pre></div>
+
+<pre class="mermaid">xychart-beta
+    title &quot;Decode throughput vs batch size (illustrative shape)&quot;
+    x-axis &quot;Batch size&quot; [1, 2, 4, 8, 16, 32, 64, 128, 256]
+    y-axis &quot;Tokens per second (relative)&quot; 0 --&gt; 100
+    line [3, 6, 12, 24, 47, 80, 95, 98, 99]</pre>
+
+<p>Throughput rises almost linearly with batch size while memory-bound, then flattens as the GPU becomes compute-bound (around the ridge point, or earlier once KV-cache traffic is included). That is the economic core of LLM serving: <strong>batch as many requests together as memory allows</strong>, because the marginal cost of an extra sequence in a step is small. The catch is the KV cache: each extra sequence needs its own cache in GPU memory, so memory capacity caps the batch (section 6). The next post covers <em>continuous batching</em> and <em>paged attention</em>, which are the engineering that makes this work in practice.</p>
+<p>Prefill is the opposite: processing <code>n</code> prompt tokens is like decoding with an effective batch of <code>n</code>, so it is compute-bound, which is why a long prompt takes noticeable time (high TTFT) but then tokens stream at memory speed.</p>
+<h2 id="6-capacity-planning-how-many-users-per-gpu">6. Capacity planning: how many users per GPU?</h2>
+<p>Put the pieces together with a concrete budget. An 80 GB GPU serving a 7B model in FP16 with full multi-head attention (0.5 MB of KV per token):</p>
+<div class="hl"><pre><span></span><code>Total GPU memory                          80 GB
+ - model weights (7B x 2 bytes)           14 GB
+ - activations / runtime overhead (~10%)  ~8 GB
+ = memory left for the KV cache           ~58 GB
+
+KV cache capacity = 58 GB / 0.5 MB per token ≈ 116,000 tokens in flight
+
+If each conversation averages 2,000 tokens of context:
+   concurrent sequences ≈ 116,000 / 2,000 ≈ 58
+</code></pre></div>
+
+<p>Now swap in the 8B GQA model (128 KiB per token): the same 58 GB holds about <code>58 GB / 128 KiB ≈ 450,000</code> tokens, nearly four times as many concurrent sequences, with a larger batch and therefore much better throughput per GPU. And quantizing the KV cache to 8 bits doubles it again. <strong>Architecture choices (GQA) and precision choices (quantization) translate directly into cost per token served.</strong> This is the calculation behind real hardware purchases and why "can this model serve our traffic?" is answerable with a spreadsheet.</p>
+<h2 id="7-from-scores-to-text-sampling">7. From scores to text: sampling</h2>
+<p>The model outputs a vector of <strong>logits</strong>: one raw score per vocabulary token. <strong>Softmax</strong> turns them into probabilities:</p>
+<div class="hl"><pre><span></span><code>p(token i) = exp(z_i / T) / Σ_j exp(z_j / T)
+</code></pre></div>
+
+<p>where <code>T</code> is the <strong>temperature</strong>. Choosing the next token from <code>p</code> is the <strong>decoding strategy</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>How it works</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Greedy</strong></td>
+<td>Always take the highest-probability token</td>
+<td>Deterministic, can be repetitive</td>
+</tr>
+<tr>
+<td><strong>Temperature</strong></td>
+<td>Divide logits by <code>T</code> before softmax: <code>T &lt; 1</code> sharpens, <code>T &gt; 1</code> flattens</td>
+<td>Controls randomness</td>
+</tr>
+<tr>
+<td><strong>Top-k</strong></td>
+<td>Keep only the <code>k</code> most likely tokens, renormalise, sample</td>
+<td>Cuts off the long tail</td>
+</tr>
+<tr>
+<td><strong>Top-p (nucleus)</strong></td>
+<td>Keep the smallest set of tokens whose cumulative probability ≥ <code>p</code>, sample</td>
+<td>Adapts the cutoff to the distribution's shape</td>
+</tr>
+<tr>
+<td><strong>Beam search</strong></td>
+<td>Track several candidate sequences</td>
+<td>Used mainly for translation-like tasks</td>
+</tr>
+</tbody>
+</table></div>
+<p>A minimal implementation shows how little code this is:</p>
+<div class="hl"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">sample</span><span class="p">(</span><span class="n">logits</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">0.8</span><span class="p">,</span> <span class="n">top_k</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">top_p</span><span class="o">=</span><span class="mf">0.95</span><span class="p">,</span> <span class="n">rng</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">()):</span>
+    <span class="k">if</span> <span class="n">temperature</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>                       <span class="c1"># greedy</span>
+        <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">logits</span><span class="p">))</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">logits</span> <span class="o">/</span> <span class="n">temperature</span>
+    <span class="c1"># top-k: mask everything below the k-th largest logit</span>
+    <span class="k">if</span> <span class="n">top_k</span> <span class="ow">and</span> <span class="n">top_k</span> <span class="o">&lt;</span> <span class="n">logits</span><span class="o">.</span><span class="n">size</span><span class="p">:</span>
+        <span class="n">kth</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="n">logits</span><span class="p">,</span> <span class="o">-</span><span class="n">top_k</span><span class="p">)[</span><span class="o">-</span><span class="n">top_k</span><span class="p">]</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">logits</span> <span class="o">&lt;</span> <span class="n">kth</span><span class="p">,</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">logits</span><span class="p">)</span>
+    <span class="c1"># softmax (subtract the max for numerical stability)</span>
+    <span class="n">probs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">logits</span> <span class="o">-</span> <span class="n">logits</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+    <span class="n">probs</span> <span class="o">/=</span> <span class="n">probs</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="c1"># top-p: smallest set of tokens whose probability mass reaches top_p</span>
+    <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="o">-</span><span class="n">probs</span><span class="p">)</span>
+    <span class="n">cum</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">cumsum</span><span class="p">(</span><span class="n">probs</span><span class="p">[</span><span class="n">order</span><span class="p">])</span>
+    <span class="n">keep</span> <span class="o">=</span> <span class="n">order</span><span class="p">[:</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">searchsorted</span><span class="p">(</span><span class="n">cum</span><span class="p">,</span> <span class="n">top_p</span><span class="p">))</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+    <span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">probs</span><span class="p">);</span> <span class="n">mask</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span> <span class="o">=</span> <span class="n">probs</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span>
+    <span class="n">mask</span> <span class="o">/=</span> <span class="n">mask</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="n">probs</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="n">p</span><span class="o">=</span><span class="n">mask</span><span class="p">))</span>
+</code></pre></div>
+
+<p>Two practical notes. First, even at <code>temperature = 0</code> real serving stacks are <strong>not always bit-for-bit deterministic</strong>: floating-point addition is not associative, and different batch compositions or kernel choices change the order of operations, which can flip a near-tie. If you need reproducibility, you need a pinned engine version, fixed batch behaviour and seeds, and still should not assume it. Second, the engine can return <strong>log-probabilities</strong> of tokens, which are useful for confidence estimates, for evaluation, and for the speculative-decoding trick in the next post.</p>
+<h2 id="8-the-whole-generation-loop">8. The whole generation loop</h2>
+<p>Putting the pieces together, this is what an engine does for one request (simplified pseudocode):</p>
+<div class="hl"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">generate</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">tokenizer</span><span class="p">,</span> <span class="n">prompt</span><span class="p">,</span> <span class="n">max_new_tokens</span><span class="p">,</span> <span class="n">stop_tokens</span><span class="p">):</span>
+    <span class="n">ids</span> <span class="o">=</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">prompt</span><span class="p">)</span>                       <span class="c1"># text -&gt; token ids</span>
+    <span class="n">kv</span> <span class="o">=</span> <span class="n">KVCache</span><span class="p">()</span>                                       <span class="c1"># empty cache for this sequence</span>
+
+    <span class="c1"># PREFILL: one big parallel pass over the whole prompt; fills the cache.</span>
+    <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">forward</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">kv</span><span class="p">)</span>                      <span class="c1"># logits for the LAST position only are needed</span>
+    <span class="n">next_id</span> <span class="o">=</span> <span class="n">sample</span><span class="p">(</span><span class="n">logits</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+
+    <span class="n">out</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_new_tokens</span><span class="p">):</span>                      <span class="c1"># DECODE: one token per step</span>
+        <span class="n">out</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">next_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">next_id</span> <span class="ow">in</span> <span class="n">stop_tokens</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">logits</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">forward</span><span class="p">([</span><span class="n">next_id</span><span class="p">],</span> <span class="n">kv</span><span class="p">)</span>            <span class="c1"># 1 new token; reads weights + whole cache, appends to it</span>
+        <span class="n">next_id</span> <span class="o">=</span> <span class="n">sample</span><span class="p">(</span><span class="n">logits</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+
+    <span class="k">return</span> <span class="n">tokenizer</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>
+</code></pre></div>
+
+<p>A production engine does the same thing for <em>hundreds of sequences at once</em>, with sequences joining and leaving the batch at every step, GPU memory carved into blocks for caches, and kernels fused for speed. Those are exactly the topics of the next post.</p>
+<h2 id="9-what-to-remember">9. What to remember</h2>
+<ol>
+<li>A model is a next-token function; generation calls it in a loop, <strong>one token per step</strong>.</li>
+<li><strong>Tokens</strong> are the unit of cost and context; count them with the real tokenizer.</li>
+<li>Parameters ≈ <code>12 · L · d²</code>; weight memory = parameters × bytes per parameter.</li>
+<li>The <strong>KV cache</strong> makes each decode step linear in context length but costs memory per token: <code>2 × layers × kv_heads × head_dim × bytes</code>.</li>
+<li><strong>Prefill is compute-bound; decode is memory-bound.</strong> At batch size 1, speed ≈ bandwidth ÷ model bytes.</li>
+<li><strong>Batching</strong> raises arithmetic intensity (≈ <code>B</code> FLOPs per byte), which is why serving is about batching as many sequences as memory allows.</li>
+<li><strong>GQA, quantization and cache compression</strong> are all ways to buy more concurrent sequences per GPU.</li>
+<li>Sampling turns logits into text; determinism is weaker than people assume.</li>
+</ol>
+<h2 id="what-comes-next">What comes next</h2>
+<p>The next post in this series covers <strong>inference engines</strong>: continuous batching, PagedAttention (how vLLM manages the KV cache like virtual memory), FlashAttention (why attention was rewritten to avoid memory traffic), quantization methods, and speculative decoding. After that: serving infrastructure (parallelism across GPUs, scheduling, autoscaling and cost), and the agent harness (tool loops, context management, evaluation and safety).</p>
+<h2 id="sources-and-further-reading">Sources and further reading</h2>
+<ul>
+<li>Ashish Vaswani et al., <em>Attention Is All You Need</em> (2017); Noam Shazeer, <em>Fast Transformer Decoding: One Write-Head is All You Need</em> (multi-query attention, 2019); Joshua Ainslie et al., <em>GQA</em> (2023).</li>
+<li>Woosuk Kwon et al., <em>Efficient Memory Management for Large Language Model Serving with PagedAttention</em> (the vLLM paper, 2023).</li>
+<li>Tri Dao et al., <em>FlashAttention</em> (2022) and follow-ups.</li>
+<li>NVIDIA A100 and H100 datasheets for the compute and bandwidth figures used here.</li>
+<li>Lilian Weng's and Horace He's writing on transformer inference performance, and the "roofline model" literature (Williams, Waterman, Patterson, 2009).</li>
+</ul>
+<h2 id="quiz">Quiz</h2>
+<div class="quiz-score" aria-live="polite"></div>
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Roughly how many parameters does a transformer with L layers and hidden size d have (ignoring embeddings)?&quot;, &quot;options&quot;: [&quot;About L · d&quot;, &quot;About 12 · L · d²&quot;, &quot;About d³&quot;, &quot;About L · log d&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Each layer has about 4d² parameters in attention and about 8d² in a 4x-expansion MLP, so roughly 12d² per layer.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;How much memory do the weights of a 7B-parameter model need in FP16?&quot;, &quot;options&quot;: [&quot;About 3.5 GB&quot;, &quot;About 7 GB&quot;, &quot;About 14 GB&quot;, &quot;About 28 GB&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;7 billion parameters × 2 bytes = 14 GB. INT4 would be about 3.5 GB and FP32 about 28 GB.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why does the KV cache exist?&quot;, &quot;options&quot;: [&quot;To store the model weights&quot;, &quot;To avoid recomputing keys and values for past tokens at every step, making each new token cost linear instead of quadratic in context length&quot;, &quot;To speed up the tokenizer&quot;, &quot;To store the user&#x27;s chat history on disk&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Past tokens&#x27; K and V never change, so they are stored and reused. The price is GPU memory that grows with every token of every active sequence.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;A model has 32 layers, 8 KV heads, head_dim 128 and stores the cache in FP16. How large is the KV cache per token?&quot;, &quot;options&quot;: [&quot;About 16 KiB&quot;, &quot;About 128 KiB&quot;, &quot;About 0.5 MB&quot;, &quot;About 2 MB&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;2 (K and V) × 32 × 8 × 128 × 2 bytes = 131,072 bytes = 128 KiB per token.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why did grouped-query attention (GQA) become common?&quot;, &quot;options&quot;: [&quot;It makes the tokenizer faster&quot;, &quot;It shares K and V among groups of query heads, shrinking the KV cache with little quality loss&quot;, &quot;It removes the softmax&quot;, &quot;It makes models deterministic&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A smaller cache means more concurrent sequences per GPU and a bigger batch, which directly lowers cost per token.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which statement about prefill and decode is correct?&quot;, &quot;options&quot;: [&quot;Both are memory-bound&quot;, &quot;Prefill is typically compute-bound and decode is typically memory-bandwidth-bound&quot;, &quot;Prefill is memory-bound and decode is compute-bound&quot;, &quot;They have the same bottleneck&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Prefill processes many tokens in parallel (high arithmetic intensity). Decode handles one token per sequence per step, so it is limited by streaming the weights from memory.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;At batch size 1, a 7B FP16 model on a GPU with 2.0 TB/s of memory bandwidth can decode at most about how many tokens per second?&quot;, &quot;options&quot;: [&quot;About 14&quot;, &quot;About 143&quot;, &quot;About 1,400&quot;, &quot;About 14,000&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Each token must read ~14 GB of weights: 2.0 TB/s ÷ 14 GB ≈ 143 tokens/s. Real systems reach a fraction of this bound.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why does batching increase decode throughput so much?&quot;, &quot;options&quot;: [&quot;It makes each token cheaper to tokenize&quot;, &quot;Weights are read once per step regardless of batch size, so each loaded weight is used for B sequences and arithmetic intensity rises with B&quot;, &quot;It reduces the model size&quot;, &quot;It removes the KV cache&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Memory traffic stays about the same while useful work grows with B, until the GPU becomes compute-bound.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What typically limits how large the batch can be on a GPU?&quot;, &quot;options&quot;: [&quot;The number of CPU cores&quot;, &quot;GPU memory left for the KV cache after the weights are loaded&quot;, &quot;The tokenizer vocabulary&quot;, &quot;The speed of the network card only&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Each active sequence needs its own cache. Memory capacity, not compute, usually caps concurrency.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does lowering the sampling temperature toward 0 do?&quot;, &quot;options&quot;: [&quot;Makes the distribution flatter and more random&quot;, &quot;Sharpens the distribution toward the most likely token, approaching greedy decoding&quot;, &quot;Makes the model larger&quot;, &quot;Changes the vocabulary&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Logits are divided by T before softmax. As T approaches 0 the highest-scoring token dominates.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why might outputs differ between two runs even at temperature 0?&quot;, &quot;options&quot;: [&quot;Temperature 0 is random&quot;, &quot;Floating-point addition is not associative and batch composition or kernel choice can change the order of operations, flipping near-ties&quot;, &quot;The tokenizer changes&quot;, &quot;The model learns between runs&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Bit-for-bit determinism needs pinned software, fixed batching and seeds, and still is not guaranteed in general.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;An 80 GB GPU holds 14 GB of weights and ~8 GB of overhead, with a KV cache of 0.5 MB per token. About how many tokens of KV cache fit?&quot;, &quot;options&quot;: [&quot;About 1,000&quot;, &quot;About 12,000&quot;, &quot;About 116,000&quot;, &quot;About 1,200,000&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;80 − 14 − 8 = 58 GB; 58 GB / 0.5 MB ≈ 116,000 tokens in flight across all concurrent sequences.&quot;}"></div>
+  </article>
+  <nav class="series-box" aria-label="Series"><div class="post-toc-title">AI infrastructure: harness, serving and inference engines</div><ul><li class="here">Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound</li><li class="soon">Part 2: Inference engines <small>soon</small></li><li class="soon">Part 3: Quantization and model compression <small>soon</small></li><li class="soon">Part 4: Serving infrastructure <small>soon</small></li><li class="soon">Part 5: The agent harness <small>soon</small></li><li class="soon">Part 6: Evaluating and observing LLM systems <small>soon</small></li><li class="soon">Part 7: Safety, sandboxing and reliability for agents <small>soon</small></li></ul></nav>
+  
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>

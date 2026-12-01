@@ -1,20 +1,21 @@
 [
   {
-    "slug": "software-engineering-philosophy",
-    "title": "Software engineering philosophy: fighting complexity",
-    "date": "2026-12-01",
-    "minutes": 23,
+    "slug": "formal-verification",
+    "title": "Formal verification in 2026: from models to proofs",
+    "date": "2026-11-22",
+    "minutes": 26,
     "tags": [
-      "design",
-      "refactoring",
-      "tdd"
+      "formal methods",
+      "quint",
+      "lean",
+      "rust"
     ],
-    "summary": "Deep modules, information hiding, strategic programming, refactoring, TDD and clean code, drawn from Ousterhout, Fowler, Beck and Martin, and where they disagree."
+    "summary": "Model checking, SMT-based and proof-assistant verification, a real Quint model, where Rust and AWS use it today, and what AI changes. Up to date as of late 2026."
   },
   {
     "slug": "testing-code",
     "title": "Testing code: from unit tests to deterministic simulation",
-    "date": "2026-12-01",
+    "date": "2026-06-18",
     "minutes": 26,
     "tags": [
       "testing",
@@ -24,16 +25,219 @@
     "summary": "Unit, property-based, integration, end-to-end, fuzzing, differential, crash-consistency and deterministic simulation testing, with code and a map of what each technique catches."
   },
   {
-    "slug": "formal-verification",
-    "title": "Formal verification in 2026: from models to proofs",
-    "date": "2026-12-01",
+    "slug": "software-engineering-philosophy",
+    "title": "Software engineering philosophy: fighting complexity",
+    "date": "2026-03-07",
+    "minutes": 23,
+    "tags": [
+      "design",
+      "refactoring",
+      "tdd"
+    ],
+    "summary": "Deep modules, information hiding, strategic programming, refactoring, TDD and clean code, drawn from Ousterhout, Fowler, Beck and Martin, and where they disagree."
+  },
+  {
+    "slug": "devops-01-linux-server-foundations",
+    "title": "Part 1: Linux server foundations: provisioning, users, SSH and firewalls",
+    "series": "DevOps and sysadmin",
+    "date": "2026-09-25",
+    "minutes": 24,
+    "tags": [
+      "linux",
+      "security",
+      "ssh"
+    ],
+    "summary": "What a server is, users and permissions, hardening SSH, default-deny firewalls and defence in depth, with the commands and the reasons behind them."
+  },
+  {
+    "slug": "devops-02-running-the-application",
+    "title": "Part 2: Running the application",
+    "series": "DevOps and sysadmin",
+    "planned": true,
+    "summary": "Memory and swap, systemd and Supervisor, WSGI servers such as Gunicorn, logs, and keeping services alive."
+  },
+  {
+    "slug": "devops-03-data-storage-backups",
+    "title": "Part 3: Data, storage and backups",
+    "series": "DevOps and sysadmin",
+    "planned": true,
+    "summary": "Filesystems, LVM and RAID, self-hosting databases safely, and backups you have actually restored."
+  },
+  {
+    "slug": "devops-04-dns-tls-nginx",
+    "title": "Part 4: DNS, TLS and web-layer hardening",
+    "series": "DevOps and sysadmin",
+    "planned": true,
+    "summary": "How DNS and certificates work, reverse proxying with Nginx, and hardening the edge."
+  },
+  {
+    "slug": "devops-05-cicd-zero-downtime",
+    "title": "Part 5: CI/CD and zero-downtime deployment",
+    "series": "DevOps and sysadmin",
+    "planned": true,
+    "summary": "Pipelines with testing and security scanning, atomic releases and rollbacks."
+  },
+  {
+    "slug": "devops-06-monitoring-incidents",
+    "title": "Part 6: Monitoring, performance and incident response",
+    "series": "DevOps and sysadmin",
+    "planned": true,
+    "summary": "Logs, metrics, a method for troubleshooting, capacity planning and running an incident."
+  },
+  {
+    "slug": "system-design-01-foundations",
+    "title": "Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs",
+    "series": "System design and patterns",
+    "date": "2026-02-27",
+    "minutes": 27,
+    "tags": [
+      "architecture",
+      "distributed systems"
+    ],
+    "summary": "Load and percentiles, CAP and PACELC, consistency models, architectural styles, Conway's law, estimation and a design framework."
+  },
+  {
+    "slug": "system-design-02-design-patterns",
+    "title": "Part 2: Design patterns in practice",
+    "series": "System design and patterns",
+    "planned": true,
+    "summary": "The Gang of Four patterns that still earn their keep, with modern examples and where they go wrong."
+  },
+  {
+    "slug": "system-design-03-storage-replication",
+    "title": "Part 3: Storage engines, replication and partitioning",
+    "series": "System design and patterns",
+    "planned": true,
+    "summary": "B-trees versus LSM-trees, leaders and followers, sharding and rebalancing."
+  },
+  {
+    "slug": "system-design-04-transactions-consensus",
+    "title": "Part 4: Transactions, consistency and consensus",
+    "series": "System design and patterns",
+    "planned": true,
+    "summary": "Isolation levels, distributed transactions, Raft and Paxos, and linearizability."
+  },
+  {
+    "slug": "system-design-05-microservice-patterns",
+    "title": "Part 5: Microservice patterns",
+    "series": "System design and patterns",
+    "planned": true,
+    "summary": "Domain-driven design, sagas, the outbox, CQRS and event sourcing."
+  },
+  {
+    "slug": "system-design-06-resilience-observability",
+    "title": "Part 6: Resilience and observability",
+    "series": "System design and patterns",
+    "planned": true,
+    "summary": "Timeouts, retries, circuit breakers, bulkheads, tracing, SLOs and chaos testing."
+  },
+  {
+    "slug": "dsa-01-cost-models",
+    "title": "Part 1: Cost models: why Big-O is not the whole story",
+    "series": "Data structures and algorithms",
+    "date": "2026-04-30",
     "minutes": 26,
     "tags": [
-      "formal methods",
-      "quint",
-      "lean",
-      "rust"
+      "algorithms",
+      "performance"
     ],
-    "summary": "Model checking, SMT-based and proof-assistant verification, a real Quint model, where Rust and AWS use it today, and what AI changes. Up to date as of late 2026."
+    "summary": "Asymptotics and amortized analysis, the memory hierarchy, branch prediction, benchmarking honestly, data-structure choice and a map of problem-solving patterns."
+  },
+  {
+    "slug": "dsa-02-arrays-hashing-two-pointers",
+    "title": "Part 2: Arrays, hashing and the two-pointer family",
+    "series": "Data structures and algorithms",
+    "planned": true,
+    "summary": "Hash tables inside, two pointers, sliding windows and prefix sums, with the hardware view."
+  },
+  {
+    "slug": "dsa-03-trees-graphs",
+    "title": "Part 3: Trees, graphs and traversal",
+    "series": "Data structures and algorithms",
+    "planned": true,
+    "summary": "DFS, BFS, shortest paths, union-find and topological sort."
+  },
+  {
+    "slug": "dsa-04-dynamic-programming",
+    "title": "Part 4: Dynamic programming",
+    "series": "Data structures and algorithms",
+    "planned": true,
+    "summary": "Finding the state, the transition and the order, from memoisation to tabulation."
+  },
+  {
+    "slug": "dsa-05-searching-b-trees",
+    "title": "Part 5: Searching: binary search and cache-aware trees",
+    "series": "Data structures and algorithms",
+    "planned": true,
+    "summary": "Why textbook binary search is slow on real hardware and how static B-trees fix it."
+  },
+  {
+    "slug": "dsa-06-sorting-heaps",
+    "title": "Part 6: Sorting, heaps and selection",
+    "series": "Data structures and algorithms",
+    "planned": true,
+    "summary": "Comparison and non-comparison sorts, priority queues and top-k."
+  },
+  {
+    "slug": "dsa-07-simd-parallelism",
+    "title": "Part 7: SIMD and parallelism",
+    "series": "Data structures and algorithms",
+    "planned": true,
+    "summary": "How one instruction processes many values, and how to write code that vectorises."
+  },
+  {
+    "slug": "ai-infra-01-how-inference-works",
+    "title": "Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound",
+    "series": "AI infrastructure: harness, serving and inference engines",
+    "date": "2026-11-09",
+    "minutes": 28,
+    "tags": [
+      "llm",
+      "inference",
+      "gpu"
+    ],
+    "summary": "One forward pass, prefill versus decode, the roofline, KV cache sizing, capacity planning and sampling, with the arithmetic worked out."
+  },
+  {
+    "slug": "ai-infra-02-inference-engines",
+    "title": "Part 2: Inference engines",
+    "series": "AI infrastructure: harness, serving and inference engines",
+    "planned": true,
+    "summary": "Continuous batching, PagedAttention, FlashAttention and speculative decoding."
+  },
+  {
+    "slug": "ai-infra-03-quantization",
+    "title": "Part 3: Quantization and model compression",
+    "series": "AI infrastructure: harness, serving and inference engines",
+    "planned": true,
+    "summary": "Weight and KV-cache quantization, the accuracy trade-offs and how to evaluate them."
+  },
+  {
+    "slug": "ai-infra-04-serving-infrastructure",
+    "title": "Part 4: Serving infrastructure",
+    "series": "AI infrastructure: harness, serving and inference engines",
+    "planned": true,
+    "summary": "Tensor and pipeline parallelism, scheduling, autoscaling and cost per token."
+  },
+  {
+    "slug": "ai-infra-05-agent-harness",
+    "title": "Part 5: The agent harness",
+    "series": "AI infrastructure: harness, serving and inference engines",
+    "planned": true,
+    "summary": "The tool-use loop, context management, memory and planning."
+  },
+  {
+    "slug": "ai-infra-06-evals-observability",
+    "title": "Part 6: Evaluating and observing LLM systems",
+    "series": "AI infrastructure: harness, serving and inference engines",
+    "planned": true,
+    "summary": "Evals, tracing, regression tests for prompts and tools, and cost monitoring."
+  },
+  {
+    "slug": "ai-infra-07-safety-sandboxing",
+    "title": "Part 7: Safety, sandboxing and reliability for agents",
+    "series": "AI infrastructure: harness, serving and inference engines",
+    "planned": true,
+    "summary": "Permissions, isolation, prompt injection and failure containment."
   }
 ]
