@@ -1,0 +1,39 @@
+[
+  {
+    "slug": "software-engineering-philosophy",
+    "title": "Software engineering philosophy: fighting complexity",
+    "date": "2026-12-01",
+    "minutes": 23,
+    "tags": [
+      "design",
+      "refactoring",
+      "tdd"
+    ],
+    "summary": "Deep modules, information hiding, strategic programming, refactoring, TDD and clean code, drawn from Ousterhout, Fowler, Beck and Martin, and where they disagree."
+  },
+  {
+    "slug": "testing-code",
+    "title": "Testing code: from unit tests to deterministic simulation",
+    "date": "2026-12-01",
+    "minutes": 26,
+    "tags": [
+      "testing",
+      "fuzzing",
+      "simulation"
+    ],
+    "summary": "Unit, property-based, integration, end-to-end, fuzzing, differential, crash-consistency and deterministic simulation testing, with code and a map of what each technique catches."
+  },
+  {
+    "slug": "formal-verification",
+    "title": "Formal verification in 2026: from models to proofs",
+    "date": "2026-12-01",
+    "minutes": 26,
+    "tags": [
+      "formal methods",
+      "quint",
+      "lean",
+      "rust"
+    ],
+    "summary": "Model checking, SMT-based and proof-assistant verification, a real Quint model, where Rust and AWS use it today, and what AI changes. Up to date as of late 2026."
+  }
+]

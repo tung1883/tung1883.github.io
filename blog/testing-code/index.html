@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testing code: from unit tests to deterministic simulation · tung1883</title>
+<meta name="description" content="Unit, property-based, integration, end-to-end, fuzzing, differential, crash-consistency and deterministic simulation testing, with code and a map of what each technique catches.">
+<link rel="canonical" href="https://tung1883.github.io/blog/testing-code/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Testing code: from unit tests to deterministic simulation · tung1883">
+<meta property="og:description" content="Unit, property-based, integration, end-to-end, fuzzing, differential, crash-consistency and deterministic simulation testing, with code and a map of what each technique catches.">
+<meta property="og:url" content="https://tung1883.github.io/blog/testing-code/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-shape-of-a-test-strategy">1. The shape of a test strategy</a></li><li><a href="#2-writing-a-test-that-deserves-to-exist">2. Writing a test that deserves to exist</a></li><li><a href="#3-property-based-testing-let-the-machine-invent-the-examples">3. Property-based testing: let the machine invent the examples</a></li><li><a href="#4-integration-and-contract-tests">4. Integration and contract tests</a></li><li><a href="#5-end-to-end-tests">5. End-to-end tests</a></li><li><a href="#6-fuzzing-let-the-machine-attack-your-code">6. Fuzzing: let the machine attack your code</a></li><li><a href="#7-differential-reference-and-golden-master-testing">7. Differential, reference and golden-master testing</a></li><li><a href="#8-crash-and-fault-injection-testing">8. Crash and fault-injection testing</a></li><li><a href="#9-deterministic-simulation-testing">9. Deterministic simulation testing</a></li><li><a href="#10-performance-and-resource-tests">10. Performance and resource tests</a></li><li><a href="#11-putting-it-together">11. Putting it together</a></li><li><a href="#quiz">Quiz</a></li></ol></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Testing code: from unit tests to deterministic simulation</h1>
+    <div class="post-meta">1 Dec 2026 · 26 min read · testing · fuzzing · simulation</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-shape-of-a-test-strategy">1. The shape of a test strategy</a></li><li><a href="#2-writing-a-test-that-deserves-to-exist">2. Writing a test that deserves to exist</a></li><li><a href="#3-property-based-testing-let-the-machine-invent-the-examples">3. Property-based testing: let the machine invent the examples</a></li><li><a href="#4-integration-and-contract-tests">4. Integration and contract tests</a></li><li><a href="#5-end-to-end-tests">5. End-to-end tests</a></li><li><a href="#6-fuzzing-let-the-machine-attack-your-code">6. Fuzzing: let the machine attack your code</a></li><li><a href="#7-differential-reference-and-golden-master-testing">7. Differential, reference and golden-master testing</a></li><li><a href="#8-crash-and-fault-injection-testing">8. Crash and fault-injection testing</a></li><li><a href="#9-deterministic-simulation-testing">9. Deterministic simulation testing</a></li><li><a href="#10-performance-and-resource-tests">10. Performance and resource tests</a></li><li><a href="#11-putting-it-together">11. Putting it together</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<p>A test is an <strong>executable claim</strong> about your software: "given this situation, this happens". A test suite is a pile of such claims that a machine re-checks every time you change something. That is its entire value: it lets you change code without being afraid.</p>
+<p>Edsger Dijkstra's warning sits over the whole subject: <em>testing can show the presence of bugs, never their absence</em>. A passing suite only tells you the claims you wrote down still hold. It says nothing about the claims you did not think to write. Every technique in this post, from plain unit tests to fuzzing, deterministic simulation and (in the next post) formal verification, is a different answer to the same question: <strong>how do I get closer to the claims I forgot?</strong></p>
+<p>I will go from the cheapest, fastest techniques to the most powerful and expensive ones, with real code. Each section ends with the question it answers, and there is a quiz at the end.</p>
+<h2 id="1-the-shape-of-a-test-strategy">1. The shape of a test strategy</h2>
+<p>Tests differ along three axes: <strong>speed</strong> (milliseconds to minutes), <strong>scope</strong> (one function to the whole system), and <strong>realism</strong> (fakes to production-like). You cannot have all three at once, which is why a suite is a portfolio.</p>
+<p>Mike Cohn's <strong>test pyramid</strong> is the classic picture: many fast unit tests at the base, fewer integration tests in the middle, a small number of slow end-to-end tests on top. Kent C. Dodds's "testing trophy" argues for more weight on integration tests, because they give more confidence per test for typical web apps. Both are heuristics. The principle underneath is the same: <strong>put each check at the cheapest level that can actually catch the bug.</strong></p>
+<pre class="mermaid">flowchart TB
+    subgraph Pyramid[&quot;Where tests live&quot;]
+        E2E[&quot;End-to-end: few, slow, real browser/device, real services&quot;]
+        INT[&quot;Integration / contract: some, real database, real protocol, real files&quot;]
+        UNIT[&quot;Unit and property: many, in-process, milliseconds&quot;]
+    end
+    UNIT --&gt; INT --&gt; E2E
+    subgraph Beyond[&quot;Beyond examples&quot;]
+        FUZZ[&quot;Fuzzing: machine-generated inputs&quot;]
+        SIM[&quot;Simulation: machine-generated schedules and faults&quot;]
+        MODEL[&quot;Models and proofs: all states&quot;]
+    end
+    E2E --&gt; FUZZ --&gt; SIM --&gt; MODEL</pre>
+
+<p>What each level is good at:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Catches</th>
+<th>Misses</th>
+<th>Typical cost per test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>Logic errors in one function</td>
+<td>Wiring, configuration, real I/O behaviour</td>
+<td>~1 ms</td>
+</tr>
+<tr>
+<td>Property-based</td>
+<td>Whole classes of logic errors, edge cases you did not imagine</td>
+<td>Anything outside the properties you stated</td>
+<td>~10-100 ms</td>
+</tr>
+<tr>
+<td>Integration</td>
+<td>Mismatched assumptions between components</td>
+<td>Cross-service behaviour, UI flows</td>
+<td>~100 ms - seconds</td>
+</tr>
+<tr>
+<td>End-to-end</td>
+<td>Broken user journeys, deployment mistakes</td>
+<td>Rare logic paths (too slow to enumerate)</td>
+<td>seconds - minutes</td>
+</tr>
+<tr>
+<td>Fuzzing</td>
+<td>Crashes, hangs, memory errors, parser bugs</td>
+<td>Wrong-but-not-crashing behaviour (unless you add oracles)</td>
+<td>hours of CPU, run continuously</td>
+</tr>
+<tr>
+<td>Deterministic simulation</td>
+<td>Concurrency, ordering and failure bugs</td>
+<td>Bugs in code outside the simulated boundary</td>
+<td>hours of CPU</td>
+</tr>
+<tr>
+<td>Model checking / proof</td>
+<td>Design errors across <em>all</em> states</td>
+<td>Differences between the model and the code</td>
+<td>hours of human time</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-writing-a-test-that-deserves-to-exist">2. Writing a test that deserves to exist</h2>
+<h3 id="21-anatomy">2.1 Anatomy</h3>
+<p>Every good test has three parts, usually called <strong>Arrange, Act, Assert</strong>:</p>
+<div class="hl"><pre><span></span><code><span class="cp">#[test]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">applying_a_coupon_never_makes_the_total_negative</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Arrange: build the situation.</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">cart</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Cart</span><span class="p">::</span><span class="n">with_items</span><span class="p">(</span><span class="o">&amp;</span><span class="p">[</span><span class="n">item</span><span class="p">(</span><span class="s">"book"</span><span class="p">,</span><span class="w"> </span><span class="mi">1_500</span><span class="p">)]);</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">coupon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Coupon</span><span class="p">::</span><span class="n">fixed_amount</span><span class="p">(</span><span class="mi">5_000</span><span class="p">);</span>
+
+<span class="w">    </span><span class="c1">// Act: do the one thing being tested.</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cart</span><span class="p">.</span><span class="n">apply</span><span class="p">(</span><span class="n">coupon</span><span class="p">).</span><span class="n">total</span><span class="p">();</span>
+
+<span class="w">    </span><span class="c1">// Assert: check the observable outcome.</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>Three habits separate useful tests from noise:</p>
+<ol>
+<li><strong>Name the behaviour, not the method.</strong> <code>applying_a_coupon_never_makes_the_total_negative</code> still reads correctly after you rename <code>apply</code>. <code>test_apply</code> does not.</li>
+<li><strong>One reason to fail.</strong> If a test can fail for three unrelated reasons, a failure tells you little. Split it.</li>
+<li><strong>Assert on behaviour you promise, not on implementation you happen to have.</strong> A test that checks which private helper was called breaks every time you refactor, and tests that break on refactoring teach people to stop refactoring.</li>
+</ol>
+<p>The FIRST mnemonic (Fast, Isolated, Repeatable, Self-validating, Timely) covers the same ground. The two that people fail most often are <em>Isolated</em> (tests that depend on each other's leftovers) and <em>Repeatable</em> (tests that pass or fail depending on the clock, the network or the order they ran in).</p>
+<h3 id="22-test-doubles-stubs-mocks-fakes">2.2 Test doubles: stubs, mocks, fakes</h3>
+<p>When the unit under test talks to something slow or unpredictable (a database, a clock, an HTTP service), you replace it with a <strong>test double</strong>. Gerard Meszaros's vocabulary is worth using precisely:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Double</th>
+<th>What it does</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dummy</strong></td>
+<td>Passed in, never used</td>
+<td>A parameter must be filled but is irrelevant</td>
+</tr>
+<tr>
+<td><strong>Stub</strong></td>
+<td>Returns canned answers</td>
+<td>You need the dependency to say "yes" or "error" on cue</td>
+</tr>
+<tr>
+<td><strong>Spy</strong></td>
+<td>Records how it was called</td>
+<td>You need to check an outgoing interaction</td>
+</tr>
+<tr>
+<td><strong>Mock</strong></td>
+<td>Pre-programmed with expectations; fails if they are not met</td>
+<td>The interaction itself is the behaviour (e.g. "an email is sent once")</td>
+</tr>
+<tr>
+<td><strong>Fake</strong></td>
+<td>A simplified but <em>working</em> implementation (in-memory database)</td>
+<td>You want realistic behaviour without the cost</td>
+</tr>
+</tbody>
+</table></div>
+<p>My rule of thumb: <strong>prefer fakes over mocks, and prefer real things over fakes where they are cheap.</strong> A mock encodes <em>how</em> your code talks to a dependency, so it breaks when you refactor how the code talks. A fake encodes <em>what the dependency does</em>, so it survives refactoring. And a real, throwaway database in a container is often fast enough that mocking it only buys you tests that can drift away from reality.</p>
+<p>There are two schools. The <strong>classicist</strong> (Chicago/Detroit) school tests state and uses real collaborators where possible. The <strong>mockist</strong> (London) school tests interactions and isolates each unit with mocks. The mockist style drives a very decoupled design but tends to produce brittle tests; the classicist style produces sturdier tests but needs more thought about boundaries. I lean classicist, and use mocks only at true system edges (network, clock, randomness).</p>
+<p>Making code testable is mostly <strong>dependency injection at the edges</strong>. Put the unpredictable thing behind a small trait and pass it in:</p>
+<div class="hl"><pre><span></span><code><span class="k">pub</span><span class="w"> </span><span class="k">trait</span><span class="w"> </span><span class="n">Clock</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">std</span><span class="p">::</span><span class="n">time</span><span class="p">::</span><span class="n">Instant</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">SystemClock</span><span class="p">;</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Clock</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">SystemClock</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">std</span><span class="p">::</span><span class="n">time</span><span class="p">::</span><span class="n">Instant</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">std</span><span class="p">::</span><span class="n">time</span><span class="p">::</span><span class="n">Instant</span><span class="p">::</span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">pub</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">RateLimiter</span><span class="o">&lt;</span><span class="n">C</span><span class="p">:</span><span class="w"> </span><span class="nc">Clock</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">clock</span><span class="p">:</span><span class="w"> </span><span class="nc">C</span><span class="p">,</span><span class="w"> </span><span class="n">window</span><span class="p">:</span><span class="w"> </span><span class="nc">std</span><span class="p">::</span><span class="n">time</span><span class="p">::</span><span class="n">Duration</span><span class="p">,</span><span class="w"> </span><span class="cm">/* ... */</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// In tests, a clock you can move by hand:</span>
+<span class="k">struct</span><span class="w"> </span><span class="nc">FakeClock</span><span class="p">(</span><span class="n">std</span><span class="p">::</span><span class="n">cell</span><span class="p">::</span><span class="n">Cell</span><span class="o">&lt;</span><span class="n">std</span><span class="p">::</span><span class="n">time</span><span class="p">::</span><span class="n">Instant</span><span class="o">&gt;</span><span class="p">);</span>
+<span class="k">impl</span><span class="w"> </span><span class="n">Clock</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">FakeClock</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">std</span><span class="p">::</span><span class="n">time</span><span class="p">::</span><span class="n">Instant</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="bp">self</span><span class="p">.</span><span class="mf">0.</span><span class="n">get</span><span class="p">()</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>This tiny seam is the foundation of the most powerful technique in this post, deterministic simulation, so keep it in mind.</p>
+<h3 id="23-what-makes-tests-rot">2.3 What makes tests rot</h3>
+<ul>
+<li><strong>Flakiness</strong>: a test that sometimes fails for no code reason. The usual causes are real time (<code>sleep</code>), real randomness, shared state, test-order dependence, and asynchronous races. Treat a flaky test as a bug in the test <em>or</em> in the code; never as noise to retry. A suite people re-run "until green" has already lost its value.</li>
+<li><strong>Over-mocking</strong>: tests that restate the implementation line by line.</li>
+<li><strong>Giant fixtures</strong>: a 200-line setup nobody understands, which hides what the test actually depends on.</li>
+<li><strong>Testing the framework</strong>: asserting that a library does what its documentation says.</li>
+<li><strong>Coverage as a target</strong>: Goodhart's law applies. Line coverage tells you which code was <em>executed</em>, not which was <em>checked</em>.</li>
+</ul>
+<h2 id="3-property-based-testing-let-the-machine-invent-the-examples">3. Property-based testing: let the machine invent the examples</h2>
+<p>An example test checks one input. A <strong>property</strong> states something true for <em>all</em> inputs, and the framework generates hundreds of random ones. When one fails, it <strong>shrinks</strong> the input to the smallest case that still fails, so you debug a 3-element list rather than a 10,000-element one. QuickCheck (Haskell) started this; <code>proptest</code> and <code>quickcheck</code> do it in Rust, Hypothesis in Python, <code>fast-check</code> in TypeScript.</p>
+<p>The hard part is finding properties. These patterns cover most cases:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>The property</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Round trip</strong></td>
+<td><code>decode(encode(x)) == x</code></td>
+<td>Serialisers, parsers, compressors, file formats</td>
+</tr>
+<tr>
+<td><strong>Idempotence</strong></td>
+<td><code>f(f(x)) == f(x)</code></td>
+<td>Normalisation, sorting, <code>PUT</code> handlers</td>
+</tr>
+<tr>
+<td><strong>Invariant</strong></td>
+<td>A condition always holds after any operation</td>
+<td>A balanced tree stays balanced; free space never exceeds capacity</td>
+</tr>
+<tr>
+<td><strong>Oracle</strong></td>
+<td>Matches a slow, obviously correct version</td>
+<td>Fast search vs a linear scan</td>
+</tr>
+<tr>
+<td><strong>Metamorphic</strong></td>
+<td>Changing the input in a known way changes the output predictably</td>
+<td>Adding an irrelevant filter never adds results</td>
+</tr>
+<tr>
+<td><strong>Model-based</strong></td>
+<td>A sequence of operations on the real thing matches a simple model</td>
+<td>A key-value store vs a <code>HashMap</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="hl"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">proptest</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="c1">// Round trip: any value we can write, we can read back unchanged.</span>
+<span class="n">proptest</span><span class="o">!</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="cp">#[test]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">name_roundtrips</span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s">"</span><span class="se">\\</span><span class="s">PC{0,64}"</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">encode_name</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="p">);</span>
+<span class="w">        </span><span class="n">prop_assert_eq</span><span class="o">!</span><span class="p">(</span><span class="n">decode_name</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bytes</span><span class="p">).</span><span class="n">unwrap</span><span class="p">(),</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Oracle: the fast index agrees with a naive scan.</span>
+<span class="w">    </span><span class="cp">#[test]</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">index_matches_linear_scan</span><span class="p">(</span>
+<span class="w">        </span><span class="n">names</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">proptest</span><span class="p">::</span><span class="n">collection</span><span class="p">::</span><span class="n">vec</span><span class="p">(</span><span class="s">"[a-z]{1,8}"</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="o">..</span><span class="mi">200</span><span class="p">),</span>
+<span class="w">        </span><span class="n">needle</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="s">"[a-z]{1,3}"</span><span class="p">,</span>
+<span class="w">    </span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">index</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Index</span><span class="p">::</span><span class="n">build</span><span class="p">(</span><span class="o">&amp;</span><span class="n">names</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">fast</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="n">_</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">index</span><span class="p">.</span><span class="n">search</span><span class="p">(</span><span class="o">&amp;</span><span class="n">needle</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">let</span><span class="w"> </span><span class="n">slow</span><span class="p">:</span><span class="w"> </span><span class="nb">Vec</span><span class="o">&lt;</span><span class="n">_</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">names</span><span class="p">.</span><span class="n">iter</span><span class="p">().</span><span class="n">enumerate</span><span class="p">()</span>
+<span class="w">            </span><span class="p">.</span><span class="n">filter</span><span class="p">(</span><span class="o">|</span><span class="p">(</span><span class="n">_</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="o">|</span><span class="w"> </span><span class="n">n</span><span class="p">.</span><span class="n">contains</span><span class="p">(</span><span class="o">&amp;</span><span class="n">needle</span><span class="p">)).</span><span class="n">map</span><span class="p">(</span><span class="o">|</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">_</span><span class="p">)</span><span class="o">|</span><span class="w"> </span><span class="n">i</span><span class="p">).</span><span class="n">collect</span><span class="p">();</span>
+<span class="w">        </span><span class="n">prop_assert_eq</span><span class="o">!</span><span class="p">(</span><span class="n">sorted</span><span class="p">(</span><span class="n">fast</span><span class="p">),</span><span class="w"> </span><span class="n">sorted</span><span class="p">(</span><span class="n">slow</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The oracle test is one of the most valuable tests I write. The linear scan is three lines of obviously correct code; the index is a few hundred lines of optimised, easy-to-get-wrong code. The framework tries thousands of shapes of input you would never write by hand (empty lists, duplicates, one-character names) and any disagreement is a bug in the fast version.</p>
+<p><strong>Model-based testing</strong> extends this to stateful code. Generate a random <em>sequence of operations</em>, run it against both the real system and a trivially simple model, and compare after each step:</p>
+<pre class="mermaid">sequenceDiagram
+    participant G as Generator
+    participant R as Real system
+    participant M as Simple model
+    loop For each random operation
+        G-&gt;&gt;R: apply op
+        G-&gt;&gt;M: apply op
+        R--&gt;&gt;G: observable state
+        M--&gt;&gt;G: observable state
+        G-&gt;&gt;G: assert states agree
+    end
+    Note over G: On failure, shrink the whole operation sequence</pre>
+
+<h3 id="mutation-testing-testing-the-tests">Mutation testing: testing the tests</h3>
+<p>Coverage says a line ran. <strong>Mutation testing</strong> asks whether your tests would <em>notice</em> if the line were wrong. A tool (<code>cargo-mutants</code>, PIT for Java, Stryker for JS) makes small deliberate changes to your code (<code>&lt;</code> becomes <code>&lt;=</code>, <code>+</code> becomes <code>-</code>, a function body becomes <code>Default::default()</code>), then re-runs your tests. If the suite still passes, the mutant <strong>survived</strong>, and you have found a place where behaviour is unchecked. The mutation score (killed / total) is a far more honest quality metric than line coverage, though it is slower, so run it on critical modules and in nightly jobs.</p>
+<h2 id="4-integration-and-contract-tests">4. Integration and contract tests</h2>
+<p>A unit test proves a component works <em>given its assumptions about neighbours</em>. An integration test checks that those assumptions are true. Most production bugs live at this seam: the function was right, but the database returned <code>NULL</code> where it expected a number, or the field was renamed in one service and not the other.</p>
+<p>Practical rules I follow:</p>
+<ul>
+<li><strong>Use the real database engine.</strong> SQLite-in-memory standing in for PostgreSQL passes tests that production fails (different SQL dialects, different transaction behaviour, different constraint enforcement). Start a real instance (a container, or a throwaway database per test run).</li>
+<li><strong>Isolate by transaction or by namespace.</strong> Each test either rolls back at the end or creates uniquely named data and deletes it. A good end-to-end fixture, for example, creates users through a test context, sets a known one-time login code (the real one is only ever stored hashed), and removes everything it created at the end of the run, so tests never see each other's leftovers.</li>
+<li><strong>Test through the real boundary.</strong> If the code reads files, give it a temp directory. If it speaks a protocol, run a real listener on a test port or pipe. A search-service test, for example, can query a real endpoint on a test pipe rather than a mock of it.</li>
+</ul>
+<p><strong>Contract tests</strong> handle the case where the other side is a different team or a different repository. In consumer-driven contract testing (Pact is the common tool), the <em>consumer</em> records the requests it makes and the responses it relies on; the <em>provider</em> replays them against its real implementation in its own CI. Either side can change freely until it breaks a contract, and the break is caught before deployment, not after.</p>
+<pre class="mermaid">flowchart LR
+    C[Consumer tests] --&gt;|records expectations| P[(Contract)]
+    P --&gt;|replayed against| PR[Provider&#x27;s real implementation]
+    PR --&gt;|fails the build if a contract breaks| CI[Provider CI]</pre>
+
+<p>A cheap variant for a single repo: define the wire format in one schema (JSON Schema, protobuf, a shared Rust crate) and generate both sides from it, so the "contract" is the code.</p>
+<h2 id="5-end-to-end-tests">5. End-to-end tests</h2>
+<p>End-to-end (E2E) tests drive the product the way a user does: a real browser, a real server, real data. They are the only tests that catch "the login page loads but the button is wired to the wrong handler", and the most expensive and flakiest to keep.</p>
+<p>Principles that keep an E2E suite useful:</p>
+<ol>
+<li><strong>Few, and about journeys.</strong> Sign up, pay, submit work, get a result. Not every validation rule; those belong lower down.</li>
+<li><strong>Locate by what users perceive.</strong> Query by role and visible name (<code>getByRole("button", { name: "Save" })</code>), not by CSS classes or DOM position. When the design changes, the test keeps working.</li>
+<li><strong>Let the tool wait.</strong> Modern tools such as Playwright wait for elements to be ready and retry assertions. Fixed <code>sleep(2000)</code> calls are the number-one source of both slowness and flakiness.</li>
+<li><strong>Own your data.</strong> Create the state the test needs through an API or database fixture rather than clicking through twenty screens.</li>
+<li><strong>Capture evidence on failure.</strong> Traces, screenshots and videos make a CI failure diagnosable without reproducing it locally.</li>
+</ol>
+<div class="hl"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">test</span><span class="p">,</span><span class="w"> </span><span class="nx">expect</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"@playwright/test"</span><span class="p">;</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="s2">"a signed-in learner sees today's route and can start it"</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="p">,</span><span class="w"> </span><span class="nx">context</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// Arrange: put a known signed-in session in the browser before any page script runs.</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">context</span><span class="p">.</span><span class="nx">addInitScript</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">localStorage</span><span class="p">.</span><span class="nx">setItem</span><span class="p">(</span><span class="s2">"i18nextLng"</span><span class="p">,</span><span class="w"> </span><span class="s2">"en"</span><span class="p">));</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">signInAs</span><span class="p">(</span><span class="nx">context</span><span class="p">,</span><span class="w"> </span><span class="nx">testUser</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// Act</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s2">"/dashboard"</span><span class="p">);</span>
+
+<span class="w">  </span><span class="c1">// Assert on what the user sees, with auto-waiting and retries built in.</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"heading"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s2">"Today's route"</span><span class="w"> </span><span class="p">})).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s2">"link"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/^Start/</span><span class="w"> </span><span class="p">}).</span><span class="nx">first</span><span class="p">().</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">).</span><span class="nx">toHaveURL</span><span class="p">(</span><span class="sr">/practice/</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p><strong>Flakiness in E2E</strong> deserves its own checklist: shared accounts across parallel workers, animations that move a target mid-click, network calls without awaited responses, time-of-day logic, and tests that rely on the previous test's side effects. The cure is almost always <em>determinism</em>: fixed clocks, seeded data, isolated accounts, and waiting on conditions instead of durations.</p>
+<p>For appearance, <strong>visual regression tests</strong> compare screenshots to approved baselines. They are valuable for design-system components and landing pages, and a nuisance for anything with real data, so use them sparingly with masked dynamic regions.</p>
+<h2 id="6-fuzzing-let-the-machine-attack-your-code">6. Fuzzing: let the machine attack your code</h2>
+<p>A unit test is limited by your imagination. A <strong>fuzzer</strong> is not. It generates inputs automatically, runs your code, and watches for crashes, hangs, sanitizer errors and assertion failures. Where property-based testing generates <em>typed, structured</em> values quickly and checks stated properties, fuzzing generates <em>bytes</em> relentlessly and lets the program's own behaviour tell it where to explore next.</p>
+<h3 id="61-coverage-guided-fuzzing">6.1 Coverage-guided fuzzing</h3>
+<p>Early "dumb" fuzzers just fired random bytes. Modern fuzzers (AFL, AFL++, libFuzzer, honggfuzz) are <strong>coverage-guided</strong>: the program is compiled with instrumentation that reports which branches each input executed. The fuzzer keeps a <strong>corpus</strong> of inputs that reached new code, <strong>mutates</strong> them (bit flips, byte splices, inserting known tokens, arithmetic tweaks), and prefers mutations that discover more. This turns the search for bugs into a guided exploration, and it famously finds structure by itself: given a PNG-parsing function, a coverage-guided fuzzer can learn to produce valid headers.</p>
+<pre class="mermaid">flowchart LR
+    S[Seed corpus] --&gt; Q[Input queue]
+    Q --&gt; M[Mutate: flip bits, splice, insert tokens]
+    M --&gt; R[Run target with instrumentation]
+    R --&gt; D{New coverage?}
+    D -- yes --&gt; A[Add to corpus]
+    A --&gt; Q
+    D -- no --&gt; X[Discard]
+    R --&gt; C{Crash, hang or sanitizer error?}
+    C -- yes --&gt; F[Save reproducer, then minimise it]
+    F --&gt; BUG[(Bug report)]</pre>
+
+<p>Sanitizers amplify what fuzzing can see. <strong>AddressSanitizer</strong> detects out-of-bounds and use-after-free, <strong>UndefinedBehaviorSanitizer</strong> catches overflow and misaligned access, <strong>MemorySanitizer</strong> finds uninitialised reads, <strong>ThreadSanitizer</strong> finds data races. In memory-safe languages like Rust you still fuzz: the bugs become <em>panics</em> (index out of range, arithmetic overflow in debug, <code>unwrap</code> on <code>None</code>, unbounded recursion, allocation bombs), logic errors, and bugs inside <code>unsafe</code> blocks.</p>
+<h3 id="62-writing-a-fuzz-target">6.2 Writing a fuzz target</h3>
+<p>A fuzz target is a function that takes arbitrary bytes and exercises your code. In Rust, <code>cargo-fuzz</code> (libFuzzer under the hood) makes it short:</p>
+<div class="hl"><pre><span></span><code><span class="cp">#![no_main]</span>
+<span class="k">use</span><span class="w"> </span><span class="n">libfuzzer_sys</span><span class="p">::</span><span class="n">fuzz_target</span><span class="p">;</span>
+
+<span class="n">fuzz_target</span><span class="o">!</span><span class="p">(</span><span class="o">|</span><span class="n">data</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="kt">u8</span><span class="p">]</span><span class="o">|</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 1. Robustness: must never panic or hang, whatever the bytes.</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="nb">Ok</span><span class="p">(</span><span class="n">parsed</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_format</span><span class="p">::</span><span class="n">parse</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">    </span><span class="c1">// 2. Round trip: anything we accept must serialise and re-parse to the same value.</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_format</span><span class="p">::</span><span class="n">serialize</span><span class="p">(</span><span class="o">&amp;</span><span class="n">parsed</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">again</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_format</span><span class="p">::</span><span class="n">parse</span><span class="p">(</span><span class="o">&amp;</span><span class="n">bytes</span><span class="p">).</span><span class="n">expect</span><span class="p">(</span><span class="s">"re-parse of our own output"</span><span class="p">);</span>
+<span class="w">    </span><span class="fm">assert_eq!</span><span class="p">(</span><span class="n">parsed</span><span class="p">,</span><span class="w"> </span><span class="n">again</span><span class="p">);</span>
+<span class="p">});</span>
+</code></pre></div>
+
+<p>The second half is the key trick: a fuzz target with an <strong>oracle</strong> (here, the round trip) finds <em>wrong</em> behaviour, not only crashes. Typical oracles are round trips, comparing two implementations (differential fuzzing), checking invariants after every step, and "decode never reads past the buffer".</p>
+<p><strong>Structure-aware fuzzing</strong> helps when most random bytes are rejected by a checksum or header check. The <code>arbitrary</code> crate derives a generator from your types, so the fuzzer mutates <em>structured</em> inputs, which then reach deep code instead of dying at the first validation. For stateful systems, generate a <em>sequence of operations</em> instead of one blob, which is the model-based idea from section 3, driven by a fuzzer.</p>
+<h3 id="63-operating-fuzzing-well">6.3 Operating fuzzing well</h3>
+<ul>
+<li><strong>Seed the corpus</strong> with real, valid inputs; the fuzzer starts from deep inside the format.</li>
+<li><strong>Add a dictionary</strong> of tokens (magic numbers, keywords) so it does not have to guess them.</li>
+<li><strong>Minimise</strong> crashing inputs (<code>cargo fuzz tmin</code>) and <strong>commit them as regression tests</strong>, so a fixed bug stays fixed.</li>
+<li><strong>Make the target fast.</strong> Throughput (executions per second) is the main lever; avoid allocation and I/O inside the target.</li>
+<li><strong>Run it continuously</strong>, not once. Google's OSS-Fuzz, which runs fuzzers for open-source projects around the clock, is reported in a 2026 paper to have helped identify and fix over 13,000 vulnerabilities and 50,000 bugs since 2016. AI-assisted generation of fuzz harnesses is an active area, with work reporting new bugs found in projects that already had extensive fuzzing, though results vary and humans still review the reports.</li>
+</ul>
+<p>Use fuzzing wherever bytes cross a trust boundary: file-format parsers, network protocols, deserialisers, decompressors, command-line argument handling, and anything that reads untrusted disk images (a file-system implementation is a prime candidate).</p>
+<h2 id="7-differential-reference-and-golden-master-testing">7. Differential, reference and golden-master testing</h2>
+<p>When you rewrite something, or implement a specification with a known-good implementation, you have a free oracle: <strong>the old one</strong>. Run both on the same inputs and compare.</p>
+<ul>
+<li><strong>Differential testing</strong>: two implementations, same inputs, compare outputs. Disagreement means at least one is wrong, which is exactly what you want to know. Compilers, regex engines, JSON parsers and cryptographic libraries are tested this way.</li>
+<li><strong>Reference testing</strong>: a slow, simple, trusted model checks the fast implementation (the oracle pattern from section 3, at system scale).</li>
+<li><strong>Golden-master (snapshot) testing</strong>: record the current output once, review it by eye, and fail when it changes. Good for characterising legacy code before refactoring and for rendered output; bad if reviewers approve diffs without reading them.</li>
+</ul>
+<p>A typical instance: when a library is ported from Python to Rust, the Python version stays on as the reference. A differential test builds the same output with both implementations (say, a file-system image from the same sequence of puts and removes) and requires the results to be <strong>byte for byte identical</strong>. Anything the new code does differently shows up immediately as a mismatch, including bugs that never crash. AWS reports using the same idea at scale for the Cedar authorization language: an executable model written in Lean is checked against the production Rust implementation with differential random testing (about 100 million tests nightly, according to their write-up), and a release does not ship unless the model, proofs and differential tests are up to date.</p>
+<h2 id="8-crash-and-fault-injection-testing">8. Crash and fault-injection testing</h2>
+<p>Code that writes to disk has a second spec that example tests rarely check: <strong>what state is left if the power fails at any instant?</strong> File systems, databases and anything with a commit protocol must be <em>crash-consistent</em>: after a crash at any point, recovery yields either the old state or the new one, never a corrupt mixture.</p>
+<p>The systematic way to test it is <strong>crash-at-every-write</strong>:</p>
+<pre class="mermaid">flowchart TD
+    A[Run the workload once on a recording disk] --&gt; B[Log every write in order: w1, w2, ... wn]
+    B --&gt; C[For each k from 0 to n]
+    C --&gt; D[Build a disk image containing only writes w1..wk]
+    D --&gt; E[Run recovery on that image]
+    E --&gt; F{Invariants hold? Old state or new state, checksums valid, no leaked space}
+    F -- no --&gt; BUG[(Bug: crash after write k corrupts)]
+    F -- yes --&gt; C</pre>
+
+<p>For a workload of <code>n</code> writes this is <code>n</code> recovery checks, which is entirely feasible, and it exhaustively covers the "crash between any two writes" space that no human would enumerate. Refinements model real disks: <strong>reordering</strong> (writes not separated by a flush barrier may reach the platter in any order), <strong>torn writes</strong> (a sector half-written), and <strong>bit rot</strong>. Applied to a file system's commit path, that means: crash after every write of every scenario, recover, and verify. It is also the technique behind academic tools that found crash bugs in widely used file systems and databases.</p>
+<p>The general form is <strong>fault injection</strong>: make failures happen on purpose (disk full, network timeout, permission denied, short read) and check the system degrades correctly. The error paths are where the least-tested, most dangerous code lives, and a fault injector turns "this never happens" into a unit test.</p>
+<h2 id="9-deterministic-simulation-testing">9. Deterministic simulation testing</h2>
+<p>Concurrency and distributed-system bugs are hard because the failing interleaving may occur once in a billion runs, and you cannot reproduce it. <strong>Deterministic simulation testing (DST)</strong> attacks the problem at its root: make the <em>whole system</em> deterministic, then explore thousands of executions and replay any failure from a single number.</p>
+<h3 id="91-the-idea">9.1 The idea</h3>
+<p>All nondeterminism in a program comes from a short list of sources: <strong>time</strong>, <strong>randomness</strong>, <strong>thread scheduling</strong>, <strong>network behaviour</strong>, and <strong>disk behaviour</strong>. Replace each one with a simulated version controlled by a single seeded random-number generator. Then run the entire system, often many nodes, inside one single-threaded process, injecting faults (drops, delays, reorderings, crashes, partitions) as the simulator chooses. Same seed means same execution, bit for bit.</p>
+<pre class="mermaid">flowchart TB
+    SEED[Seed number] --&gt; RNG[Seeded RNG]
+    RNG --&gt; SCHED[Scheduler: picks which task runs next]
+    RNG --&gt; NET[Simulated network: delay, drop, reorder, partition]
+    RNG --&gt; DISK[Simulated disk: latency, torn write, corruption]
+    RNG --&gt; CLK[Simulated clock: jumps forward instantly]
+    subgraph SUT[System under test: the real production code]
+        N1[Node 1]
+        N2[Node 2]
+        N3[Node 3]
+    end
+    SCHED --&gt; SUT
+    NET &lt;--&gt; SUT
+    DISK &lt;--&gt; SUT
+    CLK --&gt; SUT
+    SUT --&gt; INV{Invariants hold?}
+    INV -- no --&gt; REPLAY[(Failure plus its seed: replay exactly)]</pre>
+
+<p>The payoffs are large:</p>
+<ul>
+<li><strong>Reproducibility.</strong> A failure is a seed. Re-run it under a debugger as many times as needed.</li>
+<li><strong>Speed.</strong> Simulated time advances instantly: a sleep of 30 seconds costs microseconds, so a day of cluster life runs in seconds.</li>
+<li><strong>Coverage of the unlikely.</strong> The simulator can inject faults far more often than reality does, so rare interleavings and failure combinations occur constantly.</li>
+<li><strong>One-off cost.</strong> Once the simulator exists, every new feature gets tested under chaos for free.</li>
+</ul>
+<p>FoundationDB made this approach famous: its team built a deterministic simulator alongside the database from the start and relied on it as the main way of testing correctness. TigerBeetle's <strong>VOPR</strong> simulator runs its real consensus and storage code against controllable network and disk models, and the team writes about extending it to be protocol-aware so it can inject faults that matter to the replication protocol. Companies such as Antithesis offer the same idea as a service by running whole programs inside a deterministic hypervisor, so you do not have to restructure the code. <strong>Jepsen</strong> is the black-box cousin: it does not control scheduling, but it hammers real clusters with partitions and clock skew and checks the recorded history for consistency violations.</p>
+<h3 id="92-what-you-must-change-in-your-code">9.2 What you must change in your code</h3>
+<p>DST demands architecture, and it is much easier to design in than to retrofit:</p>
+<ol>
+<li><strong>All I/O behind interfaces.</strong> Time, network, disk, randomness: the <code>Clock</code> trait from section 2.2, generalised.</li>
+<li><strong>No ambient nondeterminism.</strong> No <code>HashMap</code> iteration order that varies per process, no <code>thread::spawn</code> outside the scheduler, no reading the real clock.</li>
+<li><strong>A single-threaded, cooperative scheduler</strong> for the simulation (async runtimes with deterministic executors make this practical).</li>
+<li><strong>Invariants as code.</strong> The simulator is only as good as its assertions: "no two leaders in one term", "every acknowledged write is readable after recovery", "balances sum to zero".</li>
+</ol>
+<p>A sketch of the shape in Rust:</p>
+<div class="hl"><pre><span></span><code><span class="k">trait</span><span class="w"> </span><span class="n">Env</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">now</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">Instant</span><span class="p">;</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">random</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">u64</span><span class="p">;</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">send</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">to</span><span class="p">:</span><span class="w"> </span><span class="nc">NodeId</span><span class="p">,</span><span class="w"> </span><span class="n">msg</span><span class="p">:</span><span class="w"> </span><span class="nc">Message</span><span class="p">);</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">write_block</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="nc">BlockId</span><span class="p">,</span><span class="w"> </span><span class="n">data</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="p">[</span><span class="kt">u8</span><span class="p">])</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">IoError</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">fn</span><span class="w"> </span><span class="nf">run_simulation</span><span class="p">(</span><span class="n">seed</span><span class="p">:</span><span class="w"> </span><span class="kt">u64</span><span class="p">,</span><span class="w"> </span><span class="n">steps</span><span class="p">:</span><span class="w"> </span><span class="kt">usize</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="p">(),</span><span class="w"> </span><span class="n">Violation</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">sim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Simulator</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="n">seed</span><span class="p">);</span><span class="w">          </span><span class="c1">// owns the RNG, clock, network, disks</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="k">mut</span><span class="w"> </span><span class="n">cluster</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Cluster</span><span class="p">::</span><span class="n">new</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">sim</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span><span class="w"> </span><span class="c1">// the real production code, given a simulated Env</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="mi">0</span><span class="o">..</span><span class="n">steps</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">sim</span><span class="p">.</span><span class="n">inject_random_fault</span><span class="p">();</span><span class="w">               </span><span class="c1">// drop/delay/duplicate msgs, crash a node, corrupt a block</span>
+<span class="w">        </span><span class="n">sim</span><span class="p">.</span><span class="n">advance_time</span><span class="p">();</span><span class="w">                      </span><span class="c1">// jump the clock to the next event</span>
+<span class="w">        </span><span class="n">cluster</span><span class="p">.</span><span class="n">step</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="n">sim</span><span class="p">);</span><span class="w">                  </span><span class="c1">// run exactly one ready task</span>
+<span class="w">        </span><span class="n">check_invariants</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cluster</span><span class="p">)</span><span class="o">?</span><span class="p">;</span><span class="w">             </span><span class="c1">// safety properties, every step</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nb">Ok</span><span class="p">(())</span>
+<span class="p">}</span>
+
+<span class="cp">#[test]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">many_seeds</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="mi">0</span><span class="o">..</span><span class="mi">10_000</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="kd">let</span><span class="w"> </span><span class="nb">Err</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run_simulation</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span><span class="w"> </span><span class="mi">5_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="fm">panic!</span><span class="p">(</span><span class="s">"seed {seed} violated {v}"</span><span class="p">);</span><span class="w"> </span><span class="c1">// re-run with this seed to replay exactly</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>Swarm testing</strong> boosts it further: for each seed, randomly <em>disable</em> some fault types and operations. Surprisingly, running with a random subset of features finds bugs that "everything on" runs mask, because some failures need a particular absence of activity.</p>
+<p><strong>Limits.</strong> DST finds bugs in the code it controls. It does not prove their absence, it does not find errors in your <em>specification</em>, and anything outside the simulated boundary (a kernel bug, hardware behaviour you modelled wrongly) is invisible to it. That gap is why the next rung up the ladder exists.</p>
+<h2 id="10-performance-and-resource-tests">10. Performance and resource tests</h2>
+<p>Speed is a feature, so it needs a regression test like any other. Two kinds:</p>
+<ul>
+<li><strong>Benchmarks</strong> measure and compare (use a harness such as <code>criterion</code> that handles warm-up, outliers and statistics). Run them on stable hardware, compare against a baseline, and look at distributions, not single numbers.</li>
+<li><strong>Performance guards</strong> are tests with a <em>budget</em> that fail if exceeded. Examples: a check that searching an index of a million names has a median under 50 ms, or one that walks 100,000 files and reports items per second. They are slow, so mark them to run on demand (after touching the code they guard) and in nightly jobs, not on every save.</li>
+</ul>
+<p>Benchmarking pitfalls to avoid: measuring with a debug build, ignoring variance between runs, letting the optimiser delete the work you meant to measure (<code>black_box</code> exists for this), and benchmarking with data that does not look like production.</p>
+<h2 id="11-putting-it-together">11. Putting it together</h2>
+<p>No single technique wins. They stack, each catching what the one below misses:</p>
+<pre class="mermaid">flowchart BT
+    L1[&quot;Example tests: behaviours you thought of&quot;] --&gt; L2[&quot;Property tests: classes of behaviour&quot;]
+    L2 --&gt; L3[&quot;Fuzzing: inputs you could not think of&quot;]
+    L3 --&gt; L4[&quot;Fault injection and crash tests: failures you could not think of&quot;]
+    L4 --&gt; L5[&quot;Deterministic simulation: interleavings you could not think of&quot;]
+    L5 --&gt; L6[&quot;Models and proofs: every state, not just the sampled ones&quot;]</pre>
+
+<p>A working allocation for a typical project:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What I reach for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pure logic, algorithms</td>
+<td>Example tests, then property tests with an oracle</td>
+</tr>
+<tr>
+<td>Parsers, file formats, protocol decoders</td>
+<td>Round-trip properties, fuzzing, golden samples</td>
+</tr>
+<tr>
+<td>Storage and commit protocols</td>
+<td>Crash-at-every-write, differential tests against a reference, fuzzing the on-disk format</td>
+</tr>
+<tr>
+<td>Concurrent or distributed logic</td>
+<td>Deterministic simulation, and a model for the core protocol</td>
+</tr>
+<tr>
+<td>Web UI and APIs</td>
+<td>A few E2E journeys, integration tests against a real database, contract tests across services</td>
+</tr>
+<tr>
+<td>Performance-critical paths</td>
+<td>Benchmarks plus budgeted guards</td>
+</tr>
+<tr>
+<td>Security boundaries</td>
+<td>Fuzzing, plus a model of the access-control rules</td>
+</tr>
+</tbody>
+</table></div>
+<p>And a short list of habits that make any suite work:</p>
+<ol>
+<li><strong>Run tests in CI on every change, and keep the main suite fast</strong> (minutes, not an hour). Slow tests get skipped.</li>
+<li><strong>Quarantine flaky tests immediately</strong> and fix or delete them within days.</li>
+<li><strong>Turn every production bug into a regression test first</strong>, then fix it.</li>
+<li><strong>Test behaviour through public interfaces</strong>, so refactoring does not break tests.</li>
+<li><strong>Treat test code as production code</strong>: name things, remove duplication, review it.</li>
+<li><strong>Know what you are <em>not</em> testing</strong>, and say so. Honest gaps beat false confidence.</li>
+</ol>
+<p>Everything here still <em>samples</em> the space of behaviours. The next post covers the techniques that reason about <strong>all</strong> of it.</p>
+<h2 id="quiz">Quiz</h2>
+<div class="quiz-score" aria-live="polite"></div>
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What is the core limitation Dijkstra pointed out about testing?&quot;, &quot;options&quot;: [&quot;Tests are too slow to run&quot;, &quot;Tests can show the presence of bugs but never prove their absence&quot;, &quot;Tests cannot be automated&quot;, &quot;Tests only work for compiled languages&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A passing suite confirms only the claims you wrote down. Fuzzing, simulation and formal methods exist to push closer to the claims you did not think of.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Where should a check live, according to the test-strategy principle in this post?&quot;, &quot;options&quot;: [&quot;Always in an end-to-end test&quot;, &quot;At the cheapest level that can actually catch the bug&quot;, &quot;Only in unit tests&quot;, &quot;In production monitoring only&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Lower levels are faster and more precise; higher levels are more realistic but slow and flaky. Put each check as low as it can still catch the bug.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which test double is a simplified but fully working implementation, such as an in-memory database?&quot;, &quot;options&quot;: [&quot;Dummy&quot;, &quot;Stub&quot;, &quot;Mock&quot;, &quot;Fake&quot;], &quot;answer&quot;: 3, &quot;why&quot;: &quot;A fake works for real, just more simply. Stubs return canned answers and mocks verify interactions, so fakes survive refactoring better than mocks.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;In property-based testing, what does &#x27;shrinking&#x27; do?&quot;, &quot;options&quot;: [&quot;Compresses the test suite&quot;, &quot;Reduces a failing random input to the smallest input that still fails&quot;, &quot;Removes passing tests&quot;, &quot;Limits the number of generated cases&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A minimal failing case is far easier to debug than a huge random one.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which property pattern fits `decode(encode(x)) == x`?&quot;, &quot;options&quot;: [&quot;Idempotence&quot;, &quot;Round trip&quot;, &quot;Oracle&quot;, &quot;Metamorphic&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A round-trip property checks that an operation and its inverse cancel out. It is the first property to try for any serialiser or parser.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;A mutation testing run reports that a mutant &#x27;survived&#x27;. What does that mean?&quot;, &quot;options&quot;: [&quot;The mutated code crashed&quot;, &quot;The tests still passed after the code was deliberately broken, so that behaviour is unchecked&quot;, &quot;The mutation tool failed&quot;, &quot;The code coverage was 100%&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A surviving mutant shows a gap in the tests that line coverage cannot reveal: the line ran, but nothing verified its result.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why prefer a real PostgreSQL instance over an in-memory SQLite stand-in in integration tests?&quot;, &quot;options&quot;: [&quot;It is always faster&quot;, &quot;Differences in SQL dialect, transactions and constraints can let tests pass that production fails&quot;, &quot;SQLite cannot store data&quot;, &quot;It removes the need for unit tests&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Integration tests exist to check assumptions about real neighbours. A different engine checks a different set of assumptions.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What is the best way to locate elements in a robust end-to-end test?&quot;, &quot;options&quot;: [&quot;By absolute XPath&quot;, &quot;By CSS class names generated by the build&quot;, &quot;By role and visible name, as a user perceives them&quot;, &quot;By index in the DOM&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;Locators based on what users see survive visual and structural redesigns. Position- and class-based locators break whenever the markup changes.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What makes a fuzzer &#x27;coverage-guided&#x27;?&quot;, &quot;options&quot;: [&quot;It only tests code that has unit tests&quot;, &quot;It uses instrumentation to keep and mutate inputs that reach new branches&quot;, &quot;It generates inputs from a grammar only&quot;, &quot;It measures line coverage after the run&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Instrumentation tells the fuzzer which inputs reached new code, so it explores deeper instead of firing blind random bytes.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why is a round-trip assertion inside a fuzz target valuable?&quot;, &quot;options&quot;: [&quot;It makes the fuzzer faster&quot;, &quot;It lets the fuzzer find wrong behaviour, not just crashes&quot;, &quot;It replaces sanitizers&quot;, &quot;It reduces the corpus size&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Without an oracle a fuzzer only notices crashes and hangs. An assertion turns silent wrong answers into findings.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does &#x27;crash at every write&#x27; testing verify?&quot;, &quot;options&quot;: [&quot;That the program is fast&quot;, &quot;That recovery from a crash after any single write yields a consistent state (old or new)&quot;, &quot;That there are no memory leaks&quot;, &quot;That all writes are sequential&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Truncating the recorded write log at every point and running recovery exhaustively covers the &#x27;power fails between any two writes&#x27; space no human could enumerate.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which is NOT one of the sources of nondeterminism that deterministic simulation must control?&quot;, &quot;options&quot;: [&quot;Time&quot;, &quot;Thread scheduling&quot;, &quot;Network behaviour&quot;, &quot;The size of the source code&quot;], &quot;answer&quot;: 3, &quot;why&quot;: &quot;Time, randomness, scheduling, network and disk behaviour are the usual sources. Control all of them with one seeded generator and a failure becomes a replayable seed.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What is the main limit of deterministic simulation testing?&quot;, &quot;options&quot;: [&quot;It cannot find concurrency bugs&quot;, &quot;It only finds bugs in the code and assumptions it controls and does not prove their absence&quot;, &quot;It requires real hardware&quot;, &quot;It cannot run in CI&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Bugs outside the simulated boundary and errors in your specification are invisible to it. Models and proofs address the specification side.&quot;}"></div>
+  </article>
+  <nav class="pager"><a class="prev" href="../software-engineering-philosophy/index.html"><small>&larr; previous</small><span>Software engineering philosophy: fighting complexity</span></a><a class="next" href="../formal-verification/index.html"><small>next &rarr;</small><span>Formal verification in 2026: from models to proofs</span></a></nav>
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software engineering philosophy: fighting complexity · tung1883</title>
+<meta name="description" content="Deep modules, information hiding, strategic programming, refactoring, TDD and clean code, drawn from Ousterhout, Fowler, Beck and Martin, and where they disagree.">
+<link rel="canonical" href="https://tung1883.github.io/blog/software-engineering-philosophy/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Software engineering philosophy: fighting complexity · tung1883">
+<meta property="og:description" content="Deep modules, information hiding, strategic programming, refactoring, TDD and clean code, drawn from Ousterhout, Fowler, Beck and Martin, and where they disagree.">
+<meta property="og:url" content="https://tung1883.github.io/blog/software-engineering-philosophy/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-only-problem-complexity">1. The only problem: complexity</a></li><li><a href="#2-modules-should-be-deep">2. Modules should be deep</a></li><li><a href="#3-pull-complexity-downwards-and-define-errors-out-of-existence">3. Pull complexity downwards, and define errors out of existence</a></li><li><a href="#4-strategic-versus-tactical-programming">4. Strategic versus tactical programming</a></li><li><a href="#5-refactoring-change-structure-without-changing-behaviour">5. Refactoring: change structure without changing behaviour</a></li><li><a href="#6-test-driven-development">6. Test-driven development</a></li><li><a href="#7-clean-code-what-to-keep-what-to-question">7. Clean Code: what to keep, what to question</a></li><li><a href="#8-design-it-twice-and-keep-it-obvious">8. Design it twice, and keep it obvious</a></li><li><a href="#9-where-the-schools-agree-and-where-they-disagree">9. Where the schools agree and where they disagree</a></li><li><a href="#10-a-working-checklist">10. A working checklist</a></li><li><a href="#further-reading">Further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Software engineering philosophy: fighting complexity</h1>
+    <div class="post-meta">1 Dec 2026 · 23 min read · design · refactoring · tdd</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-only-problem-complexity">1. The only problem: complexity</a></li><li><a href="#2-modules-should-be-deep">2. Modules should be deep</a></li><li><a href="#3-pull-complexity-downwards-and-define-errors-out-of-existence">3. Pull complexity downwards, and define errors out of existence</a></li><li><a href="#4-strategic-versus-tactical-programming">4. Strategic versus tactical programming</a></li><li><a href="#5-refactoring-change-structure-without-changing-behaviour">5. Refactoring: change structure without changing behaviour</a></li><li><a href="#6-test-driven-development">6. Test-driven development</a></li><li><a href="#7-clean-code-what-to-keep-what-to-question">7. Clean Code: what to keep, what to question</a></li><li><a href="#8-design-it-twice-and-keep-it-obvious">8. Design it twice, and keep it obvious</a></li><li><a href="#9-where-the-schools-agree-and-where-they-disagree">9. Where the schools agree and where they disagree</a></li><li><a href="#10-a-working-checklist">10. A working checklist</a></li><li><a href="#further-reading">Further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<p>Most arguments about code quality are really arguments about <strong>time</strong>. Code that is quick to write today and code that is quick to change in a year are often different code, and every school of software design is an answer to the same question: <em>how do I keep the cost of change from growing faster than the software does?</em></p>
+<p>This post collects the ideas worth knowing, from John Ousterhout's <em>A Philosophy of Software Design</em>, Martin Fowler's writing on refactoring and evolutionary design, Kent Beck's test-driven development, and Robert Martin's <em>Clean Code</em>, plus the older work they all stand on (Parnas, Brooks, Hickey). Where they agree, I treat it as solid. Where they disagree, I say so and explain which side I take and why. Everything ends with a short quiz so you can check that the ideas stuck.</p>
+<h2 id="1-the-only-problem-complexity">1. The only problem: complexity</h2>
+<p>Start with the definition that makes the rest of the post make sense. Ousterhout defines complexity as <strong>anything related to the structure of a system that makes it hard to understand and modify</strong>. It is not about size, and it is not about how clever the algorithms are. A 500,000-line system with clean boundaries can be simpler to work in than a 5,000-line one where everything touches everything.</p>
+<p>Complexity shows up in three symptoms, and learning to name them is the first skill:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>What it feels like</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Change amplification</strong></td>
+<td>A small change forces edits in many places</td>
+<td>Changing a colour means touching forty files because the hex value is pasted everywhere</td>
+</tr>
+<tr>
+<td><strong>Cognitive load</strong></td>
+<td>You must hold a lot in your head to make a safe change</td>
+<td>A function that only works if three other modules were initialised in a specific order</td>
+</tr>
+<tr>
+<td><strong>Unknown unknowns</strong></td>
+<td>You cannot tell what you need to change, or what will break</td>
+<td>A config key read through string concatenation, so a text search never finds its users</td>
+</tr>
+</tbody>
+</table></div>
+<p>Unknown unknowns are the worst of the three. The other two are annoying but visible: you can see that the change is big, or that the code is dense. With unknown unknowns you ship the change and learn from production what you missed.</p>
+<p>Two root causes produce all three symptoms:</p>
+<ul>
+<li><strong>Dependencies</strong>: a piece of code cannot be understood or changed in isolation.</li>
+<li><strong>Obscurity</strong>: important information is not obvious (a vague name, a hidden side effect, an undocumented invariant).</li>
+</ul>
+<pre class="mermaid">flowchart LR
+    D[Dependencies] --&gt; CA[Change amplification]
+    D --&gt; CL[Cognitive load]
+    O[Obscurity] --&gt; CL
+    O --&gt; UU[Unknown unknowns]
+    CA --&gt; S[Slower, riskier change]
+    CL --&gt; S
+    UU --&gt; S
+    S --&gt; P[Pressure to hack around it]
+    P --&gt; D
+    P --&gt; O</pre>
+
+<p>The arrow from the bottom back to the top is the important one. Complexity is <strong>incremental</strong>: no single shortcut ruins a codebase. Each one adds a small dependency or a small obscurity, and the slower change gets, the more tempting the next shortcut becomes. That feedback loop is why codebases rot even when every individual decision looked reasonable.</p>
+<h3 id="essential-versus-accidental-complexity">Essential versus accidental complexity</h3>
+<p>Fred Brooks drew the useful distinction in his 1986 essay <em>No Silver Bullet</em>. <strong>Essential complexity</strong> comes from the problem itself: a file system really does have to manage blocks, crashes and concurrent access, and no tool will make that go away. <strong>Accidental complexity</strong> is what we add: awkward tooling, leaky abstractions, accidental coupling. Brooks's claim was that no single technique would give a tenfold improvement because most of the accidental complexity had already been removed. The practical reading: spend your design effort on <em>not adding</em> accidental complexity, and accept that the essential part has to be learned and respected, not wished away.</p>
+<p>Rich Hickey's talk <em>Simple Made Easy</em> sharpens the vocabulary. <strong>Simple</strong> means "not intertwined" (one fold, one braid). <strong>Easy</strong> means "near at hand, familiar". A framework that lets you ship in an afternoon is easy. Whether it is simple depends on how many concerns it braids together underneath. Confusing the two is how teams end up with systems that were easy to start and impossible to finish.</p>
+<h2 id="2-modules-should-be-deep">2. Modules should be deep</h2>
+<p>The central tool in <em>A Philosophy of Software Design</em> is the <strong>deep module</strong>. Think of a module (a class, a crate, a service, a function) as a rectangle. The top edge is its <strong>interface</strong>: everything a caller must know in order to use it correctly. The area is its <strong>implementation</strong>: the functionality it provides.</p>
+<ul>
+<li>A <strong>deep</strong> module has a small interface that hides a lot of functionality.</li>
+<li>A <strong>shallow</strong> module has an interface nearly as complicated as what it does.</li>
+</ul>
+<p>The benefit of a module is the functionality it provides. The cost is the interface it forces callers to learn. Deep modules maximise benefit minus cost.</p>
+<pre class="mermaid">flowchart TB
+    subgraph Deep[&quot;Deep module&quot;]
+        direction TB
+        DI[&quot;Interface: open(path) -&gt; Reader&quot;]
+        DIMPL[&quot;Implementation: buffering, retries, encoding detection, caching, locking, platform quirks&quot;]
+        DI --- DIMPL
+    end
+    subgraph Shallow[&quot;Shallow module&quot;]
+        direction TB
+        SI[&quot;Interface: setBufferSize, setRetryCount, setEncoding, setCache, lock, unlock, flush, open, read, close&quot;]
+        SIMPL[&quot;Implementation: a few lines each&quot;]
+        SI --- SIMPL
+    end</pre>
+
+<p>The classic example is the Unix file API. Five calls (<code>open</code>, <code>read</code>, <code>write</code>, <code>lseek</code>, <code>close</code>) hide file systems, disk scheduling, caching, permissions, device drivers and network file systems. The interface has barely changed in fifty years while the implementation changed completely, which is the whole point.</p>
+<p>The anti-example is a Java-style stack of wrapper classes where reading a file means composing <code>new BufferedReader(new InputStreamReader(new FileInputStream(...)))</code>. Each class is tiny, each is "single-responsibility", and the caller has to understand three of them to do one thing. The default behaviour (buffering) is something nearly everyone wants, yet it is opt-in, so the interface leaks the implementation.</p>
+<h3 id="a-concrete-code-example">A concrete code example</h3>
+<p>Here is a shallow design in TypeScript. Every step is the caller's problem:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Shallow: the caller drives the protocol and must get the order right.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Connection</span><span class="p">(</span><span class="nx">host</span><span class="p">,</span><span class="w"> </span><span class="nx">port</span><span class="p">);</span>
+<span class="nx">conn</span><span class="p">.</span><span class="nx">setTimeout</span><span class="p">(</span><span class="mf">5000</span><span class="p">);</span>
+<span class="nx">conn</span><span class="p">.</span><span class="nx">setRetries</span><span class="p">(</span><span class="mf">3</span><span class="p">);</span>
+<span class="nx">conn</span><span class="p">.</span><span class="nx">connect</span><span class="p">();</span>
+<span class="nx">conn</span><span class="p">.</span><span class="nx">authenticate</span><span class="p">(</span><span class="nx">token</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">reply</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">conn</span><span class="p">.</span><span class="nx">send</span><span class="p">(</span><span class="nx">request</span><span class="p">);</span>
+<span class="nx">conn</span><span class="p">.</span><span class="nx">close</span><span class="p">();</span>
+</code></pre></div>
+
+<p>A deeper version hides the sequence, supplies sensible defaults, and makes the correct usage the only possible usage:</p>
+<div class="hl"><pre><span></span><code><span class="c1">// Deep: one call; timeouts, retries and cleanup are decisions made once, inside.</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">reply</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">request</span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="p">,</span><span class="w"> </span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="p">});</span>
+</code></pre></div>
+
+<p>The second one is not "less flexible" in any way that matters to 95% of callers. If someone genuinely needs a custom retry policy, expose it as an <strong>optional</strong> parameter with a good default. Ousterhout calls this making the common case simple: <em>the interface should be easy to use for the common case, and the complexity of rare cases should not leak into everyone else's code</em>.</p>
+<h3 id="information-hiding-and-its-enemies">Information hiding and its enemies</h3>
+<p>Deep modules are possible because of <strong>information hiding</strong>, an idea from David Parnas's 1972 paper <em>On the Criteria to Be Used in Decomposing Systems into Modules</em>. Parnas compared two ways of splitting a program into modules. One split followed the steps of the flowchart (read input, sort, write output). The other hid each design decision that was likely to change inside one module. The second survived change; the first did not, because every module knew about the shared data format.</p>
+<p>The failure mode is <strong>information leakage</strong>: the same design decision is reflected in several modules. If the file format changes and three modules must change together, they were never really separate modules. Ousterhout adds a subtler cousin, <strong>temporal decomposition</strong>, where code is split by <em>when</em> things happen (read, process, write) instead of by what knowledge each part owns. The read step and the write step both end up knowing the format, so the format leaks.</p>
+<p>A good test for any boundary: <strong>if this decision changed, how many places would have to change?</strong> If the answer is "one module", the boundary is real.</p>
+<h2 id="3-pull-complexity-downwards-and-define-errors-out-of-existence">3. Pull complexity downwards, and define errors out of existence</h2>
+<p>Two corollaries change how you write APIs.</p>
+<p><strong>Pull complexity downward.</strong> When a module has a choice between making its own code simpler and making its callers' code simpler, it should usually take the burden itself. A module is written once and used many times, so a bit of internal complexity pays back. The temptation to the contrary is "configuration parameters": every <code>setSomething</code> you expose is a decision you pushed onto every caller, most of whom do not have the context to make it.</p>
+<p><strong>Define errors out of existence.</strong> Exceptions and error codes are a large source of complexity, because every call site must handle each failure. The strongest fix is to change the <em>definition</em> of the operation so the error cannot occur.</p>
+<ul>
+<li>Ousterhout's example is Tcl's <code>unset</code>, which used to throw if the variable did not exist. Almost every caller wanted "make sure this variable does not exist", so changing the semantics to <em>succeed if already absent</em> removed a whole class of error handling.</li>
+<li>File deletion shows the same thing. Windows refuses to delete a file that is open, which pushes retries and race handling onto every caller. Unix <code>unlink</code> removes the name immediately and lets open handles keep working until closed. The operation is defined so the error does not exist.</li>
+<li>Rust's <code>Vec::truncate(len)</code> has no effect when <code>len</code> is larger than the current length, instead of failing. Choosing total functions (defined for every input) over partial ones is "defining errors out of existence" at the API level, and a type such as <code>NonZeroU32</code> does the same job at the type level by making the bad value impossible to construct.</li>
+</ul>
+<pre class="mermaid">flowchart TD
+    A[Operation can fail in some case] --&gt; B{Can the case be made a normal outcome?}
+    B -- yes --&gt; C[Redefine the operation so it succeeds with a sensible result]
+    B -- no --&gt; D{Can the caller prevent it with a better type?}
+    D -- yes --&gt; E[Make the invalid state unrepresentable]
+    D -- no --&gt; F{Can you handle it in one place?}
+    F -- yes --&gt; G[Handle it centrally, e.g. in the module boundary]
+    F -- no --&gt; H[Expose the error, document it, test it]</pre>
+
+<p>The ladder matters. Exposing an error is the last resort, not the default, but when you reach it you should be loud and precise about it: a distinct error type, a clear message, and a test that provokes it.</p>
+<p>One caveat: defining errors out of existence is not the same as swallowing them. Making <code>delete</code> idempotent is fine because the caller's <em>goal</em> (the thing is gone) is met either way. Silently ignoring a failed write is hiding a problem. The test is whether the postcondition the caller cares about holds.</p>
+<h2 id="4-strategic-versus-tactical-programming">4. Strategic versus tactical programming</h2>
+<p>Ousterhout draws a sharp line between two mindsets.</p>
+<ul>
+<li>A <strong>tactical programmer</strong> wants the current feature done as fast as possible. Each hack is "just this once", and each one adds a little complexity.</li>
+<li>A <strong>strategic programmer</strong> treats good design as the primary goal and working code as a consequence. They invest a modest, continuing amount of time (Ousterhout suggests on the order of 10 to 20 percent) in designing well and cleaning up as they go.</li>
+</ul>
+<p>The argument is economic. Tactical programming is faster <em>this week</em>, and it is slower from some crossover point onward, because complexity compounds.</p>
+<pre class="mermaid">xychart-beta
+    title &quot;Cumulative features delivered (illustrative, not measured data)&quot;
+    x-axis &quot;Time&quot; [W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12]
+    y-axis &quot;Features&quot; 0 --&gt; 60
+    line &quot;Tactical&quot; [6, 12, 17, 21, 24, 26, 28, 29, 30, 31, 31, 32]
+    line &quot;Strategic&quot; [4, 9, 14, 20, 26, 32, 38, 44, 50, 55, 59, 60]</pre>
+
+<p>The chart is a schematic of the claim, not data. What matters is the <strong>shape</strong>: the strategic curve starts below and crosses above. Martin Fowler calls the same idea the <strong>Design Stamina Hypothesis</strong>: good design costs a bit up front and pays back, and the break-even point is <em>weeks</em>, not years. His related argument in <em>Is High Quality Software Worth the Cost?</em> is that high internal quality is not a luxury you trade against speed, because bad internal quality slows you down within a single release cycle. The cost of "cruft" (his word for the gunk that accumulates) shows up in the time to add each new feature.</p>
+<p>Ousterhout is also careful about the opposite error. Do not spend months designing the perfect system before writing code; that is the waterfall failure. The investment is small and continuous: when you touch a module, leave it a little better, and when you write an interface, spend ten extra minutes on it.</p>
+<h3 id="technical-debt-properly">Technical debt, properly</h3>
+<p>Ward Cunningham's original metaphor was precise: shipping code that reflects an incomplete understanding is like taking a loan, which is fine if you <em>pay it back</em> by refactoring once you understand more. Fowler's <strong>Technical Debt Quadrant</strong> classifies debt along two axes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Reckless</th>
+<th>Prudent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Deliberate</strong></td>
+<td>"We don't have time for design"</td>
+<td>"We must ship now and deal with the consequences"</td>
+</tr>
+<tr>
+<td><strong>Inadvertent</strong></td>
+<td>"What's layering?"</td>
+<td>"Now we know how we should have done it"</td>
+</tr>
+</tbody>
+</table></div>
+<p>The prudent-deliberate corner is the only one that matches the metaphor, and the others are mostly excuses or ignorance. The discipline is to make the debt <em>visible</em> (a ticket, a comment with context, a failing-but-ignored test) so that repayment is a decision rather than archaeology.</p>
+<h2 id="5-refactoring-change-structure-without-changing-behaviour">5. Refactoring: change structure without changing behaviour</h2>
+<p>Fowler's <em>Refactoring</em> defines the activity precisely: a <strong>refactoring</strong> is a small, behaviour-preserving transformation. Each step is tiny (extract function, rename, inline variable, move method), and after each one the tests still pass. The power comes from the composition of many safe steps, not from heroic rewrites.</p>
+<pre class="mermaid">stateDiagram-v2
+    [*] --&gt; Green: tests pass
+    Green --&gt; Edit: apply one small transformation
+    Edit --&gt; Run: run the tests
+    Run --&gt; Green: still green, keep going
+    Run --&gt; Revert: red, undo the step
+    Revert --&gt; Green
+    Green --&gt; [*]: structure is better, behaviour is identical</pre>
+
+<p>Two rules keep refactoring honest:</p>
+<ol>
+<li><strong>Never mix structure changes and behaviour changes in the same step.</strong> Kent Beck makes the same point in <em>Tidy First?</em>: separate "tidyings" (structure) from feature changes (behaviour), ideally in separate commits, so each can be reviewed and reverted independently.</li>
+<li><strong>You need tests, or you are not refactoring, you are editing and hoping.</strong> Without a safety net you cannot know that behaviour was preserved.</li>
+</ol>
+<p>Fowler also describes <strong>opportunistic refactoring</strong> (the "Boy Scout Rule" that Robert Martin popularised: leave the campsite cleaner than you found it). When a change is hard, first make the change easy (refactor), then make the easy change. This is the practical form of strategic programming.</p>
+<h2 id="6-test-driven-development">6. Test-driven development</h2>
+<p>Kent Beck's TDD is a rhythm, not a testing strategy:</p>
+<ol>
+<li><strong>Red</strong>: write a small failing test for the next bit of behaviour.</li>
+<li><strong>Green</strong>: write the simplest code that makes it pass.</li>
+<li><strong>Refactor</strong>: clean up both the code and the test while everything is green.</li>
+</ol>
+<pre class="mermaid">stateDiagram-v2
+    direction LR
+    [*] --&gt; Red
+    Red --&gt; Green: write just enough code
+    Green --&gt; Refactor: remove duplication, improve names
+    Refactor --&gt; Red: next behaviour
+    Refactor --&gt; [*]</pre>
+
+<p>Robert Martin states it as three laws: write no production code except to make a failing test pass; write no more of a test than is sufficient to fail (a compile failure counts); write no more production code than is sufficient to pass the one failing test.</p>
+<p>What TDD actually buys you is easy to misdescribe. It is <strong>not</strong> primarily regression protection (any test gives you that). The benefits that matter are:</p>
+<ul>
+<li><strong>A design feedback loop.</strong> Writing the test first forces you to use your API before you have built it. Awkward tests mean an awkward interface, and you find out in minutes.</li>
+<li><strong>Small steps.</strong> When a step fails, the cause is in the last few lines.</li>
+<li><strong>A habit of making the code testable</strong>, which correlates strongly with decoupled design.</li>
+<li><strong>Documentation that executes.</strong></li>
+</ul>
+<p>TDD is also genuinely contested. David Heinemeier Hansson's 2014 "TDD is dead. Long live testing." argued that strict test-first drove damaging design (excess indirection to isolate units). Ousterhout is likewise sceptical of insisting on test-first for everything, and he and Robert Martin published a public discussion of exactly this disagreement. My reading of the dispute:</p>
+<ul>
+<li><strong>Test-first is excellent for well-specified, logic-heavy code</strong> (parsers, algorithms, protocol handling, state machines), where inputs and outputs are crisp.</li>
+<li><strong>Test-first is weaker when you are still discovering the design</strong>, as in exploratory UI work or a new abstraction. There, a short spike followed by tests is often better, provided you actually write the tests.</li>
+<li>What is <em>not</em> optional is having fast, trustworthy tests before you refactor.</li>
+</ul>
+<p>Beck's <strong>four rules of simple design</strong>, in priority order, are a compact checklist for what "refactor" means: the code passes all the tests, reveals its intention, has no duplication, and has the fewest elements (classes, methods, lines). Notice that "passes the tests" outranks everything and "fewest elements" is last: <strong>clarity beats brevity, duplication of knowledge beats cleverness</strong>.</p>
+<h2 id="7-clean-code-what-to-keep-what-to-question">7. Clean Code: what to keep, what to question</h2>
+<p>Robert Martin's <em>Clean Code</em> (2008) has shaped a generation's habits: meaningful names, small functions, the Single Responsibility Principle, the Boy Scout Rule, and the SOLID principles.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>SOLID principle</th>
+<th>One-line meaning</th>
+<th>What I take from it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S</strong>ingle Responsibility</td>
+<td>A module should have one reason to change</td>
+<td>Group code by <em>who asks for the change</em></td>
+</tr>
+<tr>
+<td><strong>O</strong>pen/Closed</td>
+<td>Open for extension, closed for modification</td>
+<td>Add behaviour by adding code, not by editing a hot path</td>
+</tr>
+<tr>
+<td><strong>L</strong>iskov Substitution</td>
+<td>Subtypes must be usable wherever the base type is</td>
+<td>If your subclass needs <code>if (x is Special)</code>, the hierarchy is wrong</td>
+</tr>
+<tr>
+<td><strong>I</strong>nterface Segregation</td>
+<td>Clients should not depend on methods they do not use</td>
+<td>Narrow interfaces, in line with deep, focused modules</td>
+</tr>
+<tr>
+<td><strong>D</strong>ependency Inversion</td>
+<td>Depend on abstractions, not on concrete details</td>
+<td>Business rules should not import the database driver</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>dependency rule</strong> of <em>Clean Architecture</em> is the same idea at system scale: source-code dependencies point inward, toward policy, never toward detail.</p>
+<pre class="mermaid">flowchart TB
+    subgraph Outer[&quot;Details (change often)&quot;]
+        UI[UI / HTTP]
+        DB[(Database)]
+        EXT[External services]
+    end
+    subgraph Mid[&quot;Adapters&quot;]
+        CTRL[Controllers / presenters]
+        REPO[Repository implementations]
+    end
+    subgraph Inner[&quot;Policy (change rarely)&quot;]
+        UC[Use cases]
+        ENT[Domain entities]
+    end
+    UI --&gt; CTRL --&gt; UC --&gt; ENT
+    DB --&gt; REPO
+    REPO -. implements .-&gt; UC
+    EXT --&gt; REPO</pre>
+
+<p>Where I part ways with a literal reading of <em>Clean Code</em> is on <strong>function size and comments</strong>, and here Ousterhout's critique is persuasive. Splitting a function into many tiny ones can <em>increase</em> complexity: you replace one function with a long interface to several shallow ones, each of which can only be understood alongside the others. The heuristic I use instead:</p>
+<blockquote>
+<p>Split a function when it does two <strong>separable</strong> things with different reasons to change, or when a piece can be given a name and an interface that make the caller <em>simpler to understand</em>. Do not split merely to hit a line count.</p>
+</blockquote>
+<pre class="mermaid">flowchart TD
+    Q1{Is the function long?} -- no --&gt; KEEP[Leave it]
+    Q1 -- yes --&gt; Q2{Does it mix two concerns with different reasons to change?}
+    Q2 -- yes --&gt; SPLIT[Split along the seam, give each part a deep interface]
+    Q2 -- no --&gt; Q3{Can I name a piece so the caller reads simpler?}
+    Q3 -- yes --&gt; EXTRACT[Extract it]
+    Q3 -- no --&gt; KEEP</pre>
+
+<p>On <strong>comments</strong>, the view that "a comment is a failure to express yourself in code" goes too far. Code can say <em>what</em> happens; it cannot say <em>why this approach</em>, <em>what the invariant is</em>, or <em>what a caller may assume</em>. Ousterhout's position, which I share, is that comments are essential for the parts that are not obvious from the code: interface contracts, units, invariants, rejected alternatives, and the reasoning behind a surprising choice. Write the interface comment <em>first</em>; if it is hard to write, the design is probably wrong.</p>
+<h2 id="8-design-it-twice-and-keep-it-obvious">8. Design it twice, and keep it obvious</h2>
+<p>Two more habits from Ousterhout cost little and pay a lot:</p>
+<ul>
+<li><strong>Design it twice.</strong> Before committing to an interface, sketch at least two substantially different alternatives and compare them. Your first idea is rarely your best, and the comparison reveals what actually matters.</li>
+<li><strong>Obviousness.</strong> A reader should be able to guess what code does and be right. Vague names (<code>data</code>, <code>handle</code>, <code>manager</code>), generic containers (a <code>Pair&lt;Integer, Integer&gt;</code> whose meaning is in someone's head), and hidden side effects all reduce obviousness. A good name is a compressed comment.</li>
+</ul>
+<p>Alongside these, Fred Brooks's and Rob Pike's old advice still holds: show me your data structures and I will not need your code. Most of the design lives in what the types and tables can represent. If invalid states cannot be represented, a whole category of bugs and a whole category of tests disappear.</p>
+<h2 id="9-where-the-schools-agree-and-where-they-disagree">9. Where the schools agree and where they disagree</h2>
+<pre class="mermaid">flowchart LR
+    subgraph Agree[&quot;Shared ground&quot;]
+        A1[Complexity is the enemy]
+        A2[Hide information behind interfaces]
+        A3[Design continuously, in small steps]
+        A4[Fast feedback beats big plans]
+    end
+    subgraph Differ[&quot;Real disagreements&quot;]
+        D1[Function size: tiny vs cohesive]
+        D2[Comments: avoid vs essential]
+        D3[Test-first: always vs where it helps]
+    end</pre>
+
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Ousterhout</th>
+<th>Fowler</th>
+<th>Beck</th>
+<th>Martin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Core concern</td>
+<td>Reduce complexity via deep modules</td>
+<td>Keep software changeable via refactoring</td>
+<td>Short feedback loops, courage to change</td>
+<td>Readable, well-structured code</td>
+</tr>
+<tr>
+<td>Small functions</td>
+<td>Often harmful if overdone</td>
+<td>Extract when it clarifies</td>
+<td>Neutral</td>
+<td>Strongly favours very small functions</td>
+</tr>
+<tr>
+<td>Comments</td>
+<td>Essential for the non-obvious</td>
+<td>Comment on why, not what</td>
+<td>Prefer expressive code</td>
+<td>Sceptical; often a smell</td>
+</tr>
+<tr>
+<td>TDD</td>
+<td>Sceptical of strict test-first</td>
+<td>Supports it as a tool</td>
+<td>Originator</td>
+<td>Advocates strongly</td>
+</tr>
+<tr>
+<td>Up-front design</td>
+<td>Some, then iterate</td>
+<td>Evolutionary design</td>
+<td>Emergent design</td>
+<td>Architecture boundaries early</td>
+</tr>
+</tbody>
+</table></div>
+<p>My synthesis is simple to state, even if hard to practise: <strong>deep modules from Ousterhout, refactoring discipline from Fowler, tight test feedback from Beck, and the naming and dependency hygiene from Martin, with each applied as a tool rather than a rule.</strong> A rule says "functions under 10 lines". A principle says "make the caller's job simpler". The second one survives contact with real code.</p>
+<h2 id="10-a-working-checklist">10. A working checklist</h2>
+<p>Use this when reviewing your own design:</p>
+<ol>
+<li>Can I describe the module's interface in a sentence, and would a newcomer use it correctly the first time?</li>
+<li>If this design decision changed, how many modules would change? (Aim for one.)</li>
+<li>Which errors can I define out of existence rather than propagate?</li>
+<li>Where am I pushing a decision onto callers through a parameter they cannot reasonably set?</li>
+<li>Does the name tell the truth, including side effects?</li>
+<li>What does the comment say that the code cannot?</li>
+<li>Am I mixing a structural change and a behavioural change in one step?</li>
+<li>Could I explain why this is the second-best design I considered?</li>
+<li>What is the fastest test that would tell me I broke something?</li>
+<li>Is there debt here I took on deliberately, and is it written down?</li>
+</ol>
+<h2 id="further-reading">Further reading</h2>
+<ul>
+<li>John Ousterhout, <em>A Philosophy of Software Design</em> (2nd ed.), and his public discussion with Robert Martin comparing it to <em>Clean Code</em>.</li>
+<li>Martin Fowler, <em>Refactoring</em> (2nd ed.), plus his essays on the Design Stamina Hypothesis, technical debt and <em>Is High Quality Software Worth the Cost?</em>.</li>
+<li>Kent Beck, <em>Test-Driven Development: By Example</em> and <em>Tidy First?</em>.</li>
+<li>Robert C. Martin, <em>Clean Code</em> and <em>Clean Architecture</em>.</li>
+<li>David Parnas, <em>On the Criteria to Be Used in Decomposing Systems into Modules</em> (1972).</li>
+<li>Fred Brooks, <em>No Silver Bullet</em> (1986); Rich Hickey, <em>Simple Made Easy</em> (2011).</li>
+</ul>
+<h2 id="quiz">Quiz</h2>
+<div class="quiz-score" aria-live="polite"></div>
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which of these is the best definition of complexity in the sense used in this post?&quot;, &quot;options&quot;: [&quot;The number of lines of code in a system&quot;, &quot;Anything about a system&#x27;s structure that makes it hard to understand and modify&quot;, &quot;The use of advanced algorithms&quot;, &quot;The number of developers on a team&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Complexity is about difficulty of understanding and changing, not size or cleverness. A large, well-structured system can be less complex than a small tangled one.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;A config key is built by string concatenation, so searching the code never finds its users. Which symptom of complexity is this the clearest example of?&quot;, &quot;options&quot;: [&quot;Change amplification&quot;, &quot;Cognitive load&quot;, &quot;Unknown unknowns&quot;, &quot;Technical debt&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;You cannot tell what a change will affect. The other two symptoms are visible; unknown unknowns are discovered only after something breaks.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What makes a module &#x27;deep&#x27;?&quot;, &quot;options&quot;: [&quot;It has many layers of inheritance&quot;, &quot;It has a small interface that hides a lot of functionality&quot;, &quot;It is stored deep in the directory tree&quot;, &quot;It has a large number of public methods&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Depth is the ratio of functionality to interface. A deep module gives callers a lot for little to learn; the Unix file API is the standard example.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Parnas&#x27;s information hiding says to split a system into modules by:&quot;, &quot;options&quot;: [&quot;The order of steps in a flowchart&quot;, &quot;The design decisions likely to change, each hidden in one module&quot;, &quot;The size of the code&quot;, &quot;The team that owns each part&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Splitting by flowchart steps (temporal decomposition) makes every module know the shared data format. Hiding each changeable decision keeps change local.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Making `unset` succeed when the variable is already absent is an example of:&quot;, &quot;options&quot;: [&quot;Defining errors out of existence&quot;, &quot;Swallowing errors&quot;, &quot;Premature optimisation&quot;, &quot;The Open/Closed Principle&quot;], &quot;answer&quot;: 0, &quot;why&quot;: &quot;The caller&#x27;s goal (the variable is gone) holds either way, so the operation is redefined so that case is not an error. This differs from swallowing a real failure, where the caller&#x27;s goal is not met.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;According to the strategic-versus-tactical argument, tactical programming is:&quot;, &quot;options&quot;: [&quot;Always slower than strategic programming&quot;, &quot;Faster at first, then slower once accumulated complexity outweighs the shortcuts&quot;, &quot;Faster for the whole life of a project&quot;, &quot;Only suitable for prototypes that are thrown away&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;The curves cross: strategic work starts a little slower and pulls ahead, which is the Design Stamina Hypothesis. Throwaway prototypes are one case where tactical is fine, but it is not the claim here.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which statement about refactoring is correct?&quot;, &quot;options&quot;: [&quot;It adds features while cleaning up code&quot;, &quot;It changes structure while preserving behaviour, in small steps, with tests as a safety net&quot;, &quot;It requires rewriting the module from scratch&quot;, &quot;It is only done at the end of a project&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A refactoring is a small behaviour-preserving transformation. Mixing it with behaviour changes makes both harder to review and revert.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;In the TDD cycle, what is the correct order?&quot;, &quot;options&quot;: [&quot;Green, Red, Refactor&quot;, &quot;Red, Green, Refactor&quot;, &quot;Refactor, Red, Green&quot;, &quot;Red, Refactor, Green&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Write a failing test (red), make it pass with the simplest code (green), then improve the design while the tests stay green (refactor).&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which is NOT a main benefit of TDD, as argued in this post?&quot;, &quot;options&quot;: [&quot;A design feedback loop on your API&quot;, &quot;Taking small steps so failures are easy to locate&quot;, &quot;Guaranteeing the code has no bugs&quot;, &quot;Encouraging testable, decoupled design&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;Tests show the presence of bugs for the cases you wrote, never the absence of bugs. That gap is exactly what fuzzing and formal methods address.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Ousterhout&#x27;s main criticism of splitting everything into very small functions is that it can:&quot;, &quot;options&quot;: [&quot;Make the program slower at runtime&quot;, &quot;Replace one function with many shallow ones whose interfaces must be understood together, increasing complexity&quot;, &quot;Break the type system&quot;, &quot;Make the tests fail&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Small size is not the goal. If the pieces cannot be understood independently, you have added interface surface without hiding anything.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;A quick test for a module boundary: &#x27;if this decision changed, how many places would have to change?&#x27; What is the ideal answer?&quot;, &quot;options&quot;: [&quot;Zero&quot;, &quot;One module&quot;, &quot;All of them, so nothing is forgotten&quot;, &quot;It does not matter&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;If a decision is hidden inside one module, a change to it is local. If several modules must change together, the information has leaked across the boundary.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which pairing of idea and author is correct?&quot;, &quot;options&quot;: [&quot;Design Stamina Hypothesis: Kent Beck&quot;, &quot;Deep modules: John Ousterhout&quot;, &quot;Four rules of simple design: Martin Fowler&quot;, &quot;Technical Debt metaphor: Robert Martin&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Deep modules are Ousterhout&#x27;s. The Design Stamina Hypothesis is Fowler&#x27;s; the four rules of simple design come from Beck&#x27;s XP circle; the debt metaphor originates with Ward Cunningham.&quot;}"></div>
+  </article>
+  <nav class="pager"><span></span><a class="next" href="../testing-code/index.html"><small>next &rarr;</small><span>Testing code: from unit tests to deterministic simulation</span></a></nav>
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>

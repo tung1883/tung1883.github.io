@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formal verification in 2026: from models to proofs · tung1883</title>
+<meta name="description" content="Model checking, SMT-based and proof-assistant verification, a real Quint model, where Rust and AWS use it today, and what AI changes. Up to date as of late 2026.">
+<link rel="canonical" href="https://tung1883.github.io/blog/formal-verification/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Formal verification in 2026: from models to proofs · tung1883">
+<meta property="og:description" content="Model checking, SMT-based and proof-assistant verification, a real Quint model, where Rust and AWS use it today, and what AI changes. Up to date as of late 2026.">
+<meta property="og:url" content="https://tung1883.github.io/blog/formal-verification/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-what-formal-verification-actually-is">1. What formal verification actually is</a></li><li><a href="#2-technique-1-model-checking">2. Technique 1: model checking</a></li><li><a href="#3-a-worked-example-a-lost-update-found-and-fixed-with-quint">3. A worked example: a lost update, found and fixed with Quint</a></li><li><a href="#4-technique-2-deductive-and-auto-active-verification">4. Technique 2: deductive and auto-active verification</a></li><li><a href="#5-technique-3-proof-assistants">5. Technique 3: proof assistants</a></li><li><a href="#6-technique-4-verifying-rust">6. Technique 4: verifying Rust</a></li><li><a href="#7-where-the-field-stands-late-2026">7. Where the field stands (late 2026)</a></li><li><a href="#8-ai-changes-the-economics-and-the-risk">8. AI changes the economics (and the risk)</a></li><li><a href="#9-limits-and-failure-modes">9. Limits and failure modes</a></li><li><a href="#10-how-to-start">10. How to start</a></li><li><a href="#11-summary">11. Summary</a></li><li><a href="#sources">Sources</a></li><li><a href="#quiz">Quiz</a></li></ol></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Formal verification in 2026: from models to proofs</h1>
+    <div class="post-meta">1 Dec 2026 · 26 min read · formal methods · quint · lean · rust</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-what-formal-verification-actually-is">1. What formal verification actually is</a></li><li><a href="#2-technique-1-model-checking">2. Technique 1: model checking</a></li><li><a href="#3-a-worked-example-a-lost-update-found-and-fixed-with-quint">3. A worked example: a lost update, found and fixed with Quint</a></li><li><a href="#4-technique-2-deductive-and-auto-active-verification">4. Technique 2: deductive and auto-active verification</a></li><li><a href="#5-technique-3-proof-assistants">5. Technique 3: proof assistants</a></li><li><a href="#6-technique-4-verifying-rust">6. Technique 4: verifying Rust</a></li><li><a href="#7-where-the-field-stands-late-2026">7. Where the field stands (late 2026)</a></li><li><a href="#8-ai-changes-the-economics-and-the-risk">8. AI changes the economics (and the risk)</a></li><li><a href="#9-limits-and-failure-modes">9. Limits and failure modes</a></li><li><a href="#10-how-to-start">10. How to start</a></li><li><a href="#11-summary">11. Summary</a></li><li><a href="#sources">Sources</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<p>Testing, however clever, <strong>samples</strong> behaviour: it runs the program on some inputs and some schedules and tells you those were fine. <strong>Formal verification</strong> takes a different bet. You write down, in a precise mathematical language, what the system is supposed to do, and a tool checks that the claim holds for <strong>all</strong> behaviours the description allows, not just the ones you tried.</p>
+<p>That sounds like a research topic, and for decades it mostly was. In the last few years it has moved: major companies verify production code, the Rust standard library is the subject of a community verification effort, proof assistants like Lean have grown large ecosystems, and large language models have made writing proofs plausible for the first time. This post explains what formal verification is, how each major technique works (with runnable examples), a worked model you can run yourself, where the field stands as of late 2026, what AI changes, and the honest limits.</p>
+<p>A note on sources: the state-of-the-art sections draw on papers and posts published in 2025-2026. Preprints, company blogs and benchmark numbers move quickly, so I link each claim and mark which ones are the authors' own results rather than independent confirmation.</p>
+<h2 id="1-what-formal-verification-actually-is">1. What formal verification actually is</h2>
+<p>Three words carry the whole idea.</p>
+<ul>
+<li><strong>Specification</strong>: a precise, machine-readable statement of what must be true. "The balance never goes negative." "Two nodes are never both leader in the same term." "This function returns the largest element."</li>
+<li><strong>System</strong> (or <strong>model</strong>): the thing being checked, either the real code or an abstraction of it.</li>
+<li><strong>Verification</strong>: a tool, or a proof you construct and a tool checks, that the system satisfies the specification in every possible execution.</li>
+</ul>
+<pre class="mermaid">flowchart LR
+    SPEC[Specification: what must hold] --&gt; CHECK{Checker}
+    SYS[System or model: what it does] --&gt; CHECK
+    CHECK -- all behaviours satisfy it --&gt; OK[Verified]
+    CHECK -- some behaviour violates it --&gt; CE[Counterexample: a concrete failing execution]</pre>
+
+<p>The counterexample is half the value. A model checker does not just say "no"; it hands you the exact sequence of steps that breaks the property, which is often the first time anyone realises the bug is possible.</p>
+<h3 id="the-assurance-ladder">The assurance ladder</h3>
+<p>Formal methods are not one thing. They are a ladder, and each rung trades effort for strength:</p>
+<pre class="mermaid">flowchart BT
+    A[&quot;Types: wrong programs do not compile&quot;] --&gt; B[&quot;Tests: sampled behaviours&quot;]
+    B --&gt; C[&quot;Property-based tests and fuzzing: generated behaviours&quot;]
+    C --&gt; D[&quot;Bounded model checking: all behaviours up to a size bound&quot;]
+    D --&gt; E[&quot;Model checking of a design: all states of a model&quot;]
+    E --&gt; F[&quot;Auto-active verification (SMT): proofs of code, mostly automatic&quot;]
+    F --&gt; G[&quot;Interactive proof: machine-checked proofs, full human guidance&quot;]</pre>
+
+<p>You do not have to climb to the top. Most real value comes from picking the <em>lowest rung that rules out the bug you fear</em>, and using the higher rungs only for the small core where a mistake is catastrophic: consensus protocols, memory allocators, cryptography, authorisation rules, file-system commit paths.</p>
+<h3 id="vocabulary-you-need">Vocabulary you need</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Safety property</strong></td>
+<td>"Nothing bad ever happens": an invariant over states. Violations have a finite counterexample</td>
+</tr>
+<tr>
+<td><strong>Liveness property</strong></td>
+<td>"Something good eventually happens": progress, termination. Needs fairness assumptions to be meaningful</td>
+</tr>
+<tr>
+<td><strong>Invariant</strong></td>
+<td>A condition true in every reachable state</td>
+</tr>
+<tr>
+<td><strong>State space</strong></td>
+<td>The set of all states a system can reach. Model checking explores it; <em>state explosion</em> is its enemy</td>
+</tr>
+<tr>
+<td><strong>Soundness</strong></td>
+<td>If the tool says "verified", the property really holds (given the tool is correct)</td>
+</tr>
+<tr>
+<td><strong>Trusted computing base (TCB)</strong></td>
+<td>The parts you must believe without proof: the checker, the compiler, the spec itself, the hardware</td>
+</tr>
+<tr>
+<td><strong>Refinement</strong></td>
+<td>Showing a detailed implementation behaves like a simpler specification</td>
+</tr>
+<tr>
+<td><strong>Verification vs validation</strong></td>
+<td>Verification: "did we build it right (to the spec)?" Validation: "did we write the right spec?"</td>
+</tr>
+</tbody>
+</table></div>
+<p>That last distinction is the most important in the whole subject, and the limits section returns to it.</p>
+<h2 id="2-technique-1-model-checking">2. Technique 1: model checking</h2>
+<p>A <strong>model checker</strong> takes a description of a system as a state machine (variables, an initial state, and the steps that may happen), plus properties, and explores <strong>every reachable state</strong>. If a state violates an invariant, it prints the path to it.</p>
+<pre class="mermaid">stateDiagram-v2
+    [*] --&gt; S0
+    S0 --&gt; S1: action a
+    S0 --&gt; S2: action b
+    S1 --&gt; S3: action b
+    S2 --&gt; S3: action a
+    S3 --&gt; BAD: action c
+    BAD: invariant violated
+    note right of BAD
+        Model checker reports the path
+        S0, S1, S3, BAD as the counterexample
+    end note</pre>
+
+<p>Why this is powerful for <em>concurrent and distributed</em> designs: these are exactly the systems where bugs hide in rare <strong>interleavings</strong> (step A of process 1, then step B of process 2, then step C of process 1 again, with a crash between). Tests cannot enumerate those. A model checker does.</p>
+<p>The main tools:</p>
+<ul>
+<li><strong>TLA+</strong> (Leslie Lamport): the standard language for specifying concurrent and distributed systems, with the <strong>TLC</strong> model checker and the <strong>Apalache</strong> symbolic checker. Amazon engineers described in a widely read 2014/2015 paper how they used it to find subtle bugs in DynamoDB, S3 and other services, including bugs that needed 30+ steps to manifest. Thoughtworks' Technology Radar (November 2026 edition) still cites that DynamoDB experience and says TLA+'s awkward developer experience is no longer a blocker.</li>
+<li><strong>Quint</strong>: an open-source specification language built on TLA+ with a TypeScript-like syntax and modern tooling. The same Radar entry notes that the syntax makes review easier, especially when AI agents help write the specification. Quint can check models with TLC or Apalache or simulate random runs.</li>
+<li><strong>Alloy</strong>: a lightweight relational modelling language with a bounded SAT-based analyser, good for data models and structural constraints ("every file has exactly one parent").</li>
+<li><strong>SPIN / NuSMV / P</strong>: older and domain-specific checkers; P is used in industry for distributed service models.</li>
+</ul>
+<p><strong>Limits of model checking</strong>: it checks a <em>model</em>, not your code (the model-code gap is real), and the state space grows exponentially with the number of processes and the size of data. You control this by <strong>abstracting</strong> (model two clients, not two million; model a key as one of three values) and by <strong>bounding</strong> (the model checker proves the property for up to N participants, which is strong evidence rather than a proof for all N).</p>
+<h2 id="3-a-worked-example-a-lost-update-found-and-fixed-with-quint">3. A worked example: a lost update, found and fixed with Quint</h2>
+<p>The smallest interesting concurrency bug is the <strong>lost update</strong>. Two processes each want to add 1 to a shared counter. Each one <em>reads</em> the value and then <em>writes</em> back value + 1. If both read before either writes, both write the same number, and one increment disappears.</p>
+<p>The property in plain English: <strong>once both processes are done, the counter is 2.</strong></p>
+<pre class="mermaid">sequenceDiagram
+    participant P1 as Process 1
+    participant X as Counter x (starts at 0)
+    participant P2 as Process 2
+    P1-&gt;&gt;X: read (sees 0)
+    P2-&gt;&gt;X: read (sees 0)
+    P1-&gt;&gt;X: write 0 + 1 = 1
+    P2-&gt;&gt;X: write 0 + 1 = 1
+    Note over X: Final value is 1, not 2: one update was lost</pre>
+
+<p>A test would have to get the scheduler to pick exactly this interleaving. A model checker tries all of them. In Quint, the system is a state machine: <strong>variables</strong>, an <code>init</code> action, and the <strong>actions</strong> (steps) that may happen in any order, with <code>nondet</code> choosing which process moves:</p>
+<div class="hl"><pre><span></span><code>module counter {
+  // Two processes each add 1 to a shared counter. Each reads the value, then writes value + 1.
+  const LOCKED: bool
+
+  pure val PROCS = Set(1, 2)
+
+  var x: int
+  var pc: int -&gt; str          // where each process is: "start", "read", "write" or "done"
+  var seen: int -&gt; int        // the value each process last read
+  var holder: int             // which process holds the lock, 0 for nobody
+
+  action init = all {
+    x' = 0,
+    pc' = PROCS.mapBy(_ =&gt; "start"),
+    seen' = PROCS.mapBy(_ =&gt; 0),
+    holder' = 0,
+  }
+
+  // Take the lock (or, in the unlocked model, just move on).
+  action begin(p: int): bool = all {
+    pc.get(p) == "start",
+    if (LOCKED) all { holder == 0, holder' = p } else holder' = holder,
+    pc' = pc.set(p, "read"),
+    x' = x,
+    seen' = seen,
+  }
+
+  action read(p: int): bool = all {
+    pc.get(p) == "read",
+    seen' = seen.set(p, x),
+    pc' = pc.set(p, "write"),
+    x' = x,
+    holder' = holder,
+  }
+
+  action write(p: int): bool = all {
+    pc.get(p) == "write",
+    x' = seen.get(p) + 1,
+    pc' = pc.set(p, "done"),
+    seen' = seen,
+    holder' = if (holder == p) 0 else holder,
+  }
+
+  // Once everyone is done, nothing changes (so the checker does not report a deadlock).
+  action stutter = all {
+    allDone,
+    x' = x, pc' = pc, seen' = seen, holder' = holder,
+  }
+
+  action move = {
+    nondet p = PROCS.oneOf()
+    any { begin(p), read(p), write(p) }
+  }
+
+  action step = any { move, stutter }
+
+  val allDone = PROCS.forall(p =&gt; pc.get(p) == "done")
+  // Both increments must count.
+  val correct = allDone implies x == 2
+}
+
+module unlocked { import counter(LOCKED = false).* }
+module locked   { import counter(LOCKED = true).* }
+</code></pre></div>
+
+<p>The same module is instantiated twice. <code>unlocked</code> lets both processes read at once. <code>locked</code> makes a process take a lock before reading and release it after writing, so only one is ever in the read-modify-write section. Check each with the Apalache backend (needs Node and Java 17+):</p>
+<div class="hl"><pre><span></span><code>npx<span class="w"> </span>@informalsystems/quint@0.33.1<span class="w"> </span>verify<span class="w"> </span>counter.qnt<span class="w"> </span>--main<span class="o">=</span>unlocked<span class="w"> </span>--invariant<span class="o">=</span>correct
+<span class="c1"># [violation] ... error: found a counterexample</span>
+
+npx<span class="w"> </span>@informalsystems/quint@0.33.1<span class="w"> </span>verify<span class="w"> </span>counter.qnt<span class="w"> </span>--main<span class="o">=</span>locked<span class="w"> </span>--invariant<span class="o">=</span>correct
+<span class="c1"># [ok] No violation found</span>
+</code></pre></div>
+
+<p>I ran exactly this with Quint 0.33.1. The unlocked model produces a counterexample six states long: both processes read 0, both write 1, and the final state has <code>x = 1</code>. The locked model reports no violation. A few things to take from it:</p>
+<ul>
+<li><strong>A model that fails is as important as one that passes.</strong> The unlocked variant proves the invariant has teeth: it <em>can</em> say no. A verifier that never fails proves nothing.</li>
+<li><strong>The counterexample is a story.</strong> It is the exact interleaving to put in a bug report or a regression test.</li>
+<li><strong>The check is bounded and exhaustive within its bound.</strong> The default is ten steps, and this model finishes in at most six moves, so for two processes that covers every behaviour. For three processes you would change <code>PROCS</code> and re-check; for an unbounded number of processes you would need a proof, not a model check.</li>
+<li><strong>What it does not establish.</strong> It does not show that your <em>code</em> matches the model, or that the lock is implemented correctly. The model is "checked against what the code is believed to do", so it needs updating when the code changes.</li>
+</ul>
+<p>Closing the <strong>model-code gap</strong> is its own craft. The usual tools are conformance checks: linking each model action to the function that implements it, replaying real execution traces against the model, and differential testing between a model and the implementation, as AWS does for Cedar (section 7).</p>
+<h2 id="4-technique-2-deductive-and-auto-active-verification">4. Technique 2: deductive and auto-active verification</h2>
+<p>Model checking explores states. <strong>Deductive verification</strong> instead proves things about <em>code</em> directly, in the style of C. A. R. Hoare. A <strong>Hoare triple</strong> <code>{P} S {Q}</code> says: <em>if the precondition P holds before statement S runs, then the postcondition Q holds afterwards</em>. To verify a whole function you annotate it with:</p>
+<ul>
+<li><strong>Preconditions</strong> (<code>requires</code>): what callers must guarantee.</li>
+<li><strong>Postconditions</strong> (<code>ensures</code>): what the function guarantees back.</li>
+<li><strong>Loop invariants</strong>: a condition true before the loop, preserved by every iteration, which together with the exit condition implies the postcondition.</li>
+<li><strong>Termination measures</strong> (<code>decreases</code>): a quantity that strictly shrinks each iteration, so the loop ends.</li>
+</ul>
+<p>From those, the tool generates <strong>verification conditions</strong>: logical formulas that must be valid for the code to be correct. It hands them to an <strong>SMT solver</strong> (Z3 and friends), an automated theorem prover for formulas over integers, arrays, sets and so on. Because the solver does the proof search, this style is called <strong>auto-active</strong>: you write the annotations, the machine does the rest. When the solver fails, you add a lemma or a stronger invariant until it succeeds.</p>
+<pre class="mermaid">flowchart LR
+    CODE[&quot;Code + requires / ensures / invariant annotations&quot;] --&gt; VCG[Verification-condition generator]
+    VCG --&gt; SMT[&quot;SMT solver (e.g. Z3)&quot;]
+    SMT -- proved --&gt; OK[Verified]
+    SMT -- failed or unknown --&gt; HELP[&quot;Add a lemma or stronger invariant, retry&quot;]
+    HELP --&gt; CODE</pre>
+
+<p><strong>Dafny</strong> is the best-known language built for this. Here is binary search with its full specification:</p>
+<div class="hl"><pre><span></span><code>method BinarySearch(a: array&lt;int&gt;, key: int) returns (index: int)
+  requires forall i, j :: 0 &lt;= i &lt; j &lt; a.Length ==&gt; a[i] &lt;= a[j]      // input is sorted
+  ensures 0 &lt;= index ==&gt; index &lt; a.Length &amp;&amp; a[index] == key           // if found, it is right
+  ensures index &lt; 0 ==&gt; forall k :: 0 &lt;= k &lt; a.Length ==&gt; a[k] != key  // if not found, truly absent
+{
+  var low, high := 0, a.Length;
+  while low &lt; high
+    invariant 0 &lt;= low &lt;= high &lt;= a.Length
+    // everything outside [low, high) is known not to be the key
+    invariant forall i :: 0 &lt;= i &lt; a.Length &amp;&amp; !(low &lt;= i &lt; high) ==&gt; a[i] != key
+  {
+    var mid := low + (high - low) / 2;
+    if a[mid] &lt; key      { low := mid + 1; }
+    else if key &lt; a[mid] { high := mid; }
+    else                 { return mid; }
+  }
+  return -1;
+}
+</code></pre></div>
+
+<p>The <code>ensures</code> lines are the entire correctness statement, and the invariant is the <em>insight</em> of binary search written down: the part of the array outside the current window is already ruled out. Notice something else: <code>low + (high - low) / 2</code> avoids the integer-overflow bug that lurked in widely copied binary search implementations for years. A verifier that models machine integers would have caught it; one that models mathematical integers (as Dafny's <code>int</code> does) would not. <strong>Which semantics the tool uses is itself part of the specification.</strong></p>
+<p>Other tools in this family: <strong>Why3</strong>, <strong>Frama-C</strong> (for C), <strong>SPARK</strong> (a verified subset of Ada, used in avionics and railway systems), <strong>VeriFast</strong>, and <strong>Boogie</strong> (an intermediate language many tools compile to).</p>
+<h2 id="5-technique-3-proof-assistants">5. Technique 3: proof assistants</h2>
+<p>At the top of the ladder are <strong>interactive theorem provers</strong> (proof assistants): Lean 4, Rocq (the system formerly called Coq), Isabelle/HOL, and Agda. You state a theorem; you and the machine build a proof step by step with <strong>tactics</strong> (<code>simp</code>, <code>induction</code>, <code>omega</code>, <code>grind</code>); and a small, carefully audited <strong>kernel</strong> checks every step. The kernel is the TCB: if it is right, a checked proof is right, no matter how the proof was found, which is why proofs found by AI can be trusted (section 7).</p>
+<p>Many proof assistants rest on the <strong>Curry-Howard correspondence</strong>: a proposition is a <em>type</em>, and a proof is a <em>program</em> of that type. Checking a proof is type-checking.</p>
+<div class="hl"><pre><span></span><code><span class="c1">-- A program: reversing twice gives the original list.</span>
+<span class="kd">theorem</span><span class="w"> </span><span class="n">reverse_reverse</span><span class="w"> </span><span class="o">{</span><span class="n">α</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">Type</span><span class="o">}</span><span class="w"> </span><span class="o">(</span><span class="n">xs</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">List</span><span class="w"> </span><span class="n">α</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">xs.reverse.reverse</span><span class="w"> </span><span class="bp">=</span><span class="w"> </span><span class="n">xs</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kd">by</span>
+<span class="w">  </span><span class="n">simp</span>
+
+<span class="c1">-- A tiny function and a proof about it. `omega` decides linear arithmetic over Nat.</span>
+<span class="kd">def</span><span class="w"> </span><span class="n">double</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">+</span><span class="w"> </span><span class="n">n</span>
+
+<span class="kd">theorem</span><span class="w"> </span><span class="n">double_eq</span><span class="w"> </span><span class="o">(</span><span class="n">n</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">Nat</span><span class="o">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">double</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="bp">=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="bp">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">:=</span><span class="w"> </span><span class="kd">by</span>
+<span class="w">  </span><span class="n">unfold</span><span class="w"> </span><span class="n">double</span>
+<span class="w">  </span><span class="n">omega</span>
+</code></pre></div>
+
+<p>Proof assistants have produced the landmark results of the field:</p>
+<ul>
+<li><strong>seL4</strong>: an operating-system microkernel with a machine-checked proof (in Isabelle/HOL) that its C implementation matches its specification. A 2026 article by its founder, Gernot Heiser, still describes it as the first OS kernel with such a proof, and states its limits plainly: the proof does not preclude information leakage through timing channels, verification of a multikernel configuration is still in progress, and there is no guarantee about the processor hardware itself.</li>
+<li><strong>CompCert</strong>: a C compiler whose optimisation and code-generation passes are proved (in Coq/Rocq) to preserve program meaning.</li>
+<li><strong>CakeML</strong> (a verified ML compiler), <strong>Project Everest / HACL*</strong> (verified cryptography now shipping in major products), and the <strong>Four Colour Theorem</strong> and <strong>Kepler conjecture</strong> formalisations in mathematics.</li>
+</ul>
+<p>The cost is the effort: proofs for real systems have historically run to several times the size of the code they verify, and maintaining them as the code changes is real work. This cost is the main reason adoption has been slow, and it is exactly where AI assistance is now being applied.</p>
+<h2 id="6-technique-4-verifying-rust">6. Technique 4: verifying Rust</h2>
+<p>Rust is unusually friendly to verification, because its ownership and borrowing rules already rule out aliasing-and-mutation bugs, which are the hardest thing to reason about in C. Several tools exploit this:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Approach</th>
+<th>Good for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Kani</strong></td>
+<td>Bounded model checking: explores all inputs up to a bound, finds panics, overflows, assertion failures, and bugs in <code>unsafe</code> code</td>
+<td>Proof "harnesses" written like tests, run in CI</td>
+</tr>
+<tr>
+<td><strong>Verus</strong></td>
+<td>SMT-based deductive verification with <code>requires</code>/<code>ensures</code> and ghost code, for unsafe-heavy and systems code</td>
+<td>Proving full functional correctness of low-level components</td>
+</tr>
+<tr>
+<td><strong>Creusot / Prusti</strong></td>
+<td>Deductive verification of safe Rust through specification languages</td>
+<td>Algorithms and data structures</td>
+</tr>
+<tr>
+<td><strong>Flux</strong></td>
+<td>Refinement types for Rust (types like "an integer greater than zero")</td>
+<td>Lightweight, type-level properties</td>
+</tr>
+<tr>
+<td><strong>ESBMC, VeriFast</strong></td>
+<td>Bounded model checking / separation logic</td>
+<td>Unsafe code, C-style reasoning</td>
+</tr>
+</tbody>
+</table></div>
+<p>A Kani harness reads like a test, except the inputs are symbolic: the checker considers <strong>every</strong> value, not a sample.</p>
+<div class="hl"><pre><span></span><code><span class="cp">#[cfg(kani)]</span>
+<span class="cp">#[kani::proof]</span>
+<span class="k">fn</span><span class="w"> </span><span class="nf">index_never_out_of_bounds</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">len</span><span class="p">:</span><span class="w"> </span><span class="kt">usize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kani</span><span class="p">::</span><span class="n">any</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">idx</span><span class="p">:</span><span class="w"> </span><span class="kt">usize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">kani</span><span class="p">::</span><span class="n">any</span><span class="p">();</span>
+<span class="w">    </span><span class="n">kani</span><span class="p">::</span><span class="n">assume</span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span><span class="w">       </span><span class="c1">// bound the search</span>
+<span class="w">    </span><span class="n">kani</span><span class="p">::</span><span class="n">assume</span><span class="p">(</span><span class="n">idx</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">len</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="fm">vec!</span><span class="p">[</span><span class="mi">0</span><span class="k">u8</span><span class="p">;</span><span class="w"> </span><span class="n">len</span><span class="p">];</span>
+<span class="w">    </span><span class="c1">// For ALL len in 1..=64 and ALL idx &lt; len, this must not panic:</span>
+<span class="w">    </span><span class="kd">let</span><span class="w"> </span><span class="n">_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data</span><span class="p">[</span><span class="n">idx</span><span class="p">];</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>And a Verus function with its contract, where <code>ensures</code> is a mathematical claim the SMT solver must prove:</p>
+<div class="hl"><pre><span></span><code><span class="k">use</span><span class="w"> </span><span class="n">vstd</span><span class="p">::</span><span class="n">prelude</span><span class="p">::</span><span class="o">*</span><span class="p">;</span>
+
+<span class="n">verus</span><span class="o">!</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">max_of</span><span class="p">(</span><span class="n">a</span><span class="p">:</span><span class="w"> </span><span class="kt">u64</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">:</span><span class="w"> </span><span class="kt">u64</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="p">:</span><span class="w"> </span><span class="kt">u64</span><span class="p">)</span>
+<span class="w">        </span><span class="n">ensures</span>
+<span class="w">            </span><span class="n">r</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w">           </span><span class="c1">// at least as large as both</span>
+<span class="w">            </span><span class="n">r</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w">           </span><span class="c1">// and it is one of them</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>The largest public experiment is the <strong>Verify Rust Std Lib</strong> effort, organised with the Rust Foundation and AWS. According to the Rust Foundation's write-up, four verification tools (Kani, ESBMC, VeriFast and Flux) are integrated into continuous integration, and four more (Verus, Creusot, KRust and RAPx) were pending as of its report. A 2026 paper reports Kani running more than 16,000 proof harnesses per change in that campaign, and also gives the sober counterpoint: of 9,078 unsafe functions and safe abstractions of unsafe code in <code>core</code>, 361 were annotated with Kani function contracts. Cash prizes are offered for completing challenges, and an AWS Kani tool called Autoharness, which generates harnesses automatically, is credited with a major jump in throughput. The authors' own conclusion is that the standard library remains far from complete verification, even for safety alone.</p>
+<h2 id="7-where-the-field-stands-late-2026">7. Where the field stands (late 2026)</h2>
+<p>A summary of the evidence, with the confidence each deserves:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What is established</th>
+<th>Source and caveat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TLA+ / Quint in industry</strong></td>
+<td>A systematic literature review of a decade of industrial TLA+ practice found a statistically significant upward trend in publications on industrial use; complexity and abstraction skill remain the barriers</td>
+<td><a href="https://arxiv.org/abs/2411.13722">arXiv 2411.13722</a>; a literature review, not adoption data</td>
+</tr>
+<tr>
+<td><strong>Quint vs TLA+</strong></td>
+<td>Thoughtworks Radar (Nov 2026) says the choice is a close call, weighing Quint's tooling against TLA+'s maturity</td>
+<td><a href="https://www.thoughtworks.com/radar/languages-and-frameworks/quint">Thoughtworks Radar: Quint</a></td>
+</tr>
+<tr>
+<td><strong>Cedar at AWS</strong></td>
+<td>The authorisation language was developed with Dafny and later moved to Lean. A Lean model that is roughly 10x smaller than the production Rust sits beside it; differential random testing compares them (about 100M tests nightly per AWS); a release does not ship unless model, proofs and differential tests are current</td>
+<td><a href="https://lean-lang.org/use-cases/cedar/">Lean: Cedar use case</a>, <a href="https://aws.amazon.com/blogs/opensource/lean-into-verified-software-development">AWS open-source blog</a></td>
+</tr>
+<tr>
+<td><strong>Lean ecosystem</strong></td>
+<td>Mathlib passes 285,000 theorems and 135,000 definitions according to a September 2026 paper; Lean's own site lists AWS, Google, Microsoft, Galois and others as users</td>
+<td><a href="https://lean-lang.org/use-cases/cedar/">Lean use cases</a>; the Mathlib figure is a paper's count</td>
+</tr>
+<tr>
+<td><strong>Rust standard library</strong></td>
+<td>Kani, ESBMC, VeriFast, Flux in CI; Verus, Creusot, KRust, RAPx pending; Kani at 16,000+ harnesses per change; coverage still small</td>
+<td><a href="https://rustfoundation.org/?p=120341">Rust Foundation</a>, <a href="https://arxiv.org/abs/2510.01072">arXiv 2510.01072</a></td>
+</tr>
+<tr>
+<td><strong>seL4</strong></td>
+<td>First OS kernel with a machine-checked implementation-correctness proof, with explicit limits (timing channels, hardware, multikernel in progress)</td>
+<td><a href="https://www.trustworthy.systems/publications/papers/Heiser_26.pdf">Heiser 2026</a></td>
+</tr>
+<tr>
+<td><strong>Deterministic simulation</strong></td>
+<td>FoundationDB-style simulation is mainstream in databases; TigerBeetle's simulator runs its real code against simulated network and disk (Aug 2026 post); Antithesis sells the approach as a service</td>
+<td><a href="https://tigerbeetle.com/blog/2026-08-20-protocol-aware-dst">TigerBeetle</a>, <a href="https://antithesis.com/resources/deterministic_simulation_testing/">Antithesis</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The pattern across these: <strong>formal methods succeed where the cost of a bug is huge and the core is small</strong> (a kernel, an authorisation engine, a storage protocol, a cryptographic primitive), and where verification is <strong>integrated into CI</strong> rather than done once and forgotten. The Cedar setup is a good template: a small executable model as the specification, proofs about the model, and relentless differential testing to keep the model and the code in step.</p>
+<h2 id="8-ai-changes-the-economics-and-the-risk">8. AI changes the economics (and the risk)</h2>
+<p>For decades the main obstacle was labour: writing specifications and proofs by hand is slow and needs rare skills. Large language models are now good enough to attack both, and formal methods are a particularly good fit for AI for one structural reason.</p>
+<blockquote>
+<p><strong>A checker does not care who wrote the proof.</strong> An LLM can hallucinate, but it cannot make a false statement pass a sound proof checker. The kernel (or the SMT solver and its verifier) is the trust anchor, so you can use a probabilistic, untrusted generator with a deterministic, trusted verifier.</p>
+</blockquote>
+<pre class="mermaid">flowchart LR
+    H[Human: intent in plain language] --&gt; SPEC[Formal specification, human-reviewed]
+    SPEC --&gt; LLM[LLM proposes code and proof]
+    LLM --&gt; CHK{Verifier: Lean kernel / Dafny / Verus}
+    CHK -- rejected, with error messages --&gt; LLM
+    CHK -- accepted --&gt; OUT[Code proven to meet the spec]
+    SPEC -. the human must still trust this part .-&gt; OUT</pre>
+
+<p>The loop (propose, check, read the error, repair) is exactly what coding agents do well. The measurements so far, with the caveats the authors themselves give:</p>
+<ul>
+<li><strong>Vericoding benchmark</strong> (September 2025): 12,504 tasks across Dafny, Verus/Rust and Lean. Off-the-shelf language models succeeded on about <strong>82% of Dafny</strong> tasks, <strong>44% of Verus</strong>, and <strong>27% of Lean</strong>; the authors report Dafny pure-verification success rising from 68% to 96% in roughly a year, and attribute Verus' lag partly to its separation of ghost types and a smaller training corpus. <a href="https://arxiv.org/abs/2509.22908">arXiv 2509.22908</a>.</li>
+<li><strong>AlgoVeri</strong> (2026), a stricter aligned benchmark of 77 classical algorithm specifications, reported far lower numbers for one model (about 40% Dafny, 25% Verus, 8% Lean), a reminder that rates depend heavily on the benchmark's difficulty. <a href="https://arxiv.org/abs/2602.09464">arXiv 2602.09464</a>.</li>
+<li><strong>Specialised provers</strong> are improving fast: a 2026 preprint on a Lean proof-search framework reports 62.3% on that same 77-task set, though that is the authors' own comparison, so treat it as a claim awaiting independent replication. <a href="https://arxiv.org/abs/2603.19329">arXiv 2603.19329</a>. Mistral released an open-source Lean 4 proof agent, Leanstral, in March 2026, and Lean's architect Leo de Moura has demonstrated a coding agent producing a Lean-verified proof in a 2026 talk.</li>
+</ul>
+<p><strong>What this does not fix.</strong> The verifier guarantees the code meets the specification. It does <strong>not</strong> guarantee the specification says what you meant. If an LLM writes both the spec and the proof, it can prove something trivial or subtly wrong, and the proof will be perfectly valid. A 2026 Stack Overflow interview with a formal-methods practitioner makes the related point that the hard remaining problem is verifying that the <em>actual code</em> matches the intent, and that formal methods still help after the fact by catching design problems. The workable division of labour is:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Who</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decide what correct means (the spec)</td>
+<td>Human, carefully reviewed</td>
+</tr>
+<tr>
+<td>Write the code and the proof</td>
+<td>AI, in a loop with the checker</td>
+</tr>
+<tr>
+<td>Check the proof</td>
+<td>The kernel / solver (trusted, small)</td>
+</tr>
+<tr>
+<td>Review that the spec matches intent</td>
+<td>Human, again</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is why I treat the specification as the <em>product</em> in verified work. A short, readable spec that a human can audit is worth more than a thousand lines of proof.</p>
+<h2 id="9-limits-and-failure-modes">9. Limits and failure modes</h2>
+<p>An honest list, because "verified" has been oversold before.</p>
+<ol>
+<li><strong>Spec bugs.</strong> The classic failure: the proof is correct, the spec is wrong or incomplete. A sorting function proved to return a <em>sorted</em> list can still return an empty list unless the spec also demands the output be a <em>permutation</em> of the input. Always ask "what could a trivial, useless implementation do to satisfy this?"</li>
+<li><strong>The model-code gap.</strong> A model checks the model. Mitigate with traces, differential testing, and keeping the model executable (as in Cedar's Lean model).</li>
+<li><strong>Unverified surroundings.</strong> Studies of verified systems have found real bugs in the parts that were <em>not</em> verified or in the assumptions about the environment. The well-known compiler-fuzzing study (Csmith) found bugs in every compiler tested except the verified parts of CompCert, and its few remaining issues were in unverified front-end code. A verified core inside an unverified shell is only as good as the shell.</li>
+<li><strong>Assumptions about hardware and the OS.</strong> seL4's proof, for instance, assumes the processor behaves as specified; timing side channels sit outside the proof.</li>
+<li><strong>State explosion and proof effort.</strong> Model checking scales badly with participants and data size; deep proofs cost human time to write and <em>maintain</em>. Verify the small core, not the whole system.</li>
+<li><strong>Liveness is subtle.</strong> Safety properties are easy to state. "It eventually responds" needs fairness assumptions that are easy to get wrong.</li>
+<li><strong>Semantics matter.</strong> Mathematical integers versus 64-bit wrapping integers, floating point, concurrency memory models: the tool's idea of the language must match the real one.</li>
+<li><strong>False confidence.</strong> The worst outcome is a team that stops testing because "it's verified". Verification narrows the gap; tests, fuzzing and simulation still guard the boundary of what was proved.</li>
+</ol>
+<h2 id="10-how-to-start">10. How to start</h2>
+<p>A practical path that rewards you at each step, so you can stop when the marginal gain is not worth it:</p>
+<pre class="mermaid">flowchart TD
+    A[&quot;1. Make invalid states unrepresentable with types (enums, newtypes, NonZero, typestate)&quot;] --&gt; B[&quot;2. Property-based tests and a fuzzer on every parser and codec&quot;]
+    B --&gt; C{&quot;Is there a concurrent or distributed protocol where interleavings matter?&quot;}
+    C -- yes --&gt; D[&quot;3. Model it in Quint or TLA+; check invariants; keep an &#x27;unfixed&#x27; variant to prove the check can fail&quot;]
+    C -- no --&gt; E
+    D --&gt; E{&quot;Unsafe code, arithmetic edge cases, or panics in a critical path?&quot;}
+    E -- yes --&gt; F[&quot;4. Add Kani proof harnesses in CI&quot;]
+    E -- no --&gt; G
+    F --&gt; G{&quot;A small, critical algorithm or policy engine?&quot;}
+    G -- yes --&gt; H[&quot;5. Specify and verify it in Dafny, Verus or Lean; use AI to draft proofs, the checker to accept them&quot;]
+    G -- no --&gt; Z[Stop here: you already have strong assurance]
+    H --&gt; Z</pre>
+
+<p>What to verify first, in order of return on effort:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Why it pays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Commit and recovery protocols, consensus, locking</td>
+<td>Interleavings and crashes defeat tests</td>
+</tr>
+<tr>
+<td>Authorisation and access-control rules</td>
+<td>A bug is a security hole, and the logic is small</td>
+</tr>
+<tr>
+<td>Parsers and serialisers on untrusted input</td>
+<td>Memory-safety and logic bugs, and a ready oracle (round trip)</td>
+</tr>
+<tr>
+<td>Arithmetic on money, quotas, sizes</td>
+<td>Overflow and boundary bugs</td>
+</tr>
+<tr>
+<td><code>unsafe</code> blocks</td>
+<td>The one place Rust's guarantees pause</td>
+</tr>
+<tr>
+<td>Cryptographic primitives</td>
+<td>Subtle, catastrophic, and well-studied</td>
+</tr>
+</tbody>
+</table></div>
+<p>A habit I find useful: for every non-trivial system, write down <strong>three sentences that must always be true</strong> before writing any code. Even if you never check them mechanically, you have found out what you actually promise, and you can turn them into assertions, property tests or a model whenever you are ready.</p>
+<h2 id="11-summary">11. Summary</h2>
+<ul>
+<li>Formal verification proves a property for <strong>all</strong> behaviours of a model or program, where testing samples some.</li>
+<li>It is a <strong>ladder</strong>: types, property tests, bounded model checking, model checking of designs, auto-active verification of code, and full proof. Use the lowest rung that rules out the bug you fear.</li>
+<li><strong>Model checking</strong> (TLA+, Quint, Alloy) is the best return for concurrent and distributed designs. <strong>Deductive tools</strong> (Dafny, Verus, Why3) prove code with SMT help. <strong>Proof assistants</strong> (Lean, Rocq, Isabelle) give the strongest guarantees at the highest effort.</li>
+<li>As of late 2026, production use clusters around <strong>small, critical cores</strong> with verification wired into CI, while AI makes writing proofs cheaper, and a <strong>trusted checker</strong> keeps AI-written proofs honest.</li>
+<li>The unsolved problems are about <strong>specifications and the gap to the real world</strong>, not about the proof engines. A verified answer to the wrong question is still the wrong answer.</li>
+</ul>
+<h2 id="sources">Sources</h2>
+<ul>
+<li>Vericoding benchmark: <a href="https://arxiv.org/abs/2509.22908">https://arxiv.org/abs/2509.22908</a>; AlgoVeri: <a href="https://arxiv.org/abs/2602.09464">https://arxiv.org/abs/2602.09464</a>; Goedel-Code-Prover: <a href="https://arxiv.org/abs/2603.19329">https://arxiv.org/abs/2603.19329</a></li>
+<li>Rust standard library verification: <a href="https://rustfoundation.org/?p=120341">https://rustfoundation.org/?p=120341</a>, <a href="https://aws.amazon.com/blogs/opensource/verify-the-safety-of-the-rust-standard-library">https://aws.amazon.com/blogs/opensource/verify-the-safety-of-the-rust-standard-library</a>, <a href="https://arxiv.org/abs/2510.01072">https://arxiv.org/abs/2510.01072</a></li>
+<li>Cedar and Lean: <a href="https://lean-lang.org/use-cases/cedar/">https://lean-lang.org/use-cases/cedar/</a>, <a href="https://aws.amazon.com/blogs/opensource/lean-into-verified-software-development">https://aws.amazon.com/blogs/opensource/lean-into-verified-software-development</a></li>
+<li>seL4: <a href="https://www.trustworthy.systems/publications/papers/Heiser_26.pdf">https://www.trustworthy.systems/publications/papers/Heiser_26.pdf</a></li>
+<li>TLA+ industrial practice review: <a href="https://arxiv.org/abs/2411.13722">https://arxiv.org/abs/2411.13722</a>; Thoughtworks Radar on Quint: <a href="https://www.thoughtworks.com/radar/languages-and-frameworks/quint">https://www.thoughtworks.com/radar/languages-and-frameworks/quint</a></li>
+<li>Stack Overflow Blog, "AI says you're right, formal methods say you're wrong" (Oct 2026): <a href="https://stackoverflow.blog/2026/10/16/formal-methods-say-you-re-wrong/">https://stackoverflow.blog/2026/10/16/formal-methods-say-you-re-wrong/</a></li>
+<li>Hillel Wayne, "10 Misconceptions about Formal Methods": <a href="https://buttondown.com/hillelwayne/archive/10-misconceptions-about-formal-methods">https://buttondown.com/hillelwayne/archive/10-misconceptions-about-formal-methods</a></li>
+<li>Leo de Moura, "Lean: How AI and Proof Automation Are Changing Mathematics": <a href="https://leodemoura.github.io/static/aitpm2026/">https://leodemoura.github.io/static/aitpm2026/</a></li>
+</ul>
+<h2 id="quiz">Quiz</h2>
+<div class="quiz-score" aria-live="polite"></div>
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What is the key difference between testing and formal verification?&quot;, &quot;options&quot;: [&quot;Verification is faster to run&quot;, &quot;Testing samples behaviours; verification checks a property against all behaviours of a model or program&quot;, &quot;Verification does not need a specification&quot;, &quot;Testing can only be done by hand&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A test runs chosen inputs. A verifier (model checker or prover) covers every behaviour the description allows, which is why it needs a precise specification.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which is an example of a safety property?&quot;, &quot;options&quot;: [&quot;The server eventually replies&quot;, &quot;Two nodes are never both leader in the same term&quot;, &quot;The program terminates&quot;, &quot;Every request is eventually served&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Safety means &#x27;nothing bad ever happens&#x27; and is violated by a finite execution. The others are liveness properties that need fairness assumptions.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does a model checker give you when a property fails?&quot;, &quot;options&quot;: [&quot;Only the message &#x27;false&#x27;&quot;, &quot;A concrete counterexample: the exact sequence of steps that violates the property&quot;, &quot;A proof of the opposite&quot;, &quot;A faster implementation&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;The counterexample trace is often the first evidence anyone has that the bug is possible, and it points straight at the fix.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;In the lost-update example, why is the `unlocked` variant checked as well as the `locked` one?&quot;, &quot;options&quot;: [&quot;To make the checker run longer&quot;, &quot;To show the check can fail: it finds the real bug that the lock fixes&quot;, &quot;Because Quint requires two modules&quot;, &quot;To test a different language&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;A verifier that can never say no proves nothing. Reproducing the failure shows the invariant has teeth, and the counterexample shows exactly which interleaving loses an update.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What does a passing model check of the locked counter NOT establish?&quot;, &quot;options&quot;: [&quot;Every interleaving of the two processes, within the step bound, satisfies the invariant&quot;, &quot;The invariant holds for the modelled state machine&quot;, &quot;That the real implementation matches the model and that it holds for any number of processes&quot;, &quot;That a counterexample exists in the unlocked variant&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;A model is bounded (here, two processes) and is not the code. Linking the model to the implementation needs separate conformance work such as traces or differential tests, and arbitrary numbers of processes need a proof.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;In deductive verification, what is a loop invariant?&quot;, &quot;options&quot;: [&quot;A variable that never changes&quot;, &quot;A condition true before the loop and preserved by each iteration, which with the exit condition implies the postcondition&quot;, &quot;The number of iterations&quot;, &quot;A comment describing the loop&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;The invariant captures the insight of the algorithm, such as &#x27;everything outside the search window is ruled out&#x27; in binary search.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Why can an AI-generated proof still be trusted if a proof assistant accepts it?&quot;, &quot;options&quot;: [&quot;Because the AI is usually right&quot;, &quot;Because a small, audited kernel checks every step, so a false statement cannot pass regardless of who wrote the proof&quot;, &quot;Because proofs are written in English&quot;, &quot;Because the AI ran the tests&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;The trust anchor is the checker, not the generator. The remaining risk is a wrong specification, which the checker cannot detect.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;A function is proved to return a sorted list. What important thing might the specification have missed?&quot;, &quot;options&quot;: [&quot;That the output is a permutation of the input, so returning an empty list would also satisfy it&quot;, &quot;That the function is written in Rust&quot;, &quot;That the input is a list&quot;, &quot;Nothing, sorted is a complete specification&quot;], &quot;answer&quot;: 0, &quot;why&quot;: &quot;Specification bugs are the classic failure: the proof is valid but the property is too weak. Always ask what a trivial implementation could do to satisfy the spec.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which tool uses bounded model checking over symbolic inputs written as &#x27;proof harnesses&#x27; for Rust?&quot;, &quot;options&quot;: [&quot;Kani&quot;, &quot;Z3 alone&quot;, &quot;Alloy&quot;, &quot;Cargo&quot;], &quot;answer&quot;: 0, &quot;why&quot;: &quot;Kani explores all inputs up to a bound and finds panics, overflows and failed assertions, which makes it a natural fit for CI. Verus is SMT-based deductive verification.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;According to the 2025 vericoding benchmark, which language had the highest success rate for off-the-shelf models?&quot;, &quot;options&quot;: [&quot;Lean&quot;, &quot;Verus (Rust)&quot;, &quot;Dafny&quot;, &quot;All were equal&quot;], &quot;answer&quot;: 2, &quot;why&quot;: &quot;About 82% for Dafny, 44% for Verus and 27% for Lean on that benchmark. Rates depend heavily on benchmark difficulty, as the stricter 2026 AlgoVeri results show.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;Which statement about seL4 is accurate, according to the 2026 article by Gernot Heiser?&quot;, &quot;options&quot;: [&quot;It guarantees the absence of all side channels&quot;, &quot;It has a machine-checked proof that its implementation meets its specification, with limits such as timing channels and hardware assumptions&quot;, &quot;It proves the processor hardware is correct&quot;, &quot;It is verified only by testing&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;seL4 is a landmark of proof-assistant verification, and its authors state the assumptions and limits openly, which is the right way to claim verification.&quot;}"></div>
+
+<div class="quiz" data-q="{&quot;q&quot;: &quot;What is the best first step on the &#x27;how to start&#x27; path?&quot;, &quot;options&quot;: [&quot;Prove the whole system in Lean&quot;, &quot;Make invalid states unrepresentable with types, then add property tests and fuzzing&quot;, &quot;Write a TLA+ spec of every module&quot;, &quot;Skip testing because verification is stronger&quot;], &quot;answer&quot;: 1, &quot;why&quot;: &quot;Use the lowest rung of the ladder that rules out the bug you fear. Types, property tests and fuzzing are cheap and catch a great deal before you reach for heavier tools.&quot;}"></div>
+  </article>
+  <nav class="pager"><a class="prev" href="../testing-code/index.html"><small>&larr; previous</small><span>Testing code: from unit tests to deterministic simulation</span></a><span></span></nav>
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>

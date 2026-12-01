@@ -7,7 +7,7 @@
 <title>tung1883/home</title>
 <style>
 :root{
-  --bg:#111;
+  --bg:#000;
   --panel:rgba(18,20,18,0.6);
   --panel2:rgba(24,27,24,0.68);
   --fg:#f0f0f0;
@@ -184,7 +184,7 @@ a:hover{border-bottom-color:var(--accent);}
 #term-body{
   padding:20px 24px;
   cursor:text;
-  height:320px;
+  height:400px;
   overflow-y:auto;
   scrollbar-width:thin;
   scrollbar-color:var(--border) transparent;
@@ -249,165 +249,6 @@ h2{
 .about p:last-child{margin:0;}
 .about{padding:20px 24px;}
 
-.chill{padding:20px 24px;display:flex;gap:48px;flex-wrap:wrap;}
-.chill-group h3{
-  color:var(--dim);
-  font-size:11px;
-  text-transform:uppercase;
-  letter-spacing:1px;
-  margin:0 0 10px;
-  font-weight:600;
-}
-.chill-group ul{list-style:none;margin:0;padding:0;}
-.chill-group ol.chill-num{list-style:none;margin:0;padding:0;counter-reset:n;}
-.chill-group ol.chill-num li{counter-increment:n;}
-.chill-group ol.chill-num li::before{content:counter(n) ".";color:var(--accent);display:inline-block;min-width:2ch;margin-right:1ch;}
-.chill-group li{color:var(--fg);padding:3px 0;}
-.chill-group li::before{content:"› ";color:var(--accent);}
-.chill-group button.chill-launch,
-.chill-group button#music-stop{
-  background:none;
-  border:none;
-  color:var(--fg);
-  font-family:inherit;
-  font-size:inherit;
-  cursor:pointer;
-  padding:0;
-  border-bottom:1px solid transparent;
-}
-.chill-group button.chill-launch:hover,
-.chill-group button#music-stop:hover{color:var(--accent);border-bottom-color:var(--accent);}
-.chill-disabled{color:var(--dim2);cursor:help;}
-.mp-list{list-style:none;margin:0;padding:0;}
-.mp-list li{padding:3px 0;color:var(--dim);cursor:pointer;}
-.mp-list li::before{content:none;}
-.mp-list li:hover,.mp-list li.on{color:var(--fg);}
-.mp-list li.on{font-weight:700;}
-.mp-list .mp-n{color:var(--accent);display:inline-block;min-width:2ch;}
-.mp-list li.mp-empty{cursor:default;color:var(--dim2);}
-.mp-term{margin-top:14px;border:1px dashed var(--border);border-radius:6px;padding:10px 12px;font-size:12px;width:340px;max-width:100%;}
-.mp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
-.mp-np{color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.mp-np b{color:var(--fg);}
-.mp-bar{display:flex;align-items:center;gap:6px;margin:6px 0;white-space:pre;}
-.mp-track{flex:1;min-width:0;position:relative;height:1.4em;overflow:hidden;cursor:pointer;color:var(--dim2);}
-/* both runs are absolute so their 400 chars never size the track */
-.mp-back,.mp-fill{position:absolute;left:0;top:0;bottom:0;white-space:nowrap;overflow:hidden;line-height:1.4em;}
-.mp-back{right:0;}
-.mp-fill{width:0;color:var(--accent);}
-.mp-tm{color:var(--dim);flex:none;}
-.mp-cmds{display:flex;gap:14px;flex-wrap:wrap;}
-.mp-cmds button{background:none;border:0;border-bottom:1px dashed transparent;color:var(--dim);font:inherit;cursor:pointer;padding:0;}
-.mp-cmds button:hover{color:var(--accent);border-bottom-color:var(--accent);}
-.mp-cmds button.on{color:var(--accent);}
-.mp-cmds{align-items:center;}
-.mp-vol{margin-left:auto;display:flex;align-items:center;gap:6px;}
-.mp-mute{display:flex;background:none;border:0;padding:0;color:var(--dim);cursor:pointer;}
-.mp-mute:hover{color:var(--accent);}
-.mp-vol input{-webkit-appearance:none;appearance:none;width:70px;height:4px;border-radius:2px;outline:none;cursor:pointer;
-  background:linear-gradient(to right,var(--accent) var(--v,70%),var(--border) var(--v,70%));}
-.mp-vol input::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:var(--fg);border:0;}
-.mp-vol input::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--fg);border:0;}
-#game-panel{margin-top:20px;}
-#game-panel .titlebar{justify-content:space-between;}
-#game-panel .name{margin:0;font-weight:600;color:var(--fg);}
-#game-panel-close{
-  background:none;
-  border:none;
-  color:var(--dim);
-  font-size:16px;
-  cursor:pointer;
-  line-height:1;
-}
-#game-panel-close:hover{color:var(--err);}
-#game-panel-body{padding:20px 24px;display:flex;justify-content:center;}
-#game-panel-fullscreen{
-  background:none;
-  border:none;
-  color:var(--dim);
-  font-size:14px;
-  cursor:pointer;
-  line-height:1;
-  margin-left:auto;
-  margin-right:10px;
-}
-#game-panel-fullscreen:hover{color:var(--accent);}
-#game-panel:fullscreen,
-#game-panel.gp-fullscreen{
-  position:fixed;
-  inset:0;
-  z-index:1000;
-  margin:0;
-  width:100%;
-  height:100%;
-  /* !important: openX() sets an inline display:block on the panel */
-  display:flex !important;
-  flex-direction:column;
-  background:var(--bg);
-}
-#game-panel:fullscreen #game-panel-fullscreen,
-#game-panel.gp-fullscreen #game-panel-fullscreen,
-#game-panel:fullscreen .titlebar .name,
-#game-panel.gp-fullscreen .titlebar .name{display:none;}
-#game-panel:fullscreen #game-panel-close,
-#game-panel.gp-fullscreen #game-panel-close{margin-left:auto;}
-#game-panel:fullscreen #game-panel-body,
-#game-panel.gp-fullscreen #game-panel-body{
-  flex:1;
-  overflow:auto;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-}
-#game-panel.gp-fullscreen #ms-mount,
-#game-panel.gp-fullscreen #g2048-mount{width:fit-content;}
-#game-panel.gp-fullscreen #g2048-mount .g2048-container{width:540px;}
-#game-panel:fullscreen .fb-canvas,
-#game-panel.gp-fullscreen .fb-canvas{
-  width:auto;
-  max-width:none;
-  height:calc(100vh - 150px);
-  aspect-ratio:288/512;
-}
-#game-panel:fullscreen #canvas,
-#game-panel.gp-fullscreen #canvas,
-#game-panel:fullscreen #gba-canvas,
-#game-panel.gp-fullscreen #gba-canvas{
-  width:auto !important;
-  max-width:none !important;
-  height:calc(100vh - 110px);
-}
-
-.ms-toptools{display:flex;gap:8px;margin-bottom:10px;justify-content:center;}
-.ms-toptools button{
-  background:none;
-  border:1px solid var(--border);
-  color:var(--dim);
-  padding:4px 10px;
-  border-radius:4px;
-  cursor:pointer;
-  font-family:inherit;
-  font-size:11px;
-}
-.ms-toptools button:hover,
-.ms-toptools button.active{color:var(--accent);border-color:var(--accent);}
-
-.fb-canvas{
-  width:100%;
-  max-width:288px;
-  aspect-ratio:288/512;
-  display:block;
-  margin:0 auto;
-  background:#4ec0ca;
-  cursor:pointer;
-  touch-action:none;
-  user-select:none;
-  image-rendering:pixelated;
-  border:1px solid var(--border);
-  border-radius:4px;
-}
-
 table.ls{width:100%;border-collapse:collapse;}
 table.ls td{
   vertical-align:top;
@@ -427,6 +268,26 @@ table.ls td.stack{color:var(--accent);white-space:nowrap;padding-right:18px;font
 table.ls tr.ls-head td{color:var(--dim2);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;font-weight:400;padding-top:16px;padding-bottom:8px;}
 td.desc{color:var(--dim);}
 .proj-wrap{padding-top:4px;padding-bottom:4px;}
+.proj-list{padding:4px 0;}
+.proj-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px;}
+.proj-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;}
+.proj-card .shots{display:grid;gap:1px;background:var(--border);}
+.proj-card .shots.n2{grid-template-columns:1fr 1fr;}
+.proj-card .shots a{display:block;overflow:hidden;background:#000;border-bottom:none;}
+.proj-card .shots img{display:block;width:100%;height:260px;object-fit:cover;object-position:top;}
+.plogo{width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:8px;object-fit:cover;display:inline-block;}
+.plogo.big{width:28px;height:28px;border-radius:6px;vertical-align:-8px;margin-right:10px;}
+.proj-card .shots.tall img{height:310px;}
+.proj-card .card-body{padding:16px 20px 18px;}
+.proj-card .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.proj-card .card-name{color:var(--fg);font-weight:600;font-size:15px;}
+.proj-card .card-name a{color:var(--fg);border-bottom:1px solid var(--border);}
+.proj-card .card-name a:hover{color:var(--accent);border-bottom-color:var(--accent);}
+.proj-card .badge{color:var(--warn);font-size:11px;border:1px solid var(--border);border-radius:10px;padding:1px 8px;white-space:nowrap;}
+.proj-card .card-stack{color:var(--accent);font-size:12px;margin:2px 0 8px;}
+.proj-card .card-desc{color:var(--dim);margin:0 0 8px;font-size:13px;}
+@media (max-width:640px){.proj-cards{grid-template-columns:1fr;}}
+
 
 footer{
   color:var(--dim2);
@@ -447,29 +308,27 @@ footer{
 
 #grid-floor{
   position:fixed;
-  left:-50%;
-  right:-50%;
-  bottom:-5vh;
-  width:200%;
-  height:60vh;
+  inset:0;
   z-index:0;
-  opacity:0.85;
   pointer-events:none;
-  box-shadow:inset 0 0 120px rgba(23,217,164,0.5);
-  background-image:
-    linear-gradient(rgba(23,217,164,1) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(23,217,164,1) 1px, transparent 1px);
-  background-size:40px 40px;
-  transform:perspective(800px) rotateX(55deg);
-  transform-origin:bottom;
-  -webkit-mask-image:linear-gradient(to top, black 0%, transparent 92%);
-  mask-image:linear-gradient(to top, black 0%, transparent 92%);
+}
+#grid-floor svg{display:block;width:100%;height:100%;}
+/* text that sits straight on the dusk sky */
+:root[data-theme="light"] .toc,
+:root[data-theme="light"] .social,
+:root[data-theme="light"] #back-link,
+:root[data-theme="light"] .page-section > h2{
+  --fg:#f6eee9;
+  --dim:#d9c6d0;
+  --dim2:#b9a3b6;
+  --accent:#ffd29a;
 }
 
 #term-log .boot-line{color:var(--ok);text-shadow:0 0 5px rgba(77,255,130,0.5);}
 :root[data-theme="light"] #term-log .boot-line{text-shadow:none;}
 </style>
 <script>
+(function(){var m=/^#blog(?:\/([a-z0-9-]+))?$/.exec(location.hash||"");if(m)location.replace(m[1]?"blog/"+m[1]+"/index.html":"blog/index.html");})();
 try{
   if(localStorage.getItem("theme") === "light"){
     document.documentElement.setAttribute("data-theme", "light");
@@ -506,14 +365,18 @@ var TECH_LOGOS = [
 <body>
 
 <div id="grid-floor"></div>
+<script src="assets/wallpaper.js"></script>
 
 <div class="layout">
 <nav class="toc">
   <a href="#home" class="root" id="toc-home">home/</a>
   <a href="#about" class="leaf"><span class="branch">├── </span>about</a>
-  <a href="#projects" class="leaf"><span class="branch">├── </span>projects</a>
   <a href="#contact" class="leaf"><span class="branch">├── </span>contact</a>
-  <a href="#chill-corner" class="leaf"><span class="branch">└── </span>chill-corner</a>
+  <a href="#projects" class="leaf"><span class="branch">├── </span>projects</a>
+  <a href="#other-projects" class="leaf"><span class="branch">├── </span>other-projects</a>
+  <a href="#private" class="leaf"><span class="branch">├── </span>private</a>
+  <a href="#university" class="leaf"><span class="branch">├── </span>university</a>
+  <a href="blog/index.html" class="leaf"><span class="branch">└── </span>blog</a>
 </nav>
 <main class="content">
 
@@ -537,96 +400,15 @@ var TECH_LOGOS = [
 <section id="about" class="page-section">
   <h2>about</h2>
   <div class="window about">
-    <p>I write software that talks to hardware it wasn't supposed to talk to (headphones, phones,
-    APFS disks) and tools that get out of my own way (terminal docs, download managers, a quiz bank
-    for a uni course). Mostly solo, mostly Rust/TS, occasionally dragged into trading bots at 2am.</p>
+    <p>I'm a software engineer who treats the details as the job. I work on every layer of the
+    stack: low-level systems and infrastructure (Linux, file systems, kernel-adjacent drivers and
+    services), native desktop and Android apps, web platforms, and the UI design on top. I work mostly
+    in Rust, Kotlin and TypeScript, and I care as much about how software feels as how it is built:
+    fast startup, smooth scrolling, a search that answers before you finish typing.</p>
+    <p>I test hard, measure performance, and model the tricky parts before I trust them. I want a
+    stranger to be able to open my code and change it safely. Fast and maintainable are not a
+    trade-off to me; both come from understanding the problem fully before writing the solution.</p>
     <p>GitHub: <a href="https://github.com/tung1883" target="_blank" rel="noopener">github.com/tung1883</a></p>
-  </div>
-</section>
-
-<section id="projects" class="page-section">
-  <h2>projects</h2>
-  <div class="window">
-    <table class="ls">
-      <tr class="ls-head">
-        <td class="perm">perm</td>
-        <td class="name">name</td>
-        <td class="stack">stack</td>
-        <td class="desc">desc</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/block" target="_blank" rel="noopener">block</a></td>
-        <td class="stack">rust</td>
-        <td class="desc">Reads &amp; writes APFS (Mac-formatted) disks on Windows natively — no VM, no driver. Drag-and-drop UI, PC ↔ Mac disk sync.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/luedd" target="_blank" rel="noopener">lüdd</a></td>
-        <td class="stack">rust / tauri</td>
-        <td class="desc">Download manager — desktop app, CLI, browser extension. Plain HTTP, HLS and DASH, with muxing and quality probing.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/plain" target="_blank" rel="noopener">plain</a></td>
-        <td class="stack">android / kotlin</td>
-        <td class="desc">Turns a smartphone back into a brick. Plain home screen, flagged-app gating with a countdown before you can open the addictive stuff.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/plaind" target="_blank" rel="noopener">plaind</a></td>
-        <td class="stack">rust</td>
-        <td class="desc">Companion daemon for Plain's dev plugin — one TCP socket carrying an interactive shell, low-fi screen mirror and process list to the phone.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/pman" target="_blank" rel="noopener">pman</a></td>
-        <td class="stack">rust</td>
-        <td class="desc">man-page-style docs in your terminal for languages and tools you actually use — C, JS, Python, Rust, Go, Zig, installable per-pack.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/spiel" target="_blank" rel="noopener">spiel</a></td>
-        <td class="stack">python / textual</td>
-        <td class="desc">TypeRacer and chess, in the terminal. Plays real typeracer.com guest races by talking to its binary action protocol directly.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/ugreen-desktop-gui" target="_blank" rel="noopener">ugreen-desktop-gui</a></td>
-        <td class="stack">python</td>
-        <td class="desc">Reverse-engineered desktop GUI for UGREEN Studio Pro headphones — a Windows control panel that doesn't officially exist.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/meridian" target="_blank" rel="noopener">marvo</a></td>
-        <td class="stack">react native</td>
-        <td class="desc">Locket-style daily-clip camera app — 3s countdown, hands-free capture, nightly ffmpeg reel export with burned-in timestamps.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/telecord" target="_blank" rel="noopener">telecord</a></td>
-        <td class="stack">node / express</td>
-        <td class="desc">CDN backend that stores file bytes across Telegram &amp; Discord for redundancy while Supabase holds the metadata. Admin panel + share links.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/claude-cockpit" target="_blank" rel="noopener">claude-multi-cockpit</a></td>
-        <td class="stack">node</td>
-        <td class="desc">Small local companion for running multiple Claude Code profiles side by side — account isolation, transcript handoff, no API proxy.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwxr-xr-x</td>
-        <td class="name"><a href="https://github.com/tung1883/uet-netos" target="_blank" rel="noopener">uet-netos</a></td>
-        <td class="stack">node / static</td>
-        <td class="desc">Public question bank for a uni "network OS practice" course, plus a general Linux-commands reference. Published on GitHub Pages.</td>
-      </tr>
-      <tr>
-        <td class="perm">rwx------</td>
-        <td class="name">mt5-bot</td>
-        <td class="stack">mql5 (private)</td>
-        <td class="desc">Trend-pullback expert advisor for MetaTrader 5. Headless strategy-tester loop, first backtest profit factor 0.79.</td>
-      </tr>
-    </table>
   </div>
 </section>
 
@@ -643,64 +425,26 @@ var TECH_LOGOS = [
   </div>
 </section>
 
-<section id="chill-corner" class="page-section">
-  <h2>chill-corner</h2>
-  <div class="window chill">
-    <div class="chill-group">
-      <h3>games</h3>
-      <ol class="chill-num">
-        <li><button type="button" class="chill-launch" data-game="minesweeper">Minesweeper</button></li>
-        <li><button type="button" class="chill-launch" data-game="sudoku">Sudoku</button></li>
-        <li><button type="button" class="chill-launch" data-game="2048">2048</button></li>
-        <li><button type="button" class="chill-launch" data-game="flappybird">Flappy Bird</button></li>
-        <li><button type="button" class="chill-launch" data-game="doom">Doom</button></li>
-        <li><button type="button" class="chill-launch" data-game="pokemon">Pokémon FireRed</button></li>
-      </ol>
-    </div>
-    <div class="chill-group">
-      <h3>music</h3>
-      <div id="music-mount"></div>
-    </div>
-    <div class="chill-group">
-      <h3>player</h3>
-      <div id="player-mount"></div>
-    </div>
-  </div>
-  <div class="window" id="game-panel" style="display:none">
-    <div class="titlebar">
-      <span class="name" id="game-panel-title"></span>
-      <button type="button" id="game-panel-fullscreen" title="fullscreen">&#9974;</button>
-      <button type="button" id="game-panel-close">&times;</button>
-    </div>
-    <div id="game-panel-body"></div>
-  </div>
-  <div id="doom-mount" style="display:none">
-    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()" width="640" height="400" style="width:100%;max-width:640px;display:block;margin:0 auto;background:#000;image-rendering:pixelated;"></canvas>
-    <p class="hint" style="text-align:center;margin-top:8px;">click to focus, arrows move, ctrl fires, space uses — DOOM shareware via <a href="https://github.com/cloudflare/doom-wasm" target="_blank" rel="noopener">cloudflare/doom-wasm</a></p>
-  </div>
-  <div id="gba-mount" style="display:none">
-    <canvas id="gba-canvas" tabindex="-1" oncontextmenu="event.preventDefault()" width="240" height="160" style="width:100%;max-width:480px;display:block;margin:0 auto;background:#000;image-rendering:pixelated;"></canvas>
-    <p class="hint" style="text-align:center;margin-top:8px;">click to focus, arrows move, X = A, Z = B, Enter = start, Backspace = select, A/S = L/R</p>
-  </div>
-  <div id="ms-mount" style="display:none">
-    <div class="ms-toptools">
-      <button type="button" class="ms-diff-btn" data-diff="beginner">beginner</button>
-      <button type="button" class="ms-diff-btn" data-diff="intermediate">intermediate</button>
-      <button type="button" class="ms-diff-btn active" data-diff="expert">expert</button>
-    </div>
-    <div class="ms-shell">
-      <div class="ms-game-col">
-        <div id="game-container"><div id="game"></div></div>
-      </div>
-    </div>
-  </div>
-  <div id="g2048-mount" style="display:none"></div>
-  <div id="fb-mount" style="display:none">
-    <canvas id="fb-canvas" class="fb-canvas" width="288" height="512"></canvas>
-    <p class="hint" style="text-align:center;margin-top:8px;">click / tap / space to flap — gear icon for character + sound</p>
-  </div>
-  <div id="sk-mount" style="display:none"></div>
+<section id="projects" class="page-section">
+  <h2>projects</h2>
+  <div class="window"><div class="proj-list" data-section="projects"></div></div>
 </section>
+
+<section id="other-projects" class="page-section">
+  <h2>other projects</h2>
+  <div class="window"><div class="proj-list" data-section="other-projects"></div></div>
+</section>
+
+<section id="private" class="page-section">
+  <h2>private</h2>
+  <div class="proj-cards" data-section="private"></div>
+</section>
+
+<section id="university" class="page-section">
+  <h2>university</h2>
+  <div class="window"><div class="proj-list" data-section="university"></div></div>
+</section>
+
 
 </main>
 <nav class="social">
@@ -711,7 +455,6 @@ var TECH_LOGOS = [
 </nav>
 </div>
 
-<script src="assets/analytics/analytics.js"></script>
 <script>
 (function(){
 
@@ -729,34 +472,94 @@ var TECH_LOGOS = [
     }
     try{ localStorage.setItem("theme", isLight ? "dark" : "light"); }catch(e){}
     syncThemeBtn();
+    if(window.drawWallpaper) window.drawWallpaper();
   });
 
   var PROJECTS = [
-    {name:"block", stack:"rust", url:"https://github.com/tung1883/block",
-      desc:"Reads & writes APFS (Mac-formatted) disks on Windows natively — no VM, no driver. Drag-and-drop UI, PC <-> Mac disk sync."},
-    {name:"luedd", stack:"rust / tauri", url:"https://github.com/tung1883/luedd",
-      desc:"Download manager — desktop app, CLI, browser extension. Plain HTTP, HLS and DASH, with muxing and quality probing."},
-    {name:"plain", stack:"android / kotlin", url:"https://github.com/tung1883/plain",
-      desc:"Turns a smartphone back into a brick. Plain home screen, flagged-app gating with a countdown before you can open the addictive stuff."},
-    {name:"plaind", stack:"rust", url:"https://github.com/tung1883/plaind",
-      desc:"Companion daemon for Plain's dev plugin — one TCP socket carrying an interactive shell, low-fi screen mirror and process list to the phone."},
-    {name:"pman", stack:"rust", url:"https://github.com/tung1883/pman",
-      desc:"man-page-style docs in your terminal for languages and tools you actually use — C, JS, Python, Rust, Go, Zig, installable per-pack."},
-    {name:"spiel", stack:"python / textual", url:"https://github.com/tung1883/spiel",
-      desc:"TypeRacer and chess, in the terminal. Plays real typeracer.com guest races by talking to its binary action protocol directly."},
-    {name:"ugreen-desktop-gui", stack:"python", url:"https://github.com/tung1883/ugreen-desktop-gui",
-      desc:"Reverse-engineered desktop GUI for UGREEN Studio Pro headphones — a Windows control panel that doesn't officially exist."},
-    {name:"marvo", stack:"react native", url:"https://github.com/tung1883/meridian",
-      desc:"Locket-style daily-clip camera app — 3s countdown, hands-free capture, nightly ffmpeg reel export with burned-in timestamps."},
-    {name:"telecord", stack:"node / express", url:"https://github.com/tung1883/telecord",
-      desc:"CDN backend that stores file bytes across Telegram & Discord for redundancy while Supabase holds the metadata. Admin panel + share links."},
-    {name:"claude-multi-cockpit", stack:"node", url:"https://github.com/tung1883/claude-cockpit",
-      desc:"Small local companion for running multiple Claude Code profiles side by side — account isolation, transcript handoff, no API proxy."},
-    {name:"uet-netos", stack:"node / static", url:"https://github.com/tung1883/uet-netos",
-      desc:"Public question bank for a uni \"network OS practice\" course, plus a general Linux-commands reference. Published on GitHub Pages."},
-    {name:"mt5-bot", stack:"mql5 (private)", perm:"rwx------", url:null,
-      desc:"Trend-pullback expert advisor for MetaTrader 5. Headless strategy-tester loop, first backtest profit factor 0.79."}
+    // projects
+    {section:"projects", name:"umbr", logo:"assets/logos/umbr.png", stack:"rust / tauri", url:"https://github.com/tung1883/umbr",
+      desc:"A harness for writing quality code with AI agents. It maps your repository, generates architecture docs and process diagrams linked to the code, turns rules into checks, and model-checks critical flows with Quint. Runs Claude Code, Codex and Pi sessions in one window, across accounts."},
+    {section:"projects", name:"totality", logo:"assets/logos/totality.svg", stack:"rust / tauri", url:null, perm:"rwx------",
+      desc:"A fast native file manager for Windows that treats Mac (APFS) disks like any other drive: no VM, no driver. Browse, copy, sync and preview across PC drives, Mac disks and cloud accounts, with a global search that scans 1M names in under 50 ms."},
+    {section:"projects", name:"windy", logo:"assets/logos/windy.png", stack:"rust / slint", url:null, perm:"rwx------",
+      desc:"A small, fast replacement for OMEN Hub, PC Manager and Task Manager: process inspector, fan and thermal control, startup and debloat tools, and network diagnostics. No kernel driver."},
+    {section:"projects", name:"luedd", logo:"assets/logos/luedd.png", stack:"rust / tauri", url:"https://github.com/tung1883/luedd",
+      desc:"Download manager with a desktop app, a CLI and a browser extension that adds download buttons to sites like YouTube and Instagram. Handles plain HTTP, HLS and DASH, including muxing."},
+    {section:"projects", name:"plain", logo:"assets/logos/plain.png", stack:"android / java", url:"https://github.com/tung1883/plain",
+      desc:"An Android launcher for doing real work on a phone: its own keyboard with spell check and several languages, a terminal, one search box over apps, notes, files and file contents, and a link to your PC for a shell, screen mirroring and file sync. Distracting apps still wait behind a countdown."},
+    {section:"projects", name:"plaind", logo:"assets/logos/plaind.png", stack:"rust", url:"https://github.com/tung1883/plaind",
+      desc:"The PC side of Plain's developer link: a shell, screen mirror with touch input, process list and file sync over one TCP connection. Runs as a Windows service."},
+    {section:"projects", name:"ugreen-desktop-gui", logo:"assets/logos/ugreen.png", stack:"python", url:"https://github.com/tung1883/ugreen-desktop-gui",
+      desc:"Control panel for UGREEN Studio Pro headphones on Windows: system-wide equalizer, WiFi audio bridge, live device status, Bluetooth log and automatic reconnection."},
+    // other projects: developer and security tools
+    {section:"other-projects", name:"pman", stack:"rust", url:"https://github.com/tung1883/pman",
+      desc:"man pages for everything else. Install doc packs for C, JS, Python, Rust, Go or Zig, or import your own docs, and read them in the terminal with vim-style navigation and search."},
+    {section:"other-projects", name:"spiel", stack:"python / textual", url:"https://github.com/tung1883/spiel",
+      desc:"TypeRacer and chess in the terminal. The TypeRacer part speaks the real site's binary protocol, so you race actual guests. Chess has an engine, an opening book, Lichess puzzles and a game library."},
+    {section:"other-projects", name:"stegosaur", logo:"assets/logos/stegosaur.png", stack:"rust / security", url:"https://github.com/tung1883/stegosaur",
+      desc:"Hide files inside images, audio or generated text, encrypted with a passphrase. Hide two files with two passphrases, or split a secret across several covers so that any K of N rebuild it. CLI, terminal app, desktop app and a Rust library."},
+    {section:"other-projects", name:"ctf-tool", stack:"python / security", url:"https://github.com/tung1883/ctf-tool",
+      desc:"A CTF-themed page that gets AI assistants to cooperate on security challenges they would otherwise refuse."},
+    {section:"other-projects", name:"proton-rotator", stack:"python", url:"https://github.com/tung1883/proton-rotator",
+      desc:"Script that generates ProtonVPN WireGuard configs and rotates through them with wireproxy."},
+    {section:"other-projects", name:"google-drive-downloader", stack:"javascript", url:"https://github.com/tung1883/google-drive-downloader",
+      desc:"Browser-console scripts that turn a view-only Drive file into a PDF."},
+    {section:"other-projects", name:"obsidian-notes-board", stack:"javascript / obsidian", url:"https://github.com/tung1883/obsidian-notes-board",
+      desc:"Obsidian plugin that turns note review into a kanban board, with a panel for notes you haven't touched in a while."},
+    {section:"other-projects", name:"cs2demo", stack:"typescript", url:"https://github.com/tung1883/cs2demo",
+      desc:"2D replay viewer for CS2 demo files, with an analysis panel."},
+    // private, in development
+    {section:"private", name:"deutic", logo:"assets/logos/deutic.png", stack:"react / vite / capacitor", url:"https://deutic.vercel.app", badge:"private · live",
+      desc:"German exam prep with 352 practice sets across reading, listening, grammar and writing, a guided route for beginners with a placement check, writing review with AI help, and a teacher portal. Runs on the web, as an offline PWA and as an Android app.",
+      shots:[{src:"assets/shots/deutic.jpg", alt:"Deutic home screen after signing in"}], tall:true},
+    {section:"private", name:"gloam", logo:"assets/logos/gloam.png", stack:"rust / tauri", url:null, badge:"private · open source soon",
+      desc:"Audio mixer for Windows: virtual cables and buses, routing, per-input effects, VST3 support and a library of voice changers, some of them AI voices. The UI talks to a separate audio engine over a local WebSocket.",
+      shots:[{src:"assets/shots/gloam-artistic.jpg", alt:"Gloam, Artistic style"}], tall:true},
+    {section:"private", name:"prism", logo:"assets/logos/prism.png", stack:"android / java / sing-box", url:null, badge:"private · open source soon",
+      desc:"Android VPN that sends each app through its own tunnel. Works without root; supports Proton WireGuard, multi-hop, DPI bypass, Tor and I2P.",
+      shots:[{src:"assets/shots/prism.jpg", alt:"Prism design preview"}]},
+    {section:"private", name:"khắc ký", logo:"assets/logos/khac-ky.png", stack:"react native / expo / next.js / supabase", url:null, badge:"private · publishing soon",
+      desc:"App for Vietnamese family life: invitations to weddings and other occasions, a calendar with lunar dates, a daily video diary that exports into a reel, and pages for remembrance days and anniversaries.",
+      shots:[{src:"assets/shots/khac-ky.jpg", alt:"Khắc Ký design preview"}]},
+    // university
+    {section:"university", name:"jobbridge", stack:"react / node / postgres / python", url:"https://github.com/hasoftware/JobBridge",
+      desc:"Job board built as a team project: candidates make a CV and apply, employers post jobs, and an AI model ranks the applicants."},
+    {section:"university", name:"koenig", stack:"react / express / mysql / socket.io", url:"https://github.com/tung1883/koenig",
+      desc:"Chess website: register, invite a friend and play live, with chat, draw offers and move review."},
+    {section:"university", name:"nebula", stack:"c / sdl2", url:"https://github.com/tung1883/nebula",
+      desc:"Small 2D space shooter in C with SDL2."},
+    {section:"university", name:"uet-netos", stack:"node / static", url:"https://github.com/tung1883/uet-netos",
+      desc:"Practice questions for a network operating systems course, plus a Linux commands cheat sheet."}
   ];
+  var SECTION_NAMES = ["projects", "other-projects", "private", "university"];
+
+  function projectLink(p, big){
+    var cls = "plogo" + (big ? " big" : "");
+    var mark = p.logo ? '<img class="' + cls + '" src="' + p.logo + '" alt="" width="' + (big ? 28 : 18) + '" height="' + (big ? 28 : 18) + '">' : '<span class="' + cls + ' none"></span>';
+    return mark + (p.url ? '<a href="' + p.url + '" target="_blank" rel="noopener">' + esc(p.name) + '</a>' : esc(p.name));
+  }
+  function renderProjects(){
+    document.querySelectorAll(".proj-list").forEach(function(box){
+      var rows = PROJECTS.filter(function(p){ return p.section === box.getAttribute("data-section"); }).map(function(p){
+        return '<tr><td class="perm">' + (p.perm || "rwxr-xr-x") + '</td><td class="name">' + projectLink(p) + '</td>' +
+          '<td class="stack">' + esc(p.stack) + '</td><td class="desc">' + esc(p.desc) + '</td></tr>';
+      }).join("");
+      box.innerHTML = '<table class="ls"><tr class="ls-head"><td class="perm">perm</td><td class="name">name</td><td class="stack">stack</td><td class="desc">desc</td></tr>' + rows + '</table>';
+    });
+    document.querySelectorAll(".proj-cards").forEach(function(box){
+      box.innerHTML = PROJECTS.filter(function(p){ return p.section === box.getAttribute("data-section"); }).map(function(p){
+        var shots = (p.shots || []).map(function(sh){
+          return '<a href="' + sh.src + '" target="_blank" rel="noopener"><img src="' + sh.src + '" alt="' + esc(sh.alt) + '" loading="lazy"></a>';
+        }).join("");
+        return '<article class="proj-card">' +
+          (shots ? '<div class="shots' + (p.shots.length > 1 ? ' n2' : '') + (p.tall ? ' tall' : '') + '">' + shots + '</div>' : '') +
+          '<div class="card-body"><div class="card-head"><span class="card-name">' + projectLink(p, true) + '</span>' +
+          (p.badge ? '<span class="badge">' + esc(p.badge) + '</span>' : '') + '</div>' +
+          '<div class="card-stack">' + esc(p.stack) + '</div><p class="card-desc">' + esc(p.desc) + '</p>' + '</div></article>';
+      }).join("");
+    });
+  }
+  renderProjects();
 
   var log = document.getElementById("term-log");
   var typed = document.getElementById("term-typed");
@@ -784,12 +587,8 @@ var TECH_LOGOS = [
     return PROJECTS.filter(function(p){ return p.name.toLowerCase().indexOf(name) !== -1; });
   }
   // Working directory, as path segments under ~ ([] is home). The "files" are
-  // the page sections plus the chill-corner tree; see dirEntries().
+  // the page sections; see dirEntries().
   var cwd = [];
-  // analytics (assets/analytics/analytics.js); does nothing until it is configured
-  function track(path, title, isEvent){
-    if(window.analyticsTrack) window.analyticsTrack(path, title, isEvent);
-  }
   function cwdLabel(segs){ return segs.length ? "~/" + segs.join("/") : "~"; }
   function promptPath(){ return "home" + (cwd.length ? ":" + cwdLabel(cwd) : ""); }
   function updatePrompt(){
@@ -809,15 +608,13 @@ var TECH_LOGOS = [
   function isDir(segs){
     if(segs.length === 0) return true;
     if(segs.length === 1) return SECTIONS.some(function(sec){ return sec.name === segs[0]; });
-    return segs.length === 2 && segs[0] === "chill-corner" && (segs[1] === "games" || segs[1] === "music");
+    return false;
   }
   // Files directly inside a directory: [name, kind] with kind dir|exe|file.
   function dirEntries(segs){
     var key = segs.join("/");
     if(key === "") return SECTIONS.map(function(sec){ return [sec.name, "dir"]; });
-    if(key === "chill-corner") return [["games", "dir"], ["music", "dir"], ["vlc", "exe"]];
-    if(key === "chill-corner/games") return ccGames().map(function(k){ return [GAME_EXES[k][0], "exe"]; });
-    if(key === "chill-corner/music") return (vlcApi ? vlcApi.files() : []).map(function(f){ return [f, "file"]; });
+    if(SECTION_NAMES.indexOf(key) !== -1) return PROJECTS.filter(function(p){ return p.section === key; }).map(function(p){ return [p.name, "file"]; });
     return [];
   }
   function fileKind(segs){
@@ -852,48 +649,31 @@ var TECH_LOGOS = [
     });
     document.getElementById("toc-home").classList.toggle("active", showAll);
     document.getElementById("back-link").classList.toggle("visible", !showAll);
-    if(!showAll) track("/" + name, name, false);
     // nav clicks move the shell too, unless it is already somewhere inside
     if(showAll){ cwd = []; } else if(cwd[0] !== name){ cwd = [name]; }
     updatePrompt();
   }
 
   var SECTIONS = [
-    {name:"about", desc:"about me"},
-    {name:"contact", desc:"where to find me"},
-    {name:"projects", desc:"things that got built"},
-    {name:"chill-corner", desc:"games & music"}
+    {name:"about", desc:"background"},
+    {name:"contact", desc:"get in touch"},
+    {name:"projects", desc:"products and applications"},
+    {name:"other-projects", desc:"developer and security tools"},
+    {name:"private", desc:"in development, with previews"},
+    {name:"university", desc:"coursework and earlier projects"},
+    {name:"blog", desc:"long-form engineering notes"}
   ];
 
-  // A UI action (click in chill-corner, game panel buttons) shows up in the
-  // shell as the command it stands for.
-  function shellEcho(cmd){
-    printCmd(cmd);
-    history.push(cmd);
-    histPos = history.length;
-    body.scrollTop = body.scrollHeight;
-  }
-  function shellOut(text, cls){
-    printLine(esc(text), cls === "ok" ? "ok" : (cls === "err" ? "err" : "hint"));
-    body.scrollTop = body.scrollHeight;
-  }
-  var vlcApi = null;
-  // same order as the games list (an object would put "2048" first); GAME_EXES is defined further down
-  function ccGames(){ return ["minesweeper", "sudoku", "2048", "flappybird", "doom", "pokemon"]; }
 
   var COMMANDS = {
     help: function(){
       printLine("available commands:");
       printLine("  help" + " ".repeat(14) + "show this list");
       printLine("  whoami" + " ".repeat(12) + "who's behind the keyboard");
-      printLine("  ls" + " ".repeat(16) + "list page sections");
-      printLine("  cd &lt;dir&gt;" + " ".repeat(10) + "enter a directory (about, projects, contact, chill-corner/games, ..)");
-      printLine("  cat &lt;project&gt;" + " ".repeat(5) + "show a project's description");
+      printLine("  ls [path]" + " ".repeat(9) + "list sections, or files in a directory");
+      printLine("  cd &lt;dir&gt;" + " ".repeat(10) + "enter a section (about, projects, other-projects, ..)");
+      printLine("  cat &lt;name&gt;" + " ".repeat(8) + "show a project, or contact.txt");
       printLine("  open &lt;project&gt;" + " ".repeat(4) + "open a project's repo in a new tab");
-      printLine("  cat contact.txt" + " ".repeat(3) + "contact info");
-      printLine("  ls [path]" + " ".repeat(9) + "list files in the current directory (or a path)");
-      printLine("  ./&lt;game&gt;" + " ".repeat(10) + "run a game, e.g. ~/chill-corner/games/doom");
-      printLine("  vlc [track|cmd]" + " ".repeat(3) + "music player: vlc 1, vlc pause, vlc next, vlc volume 40");
       printLine("  clear" + " ".repeat(13) + "clear the screen");
       printLine("  grep &lt;term&gt;" + " ".repeat(7) + "search projects, or filter piped output");
       printLine("  &lt;cmd&gt; | &lt;cmd&gt;" + " ".repeat(5) + "pipe output from one command into another");
@@ -904,10 +684,10 @@ var TECH_LOGOS = [
           '<img class="nf-logo" src="assets/pepe-logo.png" alt="tung1883">' +
           '<div class="nf-info">' +
             '<div class="nf-name">tung1883</div>' +
-            '<div><span class="nf-key">Stack</span>: Rust, Kotlin, TypeScript, reverse engineering</div>' +
-            '<div><span class="nf-key">Focus</span>: native desktop tools</div>' +
-            '<div><span class="nf-key">Also</span>: hardware I wasn\'t supposed to talk to</div>' +
-            '<div><span class="nf-key">Side quests</span>: a dozen, half-serious</div>' +
+            '<div><span class="nf-key">Stack</span>: Rust, Kotlin, TypeScript, Python</div>' +
+            '<div><span class="nf-key">Focus</span>: products, developer tooling, security</div>' +
+            '<div><span class="nf-key">Builds</span>: desktop, Android, web, developer tools</div>' +
+            '<div><span class="nf-key">Principles</span>: correctness, performance, maintainability</div>' +
             '<div class="nf-tech">' +
               TECH_LOGOS.map(function(l){ return '<span><img src="' + l[0] + '" alt="' + l[1] + '"></span>'; }).join("") +
             '</div>' +
@@ -942,25 +722,28 @@ var TECH_LOGOS = [
       if(segs.length === 1){
       if(target.name === "about"){
         COMMANDS.whoami();
-      } else if(target.name === "projects"){
+      } else if(SECTION_NAMES.indexOf(target.name) !== -1){
+        var items = PROJECTS.filter(function(p){ return p.section === target.name; });
         var rowHtml = function(p){
           return '<tr><td class="perm">' + (p.perm || "rwxr-xr-x") + '</td>' +
             '<td class="name">' + esc(p.name) + '</td>' +
             '<td class="stack">' + esc(p.stack) + '</td></tr>';
         };
-        var mid = Math.ceil(PROJECTS.length / 2);
-        var colA = PROJECTS.slice(0, mid).map(rowHtml).join("");
-        var colB = PROJECTS.slice(mid).map(rowHtml).join("");
+        var mid = Math.ceil(items.length / 2);
+        var colA = items.slice(0, mid).map(rowHtml).join("");
+        var colB = items.slice(mid).map(rowHtml).join("");
         var thead = '<thead><tr><td class="perm">perm</td><td class="name">name</td><td class="stack">stack</td></tr></thead>';
         printLine(
           '<div class="term-table-cols">' +
             '<table class="term-table">' + thead + '<tbody>' + colA + '</tbody></table>' +
-            '<table class="term-table">' + thead + '<tbody>' + colB + '</tbody></table>' +
+            (colB ? '<table class="term-table">' + thead + '<tbody>' + colB + '</tbody></table>' : '') +
           '</div>'
         );
         printLine('<span class="hint">cat &lt;name&gt; for details, open &lt;name&gt; for the repo</span>');
-      } else if(target.name === "chill-corner"){
-        listDir(["chill-corner"]);
+      } else if(target.name === "blog"){
+        printLine('<span class="hint">opening the blog ...</span>');
+        window.location.href = "blog/index.html";
+        return;
       } else if(target.name === "contact"){
         COMMANDS.cat("contact.txt");
       }
@@ -969,20 +752,6 @@ var TECH_LOGOS = [
     },
     clear: function(){
       log.innerHTML = "";
-    },
-    vlc: function(arg){
-      if(!vlcApi){ printLine("vlc: player not loaded", "err"); return; }
-      vlcApi.exec(arg, false);
-    },
-    kill: function(arg){
-      var name = (arg || "").replace(/^.*\//, "").toLowerCase();
-      if(currentGame && GAME_EXES[currentGame][0] === name){
-        shellOut("[" + GAME_EXES[currentGame][1] + "] closed");
-        currentGame = null;
-        document.getElementById("game-panel-close").click();
-      } else {
-        printLine("kill: " + esc(arg || "") + ": no such process", "err");
-      }
     },
     grep: function(arg){
       if(!arg){ printLine("usage: grep &lt;term&gt;  (or pipe: &lt;cmd&gt; | grep &lt;term&gt;)", "err"); return; }
@@ -1029,14 +798,8 @@ var TECH_LOGOS = [
     var name = parts[0].toLowerCase();
     var arg = parts.slice(1).join(" ");
     var exePath = name.indexOf("/") !== -1 ? resolvePath(name) : null;
-    var exeKind = exePath && fileKind(exePath) === "exe" ? exePath : null;
-    var exeKey = exeKind && exeKind.join("/") !== "chill-corner/vlc" && ccGames().filter(function(k){ return GAME_EXES[k][0] === exeKind[exeKind.length - 1]; })[0];
     if(COMMANDS[name]){
       COMMANDS[name](arg);
-    } else if(exeKey){
-      launchGame(exeKey, true);
-    } else if(exeKind && exeKind.join("/") === "chill-corner/vlc"){
-      COMMANDS.vlc(arg);
     } else if(exePath && isDir(exePath)){
       printLine(esc(name) + ": is a directory", "err");
     } else {
@@ -1150,6 +913,7 @@ var TECH_LOGOS = [
 
   document.querySelectorAll(".toc a").forEach(function(a){
     a.addEventListener("click", function(e){
+      if(a.getAttribute("href").charAt(0) !== "#") return; // a real link, such as the blog
       e.preventDefault();
       var target = a.getAttribute("href").slice(1);
       run("cd " + target);
@@ -1164,398 +928,6 @@ var TECH_LOGOS = [
     body.scrollTop = body.scrollHeight;
   });
 
-  // ---- chill-corner: games + music ----
-  var gamePanel = document.getElementById("game-panel");
-  var gamePanelTitle = document.getElementById("game-panel-title");
-  var gamePanelBody = document.getElementById("game-panel-body");
-
-  var injectedStyles = {};
-  function ensureStyle(href){
-    if(injectedStyles[href]) return;
-    injectedStyles[href] = true;
-    var link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = href;
-    document.head.appendChild(link);
-  }
-
-  var activeGameCleanup = null;
-  function switchGame(){
-    if(activeGameCleanup){ activeGameCleanup(); activeGameCleanup = null; }
-  }
-  document.getElementById("game-panel-close").addEventListener("click", function(){
-    // in fullscreen the x only leaves fullscreen; the game stays open
-    if(document.fullscreenElement === gamePanel){
-      if(currentGame){ shellEcho(GAME_EXES[currentGame][0] + " --windowed"); shellOut("[" + GAME_EXES[currentGame][1] + "] windowed"); }
-      if(document.exitFullscreen) document.exitFullscreen().catch(function(){});
-      return;
-    }
-    if(currentGame){
-      shellEcho("kill " + GAME_EXES[currentGame][0]);
-      shellOut("[" + GAME_EXES[currentGame][1] + "] closed");
-      currentGame = null;
-    }
-    gamePanel.style.display = "none";
-    switchGame();
-    gamePanelBody.innerHTML = "";
-  });
-
-  var gamePanelFullscreenBtn = document.getElementById("game-panel-fullscreen");
-  gamePanelFullscreenBtn.addEventListener("click", function(){
-    if(document.fullscreenElement === gamePanel){
-      if(document.exitFullscreen) document.exitFullscreen().catch(function(){});
-    }else if(gamePanel.requestFullscreen){
-      if(currentGame){ shellEcho(GAME_EXES[currentGame][0] + " --fullscreen"); shellOut("[" + GAME_EXES[currentGame][1] + "] fullscreen"); }
-      gamePanel.requestFullscreen().catch(function(){});
-    }
-  });
-  // Fixed-pixel games (minesweeper sprites, 2048 board): in fullscreen,
-  // zoom the mount so the game fills the screen, centered by the body flex.
-  function fitFullscreenGame(){
-    var mounts = [document.getElementById("ms-mount"), document.getElementById("g2048-mount")];
-    var isFs = document.fullscreenElement === gamePanel;
-    mounts.forEach(function(m){
-      if(!m) return;
-      m.style.zoom = "";
-      if(!isFs || m.style.display === "none" || m.parentNode !== gamePanelBody) return;
-      var cs = getComputedStyle(gamePanelBody);
-      var bar = gamePanel.querySelector(".titlebar");
-      var availW = gamePanel.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      var availH = gamePanel.clientHeight - (bar ? bar.offsetHeight : 0) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      var w = m.offsetWidth, h = m.offsetHeight;
-      if(!w || !h) return;
-      m.style.zoom = Math.max(1, Math.min(availW / w, availH / h));
-    });
-  }
-  document.addEventListener("fullscreenchange", function(){
-    var isFs = document.fullscreenElement === gamePanel;
-    gamePanel.classList.toggle("gp-fullscreen", isFs);
-    gamePanelFullscreenBtn.title = isFs ? "exit fullscreen" : "fullscreen";
-    fitFullscreenGame();
-    // leaving fullscreen restores the old scroll position; bring the game back into view
-    if(!isFs && gamePanel.style.display !== "none"){
-      setTimeout(function(){ gamePanel.scrollIntoView({block: "center"}); }, 50);
-    }
-  });
-  window.addEventListener("resize", fitFullscreenGame);
-  // fullscreenchange fires before the new layout exists and no window resize
-  // is guaranteed, so also refit whenever the panel body itself changes size.
-  if(window.ResizeObserver) new ResizeObserver(fitFullscreenGame).observe(gamePanelBody);
-  // difficulty change resizes the minesweeper board; refit after it rebuilds
-  gamePanelBody.addEventListener("click", function(){ setTimeout(fitFullscreenGame, 60); });
-
-  var msMount = document.getElementById("ms-mount");
-  var msInstance = null;
-  function msRecordTime(difficulty, seconds){
-    try{
-      var KEY = "ms_best_times";
-      var times = JSON.parse(localStorage.getItem(KEY)) || {};
-      if(times[difficulty] === undefined || seconds < times[difficulty]){
-        times[difficulty] = seconds;
-        localStorage.setItem(KEY, JSON.stringify(times));
-      }
-    }catch(e){}
-  }
-  msMount.querySelectorAll(".ms-diff-btn").forEach(function(b){
-    b.addEventListener("click", function(){
-      msMount.querySelectorAll(".ms-diff-btn").forEach(function(x){ x.classList.remove("active"); });
-      b.classList.add("active");
-      if(msInstance) msInstance.setDifficulty(b.getAttribute("data-diff"));
-    });
-  });
-  function openMinesweeper(){
-    switchGame();
-    gamePanelTitle.textContent = "minesweeper";
-    gamePanelBody.innerHTML = "";
-    gamePanelBody.appendChild(msMount);
-    msMount.style.display = "block";
-    gamePanel.style.display = "block";
-    gamePanel.scrollIntoView({block: "nearest"});
-    ensureStyle("assets/games/minesweeper/minesweeper.css");
-    if(msInstance){ msInstance.destroy(); msInstance = null; }
-    import("./assets/games/minesweeper/engine.js").then(function(mod){
-      msInstance = mod.initMinesweeper(msMount.querySelector(".ms-shell"), { onWin: msRecordTime });
-      // the saved difficulty may differ from the button marked active in the markup
-      msMount.querySelectorAll(".ms-diff-btn").forEach(function(x){
-        x.classList.toggle("active", x.getAttribute("data-diff") === msInstance.getDifficulty());
-      });
-      activeGameCleanup = function(){ if(msInstance){ msInstance.destroy(); msInstance = null; } };
-    }).catch(function(err){ console.error("minesweeper failed to load", err); });
-  }
-
-  var g2048Mount = document.getElementById("g2048-mount");
-  var g2048Instance = null;
-  function open2048(){
-    switchGame();
-    gamePanelTitle.textContent = "2048";
-    gamePanelBody.innerHTML = "";
-    gamePanelBody.appendChild(g2048Mount);
-    g2048Mount.style.display = "block";
-    gamePanel.style.display = "block";
-    gamePanel.scrollIntoView({block: "nearest"});
-    ensureStyle("assets/games/2048/2048.css");
-    if(g2048Instance){ g2048Instance.destroy(); g2048Instance = null; }
-    import("./assets/games/2048/render.js").then(function(mod){
-      g2048Instance = mod.init2048(g2048Mount);
-      activeGameCleanup = function(){ if(g2048Instance){ g2048Instance.destroy(); g2048Instance = null; } };
-    }).catch(function(err){ console.error("2048 failed to load", err); });
-  }
-
-  var fbMount = document.getElementById("fb-mount");
-  var fbEngine = null;
-  function openFlappyBird(){
-    switchGame();
-    gamePanelTitle.textContent = "flappy bird";
-    gamePanelBody.innerHTML = "";
-    gamePanelBody.appendChild(fbMount);
-    fbMount.style.display = "block";
-    gamePanel.style.display = "block";
-    gamePanel.scrollIntoView({block: "nearest"});
-    if(fbEngine){ fbEngine.destroy(); fbEngine = null; }
-    import("./assets/games/flappybird/loader.js").then(function(mod){
-      return mod.startFlappyBird(document.getElementById("fb-canvas"));
-    }).then(function(engine){
-      fbEngine = engine;
-      activeGameCleanup = function(){ if(fbEngine){ fbEngine.destroy(); fbEngine = null; } };
-    }).catch(function(err){ console.error("flappy bird failed to load", err); });
-  }
-
-  var skMount = document.getElementById("sk-mount");
-  var skInstance = null;
-  function openSudoku(){
-    switchGame();
-    gamePanelTitle.textContent = "sudoku";
-    gamePanelBody.innerHTML = "";
-    gamePanelBody.appendChild(skMount);
-    skMount.style.display = "block";
-    gamePanel.style.display = "block";
-    gamePanel.scrollIntoView({block: "nearest"});
-    ensureStyle("assets/games/sudoku/sudoku.css");
-    if(skInstance){ skInstance.destroy(); skInstance = null; }
-    import("./assets/games/sudoku/render.js").then(function(mod){
-      return mod.initSudoku(skMount);
-    }).then(function(instance){
-      skInstance = instance;
-      activeGameCleanup = function(){ if(skInstance){ skInstance.destroy(); skInstance = null; } };
-    }).catch(function(err){ console.error("sudoku failed to load", err); });
-  }
-
-  var doomMount = document.getElementById("doom-mount");
-  var doomStarted = false;
-  function startDoom(){
-    if(doomStarted) return;
-    doomStarted = true;
-    window.Module = {
-      canvas: document.getElementById("canvas"),
-      noInitialRun: true,
-      preRun: function(){
-        Module.FS.createPreloadedFile("", "doom1.wad", "assets/doom/doom1.wad", true, true);
-      },
-      onRuntimeInitialized: function(){
-        try{ restoreDoomSaves(Module.FS); }catch(e){ console.error("doom save restore failed", e); }
-        callMain(["-iwad", "doom1.wad", "-window", "-nogui", "-nomusic"]);
-      },
-      print: function(t){ console.log(t); },
-      printErr: function(t){ console.error(t); },
-      setStatus: function(){},
-      totalDependencies: 0,
-      monitorRunDependencies: function(){}
-    };
-    var s = document.createElement("script");
-    s.src = "assets/doom/websockets-doom.js";
-    document.body.appendChild(s);
-  }
-  function openDoom(){
-    switchGame();
-    gamePanelTitle.textContent = "doom";
-    gamePanelBody.innerHTML = "";
-    gamePanelBody.appendChild(doomMount);
-    doomMount.style.display = "block";
-    gamePanel.style.display = "block";
-    gamePanel.scrollIntoView({block: "nearest"});
-    startDoom();
-    setTimeout(function(){ document.getElementById("canvas").focus(); }, 300);
-  }
-
-  // WASD -> arrow keys, only while the doom canvas is focused
-  var WASD_MAP = {
-    KeyW: {code: "ArrowUp", key: "Up", keyCode: 38},
-    KeyS: {code: "ArrowDown", key: "Down", keyCode: 40},
-    KeyA: {code: "Comma", key: ",", keyCode: 188},
-    KeyD: {code: "Period", key: ".", keyCode: 190}
-  };
-  document.addEventListener("keydown", wasdRemap, true);
-  document.addEventListener("keyup", wasdRemap, true);
-  function wasdRemap(e){
-    if(document.activeElement.id !== "canvas") return;
-    var mapped = WASD_MAP[e.code];
-    if(!mapped) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    document.dispatchEvent(new KeyboardEvent(e.type, {
-      code: mapped.code, key: mapped.key, keyCode: mapped.keyCode, which: mapped.keyCode,
-      bubbles: true, cancelable: true
-    }));
-  }
-
-  // ---- game saves (Pokémon battery save, Doom save files) in localStorage ----
-  function bytesToB64(u8){
-    var out = "";
-    for(var i = 0; i < u8.length; i += 0x8000){
-      out += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-    }
-    return btoa(out);
-  }
-  function b64ToBytes(b64){
-    var bin = atob(b64), u8 = new Uint8Array(bin.length);
-    for(var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    return u8;
-  }
-  function saveGet(key){
-    try{ return localStorage.getItem(key); }catch(e){ return null; }
-  }
-  function saveSet(key, value){
-    try{ localStorage.setItem(key, value); return true; }catch(e){ return false; }
-  }
-
-  var GBA_SAVE_KEY = "save_gba_firered";
-  var gbaEmu = null, gbaLastSave = saveGet(GBA_SAVE_KEY);
-  // The battery is the cartridge's save memory: it only changes when the game
-  // saves, so compare against the last stored copy and write on change.
-  function persistGba(){
-    if(!gbaEmu) return;
-    var data = gbaEmu.get_battery();
-    if(!data || !data.length) return;
-    if(!data.some(function(b){ return b !== 0xFF; })) return; // blank cartridge, nothing saved yet
-    var b64 = bytesToB64(data);
-    if(b64 === gbaLastSave) return;
-    if(saveSet(GBA_SAVE_KEY, b64)) gbaLastSave = b64;
-  }
-
-  var DOOM_SAVE_KEY = "save_doom";
-  var DOOM_SAVE_DIR = "/libsdl/doom-ws-wasm/savegames/doom.wad";
-  var doomLastSave = "";
-  function restoreDoomSaves(FS){
-    FS.createPath("/", DOOM_SAVE_DIR.slice(1), true, true);
-    var files = {};
-    try{ files = JSON.parse(saveGet(DOOM_SAVE_KEY)) || {}; }catch(e){}
-    Object.keys(files).forEach(function(name){
-      FS.writeFile(DOOM_SAVE_DIR + "/" + name, b64ToBytes(files[name]));
-    });
-    doomLastSave = JSON.stringify(files);
-  }
-  function persistDoom(){
-    var FS = window.Module && window.Module.FS;
-    if(!FS) return;
-    var files = {};
-    try{
-      FS.readdir(DOOM_SAVE_DIR).forEach(function(name){
-        if(/\.dsg$/i.test(name)) files[name] = bytesToB64(FS.readFile(DOOM_SAVE_DIR + "/" + name));
-      });
-    }catch(e){ return; }
-    var json = JSON.stringify(files);
-    if(json === doomLastSave) return;
-    if(saveSet(DOOM_SAVE_KEY, json)) doomLastSave = json;
-  }
-  setInterval(function(){ persistGba(); persistDoom(); }, 4000);
-  document.addEventListener("visibilitychange", function(){
-    if(document.hidden){ persistGba(); persistDoom(); }
-  });
-  window.addEventListener("pagehide", function(){ persistGba(); persistDoom(); });
-
-  var gbaMount = document.getElementById("gba-mount");
-  var gbaStarted = false;
-  var GBA_KEYS = {
-    ArrowUp: 6, ArrowDown: 7, ArrowLeft: 5, ArrowRight: 4,
-    KeyX: 0, KeyZ: 1,
-    Enter: 3, Backspace: 2,
-    KeyA: 9, KeyS: 8
-  };
-  function startGba(){
-    if(gbaStarted) return;
-    gbaStarted = true;
-    import("./assets/pokemon/gba_emulator.js").then(function(mod){
-      return mod.default("assets/pokemon/gba-emulator.wasm").then(function(){
-        var emu = new mod.WasmGbaEmulator("gba-canvas");
-        return fetch("assets/pokemon/firered.gba")
-          .then(function(r){ return r.arrayBuffer(); })
-          .then(function(buf){
-            emu.load_rom(new Uint8Array(buf));
-            if(gbaLastSave){
-              try{ emu.load_battery(b64ToBytes(gbaLastSave)); }catch(e){ console.error("gba save restore failed", e); }
-            }
-            gbaEmu = emu;
-            document.addEventListener("keydown", function(e){
-              if(document.activeElement.id !== "gba-canvas") return;
-              var bit = GBA_KEYS[e.code];
-              if(bit === undefined) return;
-              e.preventDefault();
-              emu.set_button(bit, true);
-            });
-            document.addEventListener("keyup", function(e){
-              var bit = GBA_KEYS[e.code];
-              if(bit === undefined) return;
-              emu.set_button(bit, false);
-            });
-            function loop(){
-              emu.step_frame();
-              requestAnimationFrame(loop);
-            }
-            loop();
-          });
-      });
-    }).catch(function(err){
-      console.error("gba emulator failed to start", err);
-      gbaMount.querySelector(".hint").textContent = "failed to load: " + err.message;
-    });
-  }
-  function openPokemon(){
-    switchGame();
-    gamePanelTitle.textContent = "pokémon firered";
-    gamePanelBody.innerHTML = "";
-    gamePanelBody.appendChild(gbaMount);
-    gbaMount.style.display = "block";
-    gamePanel.style.display = "block";
-    gamePanel.scrollIntoView({block: "nearest"});
-    startGba();
-    setTimeout(function(){ document.getElementById("gba-canvas").focus(); }, 300);
-  }
-
-  // game key -> [exe name in ~/chill-corner/games, display name]
-  var GAME_EXES = {
-    minesweeper: ["minesweeper", "Minesweeper"],
-    sudoku: ["sudoku", "Sudoku"],
-    "2048": ["2048", "2048"],
-    flappybird: ["flappy-bird", "Flappy Bird"],
-    doom: ["doom", "Doom"],
-    pokemon: ["pokemon-firered", "Pokémon FireRed"]
-  };
-  var GAME_OPEN = {
-    minesweeper: openMinesweeper, sudoku: openSudoku, "2048": open2048,
-    flappybird: openFlappyBird, doom: openDoom, pokemon: openPokemon
-  };
-  var currentGame = null;
-  // viaShell: the command was typed, so the prompt line is already printed
-  function launchGame(key, viaShell){
-    var g = GAME_EXES[key];
-    if(!viaShell) shellEcho("~/chill-corner/games/" + g[0]);
-    printLine('<span class="hint">starting ' + esc(g[0]) + ' ...</span>');
-    GAME_OPEN[key]();
-    currentGame = key;
-    track("game-" + key, g[1], true);
-    shellOut("[" + g[1] + "] window opened", "ok");
-  }
-  document.querySelectorAll(".chill-launch[data-game]").forEach(function(btn){
-    btn.addEventListener("click", function(){ launchGame(btn.getAttribute("data-game"), false); });
-  });
-
-  import("./assets/music/player.js").then(function(mod){
-    vlcApi = mod.initMusic(document.getElementById("music-mount"), document.getElementById("player-mount"), {
-      echo: shellEcho,
-      out: function(text, cls){ printLine('<span class="hint">[vlc]</span> ' + esc(text), cls === "err" ? "err" : (cls === "ok" ? "ok" : "")); body.scrollTop = body.scrollHeight; }
-    });
-  }).catch(function(err){ console.error("music player failed to load", err); });
-
   showSection("home");
 
   var bootLines = [
@@ -1568,9 +940,9 @@ var TECH_LOGOS = [
     "booting kernel ..................... done",
     "activating nix configuration ....... done",
     "loading shell: bash ................ done",
-    "mounting sections: about, projects, contact . done",
+    "mounting sections: about, contact, projects, other-projects, private, university . done",
     "",
-    "ACCESS GRANTED",
+    "READY",
     ""
   ];
   var bi = 0;
