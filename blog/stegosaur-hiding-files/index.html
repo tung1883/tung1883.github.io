@@ -67,34 +67,35 @@
 <tr>
 <td>1 MP</td>
 <td>343 KB</td>
-<td>106 ms</td>
+<td>112 ms</td>
 <td>93 ms</td>
-<td>10 ms</td>
+<td>31 ms</td>
 </tr>
 <tr>
 <td>4 MP</td>
 <td>1.4 MB</td>
-<td>307 ms</td>
-<td>255 ms</td>
-<td>39 ms</td>
+<td>308 ms</td>
+<td>244 ms</td>
+<td>136 ms</td>
 </tr>
 <tr>
 <td>8 MP</td>
 <td>2.7 MB</td>
-<td>573 ms</td>
-<td>465 ms</td>
-<td>74 ms</td>
+<td>582 ms</td>
+<td>447 ms</td>
+<td>235 ms</td>
 </tr>
 <tr>
 <td>24 MP</td>
 <td>8.2 MB</td>
 <td>2.1 s</td>
-<td>1.7 s</td>
-<td>227 ms</td>
+<td>1.8 s</td>
+<td>721 ms</td>
 </tr>
 </tbody>
 </table></div>
 <p>Run it yourself: <code>cargo run --release --example bench</code>.</p>
+<p><em>Correction, 3 December 2026: the first version of this table showed detector scan times about three times too low. The figures above were measured again.</em></p>
 <h2 id="what-it-does-not-protect-against">What it does not protect against</h2>
 <ul>
 <li>The built-in detectors are classical. A modern machine-learning detector can find more.</li>

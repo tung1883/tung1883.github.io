@@ -22,12 +22,14 @@ AMD Ryzen 5 5600H, release build, payload at half of capacity:
 
 | Image size | Capacity | Hide | Recover | Detector scan |
 |---|---|---|---|---|
-| 1 MP | 343 KB | 106 ms | 93 ms | 10 ms |
-| 4 MP | 1.4 MB | 307 ms | 255 ms | 39 ms |
-| 8 MP | 2.7 MB | 573 ms | 465 ms | 74 ms |
-| 24 MP | 8.2 MB | 2.1 s | 1.7 s | 227 ms |
+| 1 MP | 343 KB | 112 ms | 93 ms | 31 ms |
+| 4 MP | 1.4 MB | 308 ms | 244 ms | 136 ms |
+| 8 MP | 2.7 MB | 582 ms | 447 ms | 235 ms |
+| 24 MP | 8.2 MB | 2.1 s | 1.8 s | 721 ms |
 
 Run it yourself: `cargo run --release --example bench`.
+
+*Correction, 3 December 2026: the first version of this table showed detector scan times about three times too low. The figures above were measured again.*
 
 ## What it does not protect against
 
