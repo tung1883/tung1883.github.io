@@ -1,5 +1,17 @@
 [
   {
+    "slug": "stegosaur-hiding-files",
+    "title": "Hiding a file is easy. Hiding that you hid it is the hard part.",
+    "date": "2026-12-03",
+    "minutes": 2,
+    "tags": [
+      "steganography",
+      "rust",
+      "security"
+    ],
+    "summary": "How Stegosaur hides encrypted files in images and audio, how fast it is, and what it does not protect against."
+  },
+  {
     "slug": "formal-verification",
     "title": "Formal verification in 2026: from models to proofs",
     "date": "2026-11-22",

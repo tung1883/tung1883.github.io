@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiding a file is easy. Hiding that you hid it is the hard part. · tung1883</title>
+<meta name="description" content="How Stegosaur hides encrypted files in images and audio, how fast it is, and what it does not protect against.">
+<link rel="canonical" href="https://tung1883.github.io/blog/stegosaur-hiding-files/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hiding a file is easy. Hiding that you hid it is the hard part. · tung1883">
+<meta property="og:description" content="How Stegosaur hides encrypted files in images and audio, how fast it is, and what it does not protect against.">
+<meta property="og:url" content="https://tung1883.github.io/blog/stegosaur-hiding-files/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#what-stegosaur-does">What Stegosaur does</a></li><li><a href="#changing-less">Changing less</a></li><li><a href="#speed">Speed</a></li><li><a href="#what-it-does-not-protect-against">What it does not protect against</a></li><li><a href="#try-it-or-help">Try it or help</a></li></ol></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Hiding a file is easy. Hiding that you hid it is the hard part.</h1>
+    <div class="post-meta">3 Dec 2026 · 2 min read · steganography · rust · security</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#what-stegosaur-does">What Stegosaur does</a></li><li><a href="#changing-less">Changing less</a></li><li><a href="#speed">Speed</a></li><li><a href="#what-it-does-not-protect-against">What it does not protect against</a></li><li><a href="#try-it-or-help">Try it or help</a></li></ol></nav>
+<p>Putting bytes into the low bits of an image takes an afternoon. The difficult questions come after: can someone tell that the file changed, and what happens if they try?</p>
+<h2 id="what-stegosaur-does">What Stegosaur does</h2>
+<p>Stegosaur encrypts a file and hides it inside an image, an audio file or generated text. It has a command line, a terminal app, a desktop app and a Rust library.</p>
+<ol>
+<li>A key is derived from the passphrase with scrypt.</li>
+<li>The secret is encrypted with ChaCha20-Poly1305.</li>
+<li>Reed-Solomon bytes are added for error correction.</li>
+<li>The key decides which places change.</li>
+<li>Images and audio use LSB matching (plus or minus one). JPEG uses a syndrome-trellis code on the compressed coefficients.</li>
+</ol>
+<p>A wrong passphrase gives the same result as a file with no secret. That is intentional.</p>
+<h2 id="changing-less">Changing less</h2>
+<p>For JPEG at 10% of capacity, Stegosaur changes about half as many coefficients as plain matching, and the cost of those changes is about 50 times lower.</p>
+<h2 id="speed">Speed</h2>
+<p>AMD Ryzen 5 5600H, release build, payload at half of capacity:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Image size</th>
+<th>Capacity</th>
+<th>Hide</th>
+<th>Recover</th>
+<th>Detector scan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 MP</td>
+<td>343 KB</td>
+<td>106 ms</td>
+<td>93 ms</td>
+<td>10 ms</td>
+</tr>
+<tr>
+<td>4 MP</td>
+<td>1.4 MB</td>
+<td>307 ms</td>
+<td>255 ms</td>
+<td>39 ms</td>
+</tr>
+<tr>
+<td>8 MP</td>
+<td>2.7 MB</td>
+<td>573 ms</td>
+<td>465 ms</td>
+<td>74 ms</td>
+</tr>
+<tr>
+<td>24 MP</td>
+<td>8.2 MB</td>
+<td>2.1 s</td>
+<td>1.7 s</td>
+<td>227 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run it yourself: <code>cargo run --release --example bench</code>.</p>
+<h2 id="what-it-does-not-protect-against">What it does not protect against</h2>
+<ul>
+<li>The built-in detectors are classical. A modern machine-learning detector can find more.</li>
+<li>The JPEG detector cannot see payloads below about 20% of capacity.</li>
+<li>Nobody outside has audited it. Do not use it where a failure could cause harm.</li>
+<li>Resizing or recompressing a file destroys the secret.</li>
+<li>A cover that was published before can be compared with your file.</li>
+</ul>
+<h2 id="try-it-or-help">Try it or help</h2>
+<p>Code and releases: https://github.com/tung1883/stegosaur</p>
+<p>I would especially like test reports from Linux and macOS. There is an open issue for it.</p>
+  </article>
+  
+  <nav class="pager"><span></span><a class="next" href="../formal-verification/index.html"><small>next &rarr;</small><span>Formal verification in 2026: from models to proofs</span></a></nav>
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>
