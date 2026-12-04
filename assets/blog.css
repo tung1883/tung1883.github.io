@@ -151,3 +151,6 @@ a.post-card:hover{border-color:var(--accent);}
 .series-box small{color:var(--dim2);font-size:10px;margin-left:4px;}
 .post-panel > .series-box{margin-top:26px;}
 .series-title{margin:26px 0 2px;}
+.post-panel img{max-width:100%;height:auto;border-radius:6px;}
+.post-panel .post-logo{text-align:center;margin:4px 0 18px;}
+.post-panel .post-logo img{display:inline-block;width:104px;height:104px;border-radius:50%;}
