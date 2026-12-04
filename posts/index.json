@@ -1,5 +1,16 @@
 [
   {
+    "slug": "steganography-tutorial",
+    "title": "How to hide a file inside a cat photo",
+    "date": "2026-12-04",
+    "tags": [
+      "steganography",
+      "tutorial",
+      "rust"
+    ],
+    "summary": "A short illustrated steganography tutorial: the lowest-bit trick, 25 lines of Python, how that gets caught, and the Rust tool built to do better."
+  },
+  {
     "slug": "stegosaur-hiding-files",
     "title": "Hiding a file is easy. Hiding that you hid it is the hard part.",
     "date": "2026-12-03",

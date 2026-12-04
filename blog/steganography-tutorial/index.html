@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to hide a file inside a cat photo · tung1883</title>
+<meta name="description" content="A short illustrated steganography tutorial: the lowest-bit trick, 25 lines of Python, how that gets caught, and the Rust tool built to do better.">
+<link rel="canonical" href="https://tung1883.github.io/blog/steganography-tutorial/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How to hide a file inside a cat photo · tung1883">
+<meta property="og:description" content="A short illustrated steganography tutorial: the lowest-bit trick, 25 lines of Python, how that gets caught, and the Rust tool built to do better.">
+<meta property="og:url" content="https://tung1883.github.io/blog/steganography-tutorial/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#hiding-the-fact-that-there-is-a-secret">Hiding the fact that there is a secret</a></li><li><a href="#the-trick-the-lowest-bit">The trick: the lowest bit</a></li><li><a href="#try-it-in-25-lines-of-python">Try it in 25 lines of Python</a></li><li><a href="#how-you-get-caught">How you get caught</a></li><li><a href="#so-i-built-stegosaur">So I built stegosaur</a></li><li><a href="#why-another-steganography-tool">Why another steganography tool?</a></li><li><a href="#benchmarks">Benchmarks</a></li><li><a href="#where-i-ruin-the-spy-fantasy">Where I ruin the spy fantasy</a></li><li><a href="#links">Links</a></li></ol></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">How to hide a file inside a cat photo</h1>
+    <div class="post-meta">4 Dec 2026 · 5 min read · steganography · tutorial · rust</div>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#hiding-the-fact-that-there-is-a-secret">Hiding the fact that there is a secret</a></li><li><a href="#the-trick-the-lowest-bit">The trick: the lowest bit</a></li><li><a href="#try-it-in-25-lines-of-python">Try it in 25 lines of Python</a></li><li><a href="#how-you-get-caught">How you get caught</a></li><li><a href="#so-i-built-stegosaur">So I built stegosaur</a></li><li><a href="#why-another-steganography-tool">Why another steganography tool?</a></li><li><a href="#benchmarks">Benchmarks</a></li><li><a href="#where-i-ruin-the-spy-fantasy">Where I ruin the spy fantasy</a></li><li><a href="#links">Links</a></li></ol></nav>
+<h2 id="hiding-the-fact-that-there-is-a-secret">Hiding the fact that there is a secret</h2>
+<p>Encryption scrambles a message. Anyone can see you sent something secret; they just can't read it.</p>
+<p>Steganography is the sneakier cousin: the message travels inside something boring, so nobody thinks to ask.</p>
+<p><img alt="Encryption compared with steganography" src="../../assets/blog/steganography-tutorial/1-idea.png" /></p>
+<p>The boring thing is called the <strong>cover</strong>. Photos and audio make great covers because they are big and full of noise nobody will miss.</p>
+<h2 id="the-trick-the-lowest-bit">The trick: the lowest bit</h2>
+<p>A pixel is three numbers (red, green, blue), each from 0 to 255. Red 200 and red 201 look identical. So the last bit of every number is free real estate: set it to whatever your secret needs.</p>
+<p><img alt="How one pixel carries three bits" src="../../assets/blog/steganography-tutorial/2-lowest-bit.png" /></p>
+<p>Why does nobody notice? Slice a picture into its bits. The high bits hold the picture. The lowest bit is basically static, and in a camera photo it already looks random.</p>
+<p><img alt="A picture, its bit 7, bit 3 and bit 0" src="../../assets/blog/steganography-tutorial/3-bit-planes.png" /></p>
+<p>A 12 megapixel photo has 36 million of these lowest bits. That is 4.5 MB of room in a photo of your lunch.</p>
+<h2 id="try-it-in-25-lines-of-python">Try it in 25 lines of Python</h2>
+<p><code>pip install pillow</code>, put a <code>cat.png</code> next to the script, and run:</p>
+<div class="hl"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">PIL</span><span class="w"> </span><span class="kn">import</span> <span class="n">Image</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">hide</span><span class="p">(</span><span class="n">cover</span><span class="p">,</span> <span class="n">secret</span><span class="p">,</span> <span class="n">out</span><span class="p">):</span>
+    <span class="n">image</span> <span class="o">=</span> <span class="n">Image</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">cover</span><span class="p">)</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"RGB"</span><span class="p">)</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">secret</span><span class="p">)</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="s2">"big"</span><span class="p">)</span> <span class="o">+</span> <span class="n">secret</span>
+    <span class="n">bits</span> <span class="o">=</span> <span class="p">[(</span><span class="n">byte</span> <span class="o">&gt;&gt;</span> <span class="n">i</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">byte</span> <span class="ow">in</span> <span class="n">data</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)]</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="n">image</span><span class="o">.</span><span class="n">tobytes</span><span class="p">())</span>
+    <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="s2">"cover too small"</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">bit</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">bits</span><span class="p">):</span>
+        <span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&amp;</span> <span class="o">~</span><span class="mi">1</span><span class="p">)</span> <span class="o">|</span> <span class="n">bit</span>
+    <span class="n">Image</span><span class="o">.</span><span class="n">frombytes</span><span class="p">(</span><span class="s2">"RGB"</span><span class="p">,</span> <span class="n">image</span><span class="o">.</span><span class="n">size</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">values</span><span class="p">))</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="n">out</span><span class="p">)</span>  <span class="c1"># must be lossless, e.g. PNG</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">reveal</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="n">values</span> <span class="o">=</span> <span class="n">Image</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">convert</span><span class="p">(</span><span class="s2">"RGB"</span><span class="p">)</span><span class="o">.</span><span class="n">tobytes</span><span class="p">()</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span><span class="n">start</span><span class="p">,</span> <span class="n">count</span><span class="p">):</span>
+        <span class="k">return</span> <span class="nb">bytes</span><span class="p">(</span>
+            <span class="nb">sum</span><span class="p">((</span><span class="n">values</span><span class="p">[(</span><span class="n">start</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span> <span class="o">+</span> <span class="n">i</span><span class="p">]</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="p">(</span><span class="mi">7</span> <span class="o">-</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">))</span>
+            <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">read</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="s2">"big"</span><span class="p">))</span>
+
+<span class="n">hide</span><span class="p">(</span><span class="s2">"cat.png"</span><span class="p">,</span> <span class="sa">b</span><span class="s2">"the treats are in the third drawer"</span><span class="p">,</span> <span class="s2">"innocent_cat.png"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">reveal</span><span class="p">(</span><span class="s2">"innocent_cat.png"</span><span class="p">))</span>
+</code></pre></div>
+
+<p>Congratulations, you are now a spy. A very catchable one.</p>
+<h2 id="how-you-get-caught">How you get caught</h2>
+<p>That script makes three classic mistakes.</p>
+<p><strong>It overwrites bits.</strong> Overwriting only ever swaps a value with its partner: 100 with 101, 102 with 103, and so on. Fill enough of the image and each pair of neighbours ends up with nearly equal counts, which natural pictures rarely do. The chi-square test looks for exactly this. RS analysis and sample pairs analysis catch the same habit in other ways.</p>
+<p><img alt="Pixel value counts before and after overwriting the lowest bits" src="../../assets/blog/steganography-tutorial/4-pairs-of-values.png" /></p>
+<p>The usual fix is <strong>LSB matching</strong>: if a bit is wrong, add or subtract 1 at random instead of overwriting. The pairs stop levelling out.</p>
+<p><strong>It writes from the first pixel onwards.</strong> All the damage sits in one block. Better: let the passphrase choose scattered places.</p>
+<p><img alt="Changes packed in the top rows compared with changes spread over the picture" src="../../assets/blog/steganography-tutorial/7-where-it-changes.png" /></p>
+<p><em>Bright dots are changed values. Left: a simulation of writing in order. Right: a real difference with changes spread by a key.</em></p>
+<p><strong>It doesn't encrypt.</strong> Anyone who guesses the method reads your cat treat location.</p>
+<p>Also: JPEG, resizing or a chat app that recompresses your picture will wipe those bits. JPEG doesn't store pixels at all, so hiding there means nudging its frequency coefficients, preferably with a <strong>syndrome-trellis code</strong>, a clever way to carry the same bits while changing fewer and less noticeable coefficients.</p>
+<h2 id="so-i-built-stegosaur">So I built stegosaur</h2>
+<p><a href="https://github.com/tung1883/stegosaur">Stegosaur</a> is what happens when you fix all of the above and keep going. It is written in Rust and comes as a command line tool, a terminal app, a desktop app (Windows) and a library.</p>
+<p><img alt="The steps stegosaur takes" src="../../assets/blog/steganography-tutorial/5-pipeline.png" /></p>
+<p>Here is a real run: 6,000 random bytes hidden in the right-hand picture. 5.6% of its colour values changed, none by more than one.</p>
+<p><img alt="Cover and stego picture side by side" src="../../assets/blog/steganography-tutorial/6-before-after.png" /></p>
+<div class="hl"><pre><span></span><code>cargo install stegosaur
+
+stegosaur embed photo.png out.png --data secret.pdf
+stegosaur extract out.png --out recovered.pdf
+stegosaur analyze out.png
+</code></pre></div>
+
+<p>Covers: PNG, BMP, TIFF, lossless WebP, PPM, JPEG, WAV, FLAC and generated text.</p>
+<p>Party tricks:</p>
+<ul>
+<li>two files in one cover under two passphrases, each opening only its own</li>
+<li>split a secret into N shares where any K rebuild it, for when you trust your friends, but not individually</li>
+<li>a built-in snitch: run the detectors on your own file before someone else does</li>
+</ul>
+<p><img alt="The desktop app" src="../../assets/blog/steganography-tutorial/9-desktop.png" /></p>
+<p><img alt="The terminal app" src="../../assets/blog/steganography-tutorial/10-terminal.png" /></p>
+<p><em>Terminal screenshot contributed by <a href="https://github.com/omarelshamy25x">omarelshamy25x</a>.</em></p>
+<h2 id="why-another-steganography-tool">Why another steganography tool?</h2>
+<ul>
+<li>Many well-known tools stop at "the bits are in". I wanted encryption that is always on, with a memory-hard key derivation (scrypt) so guessing passphrases is slow. Weak Steghide passphrases, for comparison, can be found quickly with Stegseek.</li>
+<li>"Is it hidden well?" should have an answer you can check, so the detectors ship with the tool.</li>
+<li>JPEG deserves a modern method. At 10% of capacity, stegosaur changes about half as many coefficients as plain matching, and the cost of those changes is about 50 times lower.</li>
+<li>One core, four front ends. A file made by one opens in the others.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Covers</th>
+<th>Encryption</th>
+<th>Hidden second file</th>
+<th>Split secrets</th>
+<th>Detectability check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Stegosaur</strong></td>
+<td>PNG, BMP, TIFF, WebP, PPM, JPEG, WAV, FLAC, text</td>
+<td>ChaCha20-Poly1305, scrypt</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Steghide</td>
+<td>JPEG, BMP, WAV, AU</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>OpenStego</td>
+<td>PNG, BMP and others</td>
+<td>Optional</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>OutGuess</td>
+<td>JPEG, PNM</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>JPEG</td>
+<td>Weak</td>
+<td>No</td>
+<td>No</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>From each tool's public documentation; check current versions before relying on it.</em></p>
+<h2 id="benchmarks">Benchmarks</h2>
+<p><img alt="Time to hide, recover and scan images of 1 to 24 megapixels" src="../../assets/blog/steganography-tutorial/8-speed.png" /></p>
+<p>Against other Rust libraries on the same machine:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Stegosaur</th>
+<th>Other library</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reed-Solomon encode, one block</td>
+<td>1.3 µs</td>
+<td><code>reed-solomon</code> 0.2: 7.5 µs</td>
+</tr>
+<tr>
+<td>Reed-Solomon decode, 8 errors</td>
+<td>8.5 µs</td>
+<td><code>reed-solomon</code> 0.2: 53 µs</td>
+</tr>
+<tr>
+<td>Secret sharing, split 16 KB (3 of 5)</td>
+<td>87 µs</td>
+<td><code>sharks</code>: 1.1 ms</td>
+</tr>
+<tr>
+<td>Secret sharing, combine 16 KB</td>
+<td>20 µs</td>
+<td><code>sharks</code>: 654 µs</td>
+</tr>
+<tr>
+<td>Hide 8 KB in a 512x512 image, fast test key</td>
+<td>1.3 ms</td>
+<td><code>steganography</code> 1.0.2: 1.5 ms, no encryption</td>
+</tr>
+<tr>
+<td>Recover it</td>
+<td>0.71 ms</td>
+<td><code>steganography</code> 1.0.2: 0.65 ms, no encryption</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last two rows are not the same work: stegosaur also encrypts and scatters the data. With normal key settings, key derivation adds about 55 ms.</p>
+<h2 id="where-i-ruin-the-spy-fantasy">Where I ruin the spy fantasy</h2>
+<ul>
+<li>Nobody outside the project has audited it. Please don't overthrow anything with it.</li>
+<li>The built-in detectors are classical. A modern machine-learning detector can find more.</li>
+<li>The JPEG detector can't see payloads below about 20% of capacity.</li>
+<li>Resize or recompress the file and your secret is gone, and so is your afternoon.</li>
+<li>If the original cover was ever published, someone can compare the two.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Code: https://github.com/tung1883/stegosaur</li>
+<li>Crate: https://crates.io/crates/stegosaur</li>
+<li>API docs: https://docs.rs/stegosaur</li>
+<li>Shorter overview: <a href="../stegosaur-hiding-files/index.html">Hiding a file is easy</a></li>
+</ul>
+<p>Feedback on the library API is very welcome, and there are <a href="https://github.com/tung1883/stegosaur/issues">open issues</a> if you're bored: large JPEGs are slower to hide in than I'd like, and I still owe a comparison with Steghide and OutGuess. Roast away.</p>
+  </article>
+  
+  <nav class="pager"><span></span><a class="next" href="../stegosaur-hiding-files/index.html"><small>next &rarr;</small><span>Hiding a file is easy. Hiding that you hid it is the hard part.</span></a></nav>
+</main>
+</div>
+</div>
+<script src="../../assets/wallpaper.js"></script>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>
