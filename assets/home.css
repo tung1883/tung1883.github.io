@@ -4,7 +4,9 @@
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 'Instrument Sans',Inter,system-ui,sans-serif;padding:46px 22px 90px}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
-h1,h2{font-family:'IBM Plex Sans',system-ui,sans-serif;letter-spacing:-.03em;line-height:1.12}
+/* stand-in with the same width as IBM Plex Sans, so headings wrap the same before and after it arrives */
+@font-face{font-family:'Plex stand-in';src:local('Arial Bold'),local('Arial-BoldMT');font-weight:600 700;size-adjust:97.5%}
+h1,h2{font-family:'IBM Plex Sans','Plex stand-in',system-ui,sans-serif;letter-spacing:-.03em;line-height:1.12}
 .layout{max-width:1060px;margin:auto}
 .hero{display:grid;grid-template-columns:1fr 1.2fr;gap:44px;align-items:center}.hero h1{font-size:43px;margin:10px 0 14px}
 .kicker{font:12px 'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.12em;color:var(--dim)}.links{display:flex;gap:20px;flex-wrap:wrap}
