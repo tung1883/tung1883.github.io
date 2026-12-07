@@ -95,3 +95,9 @@ svg.ed .ed-label text{font-size:13px}
 .ed-b .ed-label rect{fill:var(--bg);stroke:var(--blue);stroke-width:1}.ed-b .ed-label text{fill:var(--blue)}
 /* C, solid tag */
 .ed-c .ed-label rect{fill:var(--blue);stroke:none}.ed-c .ed-label text{fill:var(--bg);font-weight:600}
+
+/* ink-on-paper charts written inline in a post */
+.post-body figure.vchart{margin:26px 0;border:1px solid var(--ink);box-shadow:4px 4px 0 var(--hair);padding:16px 14px 8px;background:var(--bg)}
+.post-body figure.vchart svg{display:block}.post-body figure.vchart figcaption{border-top:1px dashed var(--hair);margin-top:8px;padding-top:6px;font:12px 'IBM Plex Mono',ui-monospace,monospace;color:var(--ink2)}
+/* on phones the chart shrinks to fit, so its lettering is drawn larger */
+@media(max-width:640px){.post-body figure.vchart{padding:10px 6px 6px}.post-body figure.vchart .vc text{font-size:17px}.post-body figure.vchart .vc .muted{font-size:15px}}

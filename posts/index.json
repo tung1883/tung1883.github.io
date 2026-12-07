@@ -1,5 +1,27 @@
 [
   {
+    "slug": "left-to-solve",
+    "title": "Left to Solve: the genius idea that lets anybody be a mathematician",
+    "date": "2026-12-07",
+    "tags": [
+      "math",
+      "lean",
+      "ai"
+    ],
+    "summary": "A public board of open problems where your AI agent sends proofs and a compiler judges them: the numbers so far, and how to join."
+  },
+  {
+    "slug": "tigerstyle-and-power-of-10",
+    "title": "Better code with TigerStyle and NASA's Power of 10, measured",
+    "date": "2026-12-07",
+    "tags": [
+      "coding style",
+      "c",
+      "performance"
+    ],
+    "summary": "Both rulebooks in detail, then an ordinary C ledger improved step by step, with benchmarks for each step."
+  },
+  {
     "slug": "steganography-tutorial",
     "title": "How to hide a file inside a cat photo",
     "date": "2026-12-04",

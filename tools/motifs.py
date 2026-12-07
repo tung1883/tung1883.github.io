@@ -82,7 +82,31 @@ def inference():
         b += "".join(rect(x + 10, 118 - j * 16, 50, 11, k * 2 + 1) for j in range(3)) + dot(x + 35, 57, 700 + k * 400, 4)
     return b + t(320, 148, "each token leaves its keys and values in the cache"), "Tokens decoded one by one, each adding to the KV cache"
 
-ART = {"steganography-tutorial": cat, "stegosaur-hiding-files": stego, "testing-code": testing, "formal-verification": formal,
+def left_to_solve():
+    """Anybody sends a proof; one checker decides."""
+    b = ""
+    for k, y in enumerate((12, 54, 96)):                      # three people
+        b += p(f"M48 {y}a7 7 0 1 0 .1 0M48 {y+14}v12m-10-8h20m-10 8l-8 10m8-10l8 10", k)
+        b += p(f"M68 {y+16}C150 {y+16} 180 75 262 75", 3 + k)  # their proofs converge
+        b += dot(110 + k * 14, y + 16 + (75 - y - 16) * (0.12 + k * 0.05), 1500 + k * 320, 4)
+    b += rect(262, 38, 86, 74, 6) + p("M262 55h86", 7) + t(305, 51, "Lean") + t(305, 90, "checks")
+    b += p("M348 62C400 62 420 40 468 40", 8) + p("M458 33l11 7l-11 7", 9) + p("M492 38l10 12l20-26", 10)
+    b += p("M348 92C400 92 420 116 468 116", 8) + p("M458 109l11 7l-11 7", 9) + p("M496 105l20 20M516 105l-20 20", 11)
+    b += t(48, 152, "anyone") + t(570, 42, "proved") + t(570, 120, "rejected")
+    return b, "Three people sending proofs into a Lean checker, which accepts or rejects each"
+
+def bounded():
+    """All memory up front, every loop with an end."""
+    b = "".join(rect(110 + k * 48, 66, 42, 42, k) for k in range(8))
+    b += "".join(dot(131 + k * 48, 87, 1400 + k * 180, 8) for k in range(5))
+    b += p("M110 52V42H488V52", 8) + t(299, 32, "reserved up front")
+    b += p("M506 56V118M514 56V118", 9) + t(510, 140, "the limit")
+    b += p("M40 87H100", 10) + p("M90 80l11 7l-11 7", 11) + t(52, 112, "work")
+    b += p("M560 76l10 12l22-28", 12) + t(576, 112, "assert")
+    return b, "A fixed row of memory slots with a hard stop at the end and a check mark beside it"
+
+ART = {"left-to-solve": left_to_solve, "tigerstyle-and-power-of-10": bounded,
+       "steganography-tutorial": cat, "stegosaur-hiding-files": stego, "testing-code": testing, "formal-verification": formal,
        "software-engineering-philosophy": philosophy, "devops-01-linux-server-foundations": devops,
        "system-design-01-foundations": design, "dsa-01-cost-models": dsa, "ai-infra-01-how-inference-works": inference}
 

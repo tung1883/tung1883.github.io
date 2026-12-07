@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better code with TigerStyle and NASA&#x27;s Power of 10, measured · tung1883</title>
+<meta name="description" content="Both rulebooks in detail, then an ordinary C ledger improved step by step, with benchmarks for each step.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
+<link rel="canonical" href="https://tung1883.github.io/blog/tigerstyle-and-power-of-10/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Better code with TigerStyle and NASA&#x27;s Power of 10, measured · tung1883">
+<meta property="og:description" content="Both rulebooks in detail, then an ordinary C ledger improved step by step, with benchmarks for each step.">
+<meta property="og:url" content="https://tung1883.github.io/blog/tigerstyle-and-power-of-10/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#nasas-power-of-10">NASA&#x27;s Power of 10</a></li><li><a href="#tigerstyle">TigerStyle</a></li><li><a href="#the-experiment-a-tiny-ledger">The experiment: a tiny ledger</a></li><li><a href="#results">Results</a></li><li><a href="#what-the-numbers-say">What the numbers say</a></li><li><a href="#what-to-take-home">What to take home</a></li><li><a href="#how-it-was-measured">How it was measured</a></li></ol></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Better code with TigerStyle and NASA&#x27;s Power of 10, measured</h1>
+    <div class="post-meta">7 Dec 2026 · 7 min read · coding style · c · performance</div>
+    <p class="post-sum-top">Both rulebooks in detail, then an ordinary C ledger improved step by step, with benchmarks for each step.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="A fixed row of memory slots with a hard stop at the end and a check mark beside it"><path d="M110 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:0"/><path d="M158 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:1"/><path d="M206 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:2"/><path d="M254 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:3"/><path d="M302 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:4"/><path d="M350 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:5"/><path d="M398 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:6"/><path d="M446 66h42v42h-42Z" class="ink draw " pathLength="1" style="--i:7"/><circle cx="131.0" cy="87.0" r="8" class="dot " style="--d:1400ms"/><circle cx="179.0" cy="87.0" r="8" class="dot " style="--d:1580ms"/><circle cx="227.0" cy="87.0" r="8" class="dot " style="--d:1760ms"/><circle cx="275.0" cy="87.0" r="8" class="dot " style="--d:1940ms"/><circle cx="323.0" cy="87.0" r="8" class="dot " style="--d:2120ms"/><path d="M110 52V42H488V52" class="ink draw " pathLength="1" style="--i:8"/><text x="299" y="32" text-anchor="middle">reserved up front</text><path d="M506 56V118M514 56V118" class="ink draw " pathLength="1" style="--i:9"/><text x="510" y="140" text-anchor="middle">the limit</text><path d="M40 87H100" class="ink draw " pathLength="1" style="--i:10"/><path d="M90 80l11 7l-11 7" class="ink draw " pathLength="1" style="--i:11"/><text x="52" y="112" text-anchor="middle">work</text><path d="M560 76l10 12l22-28" class="ink draw " pathLength="1" style="--i:12"/><text x="576" y="112" text-anchor="middle">assert</text></svg>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#nasas-power-of-10">NASA&#x27;s Power of 10</a></li><li><a href="#tigerstyle">TigerStyle</a></li><li><a href="#the-experiment-a-tiny-ledger">The experiment: a tiny ledger</a></li><li><a href="#results">Results</a></li><li><a href="#what-the-numbers-say">What the numbers say</a></li><li><a href="#what-to-take-home">What to take home</a></li><li><a href="#how-it-was-measured">How it was measured</a></li></ol></nav>
+<blockquote class="epi">“One way is to make it so simple that there are obviously no deficiencies.”<cite>C.A.R. Hoare, <em>The Emperor’s Old Clothes</em>, 1980</cite></blockquote>
+
+<p>Two rulebooks come up whenever people talk about code that does not fall over. Gerard Holzmann's <strong>Power of 10</strong> is ten rules for safety-critical C, written in 2006 at NASA's Jet Propulsion Laboratory. <strong>TigerStyle</strong> is the style guide of TigerBeetle, a financial transactions database written in Zig.</p>
+<p>In this post I go through both, then take an ordinary piece of C, apply their ideas one step at a time and measure each step. Some of the results are not what the slogans suggest.</p>
+<h2 id="nasas-power-of-10">NASA's Power of 10</h2>
+<p>The rules are written so that a tool or a reviewer can check them. The "why" column is my own short version.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Rule</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Simple control flow: no <code>goto</code>, no <code>setjmp</code>, no recursion</td>
+<td>Every path can be followed; stack depth is known</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Every loop has a fixed upper bound a tool can prove</td>
+<td>No endless loops</td>
+</tr>
+<tr>
+<td>3</td>
+<td>No dynamic memory allocation after start-up</td>
+<td>No leaks, no surprise pauses, no running out halfway</td>
+</tr>
+<tr>
+<td>4</td>
+<td>A function fits on one printed page (about 60 lines)</td>
+<td>One person can review it whole</td>
+</tr>
+<tr>
+<td>5</td>
+<td>At least two assertions per function on average, without side effects</td>
+<td>Wrong assumptions are caught where they happen</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Declare data in the smallest possible scope</td>
+<td>Fewer places can break it</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Check every return value; validate parameters</td>
+<td>Errors are not silently dropped</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Keep the preprocessor to includes and simple macros</td>
+<td>What you read is what compiles</td>
+</tr>
+<tr>
+<td>9</td>
+<td>At most one level of pointer dereference, no function pointers</td>
+<td>Analysis tools can follow the data</td>
+</tr>
+<tr>
+<td>10</td>
+<td>All warnings on from day one, static analysis daily, zero warnings</td>
+<td>The machine reviews every line</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tigerstyle">TigerStyle</h2>
+<p>TigerStyle states its priorities as safety, performance and developer experience, in that order. Highlights:</p>
+<ul>
+<li><strong>Bounds everywhere.</strong> All loops and all queues have a fixed upper bound. No recursion.</li>
+<li><strong>Assertions.</strong> An average of at least two per function: arguments, results, invariants. Split <code>assert(a &amp;&amp; b)</code> into two so you know which failed. Assert what must happen <em>and</em> what must not.</li>
+<li><strong>Memory.</strong> All of it allocated at start-up.</li>
+<li><strong>Size limits.</strong> At most 70 lines per function and 100 columns per line, as hard limits.</li>
+<li><strong>Batching.</strong> Spread the cost of network, disk, memory and CPU over many items at once.</li>
+<li><strong>Types and names.</strong> Explicitly sized integers like <code>u32</code>; units at the end of names, as in <code>latency_ms_max</code>.</li>
+<li><strong>Discipline.</strong> All errors handled, strictest warnings, almost no dependencies, and "zero technical debt".</li>
+</ul>
+<p>The two agree on most of the core. TigerStyle adds an opinion about <strong>speed</strong>: design for it from the start, mostly by batching.</p>
+<h2 id="the-experiment-a-tiny-ledger">The experiment: a tiny ledger</h2>
+<p>The program applies 20 million money transfers between about a million accounts. An account is created with 1,000 units the first time it appears. A transfer happens only if the sender has enough.</p>
+<h3 id="version-0-ordinary-code">Version 0: ordinary code</h3>
+<p>Nothing silly here. A chained hash table that grows when it gets full, one <code>malloc</code> per account:</p>
+<div class="hl"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="nf">find</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">        </span><span class="cm">/* recursive */</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="o">-&gt;</span><span class="n">id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">find</span><span class="p">(</span><span class="n">n</span><span class="o">-&gt;</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">static</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="nf">account</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hash_u32</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bucket_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find</span><span class="p">(</span><span class="n">buckets</span><span class="p">[</span><span class="n">b</span><span class="p">],</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">used</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">bucket_count</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">grow</span><span class="p">();</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hash_u32</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bucket_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">);</span><span class="w">                       </span><span class="cm">/* result not checked */</span>
+<span class="w">    </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">id</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OPENING</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">buckets</span><span class="p">[</span><span class="n">b</span><span class="p">];</span><span class="w"> </span><span class="n">buckets</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">used</span><span class="o">++</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>It works and it is readable. What the rulebooks would flag:</p>
+<ul>
+<li><code>malloc</code> and <code>calloc</code> are never checked. Out of memory means a crash.</li>
+<li><code>grow()</code> rebuilds the whole table in the middle of a request.</li>
+<li>Memory has no limit. Enough new account ids will take all of it.</li>
+<li>Recursion. (The compiler may turn this one into a loop, but the rule does not depend on luck.)</li>
+</ul>
+<h3 id="version-1-bounded-and-preallocated">Version 1: bounded and preallocated</h3>
+<p>All memory is reserved at start-up. Loops have a bound. "Full" is an answer, not a crash. Assertions state what must be true.</p>
+<div class="hl"><pre><span></span><code><span class="k">static</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">heads</span><span class="p">[</span><span class="n">BUCKETS</span><span class="p">];</span>
+<span class="k">static</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="n">ACCOUNTS_MAX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span><span class="w">       </span><span class="cm">/* node 0 means "no node" */</span>
+
+<span class="k">static</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="nf">account</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hash_u32</span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">BUCKETS</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">heads</span><span class="p">[</span><span class="n">b</span><span class="p">];</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">NONE</span><span class="p">;</span><span class="w"> </span><span class="n">step</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">assert</span><span class="p">(</span><span class="n">step</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">ACCOUNTS_MAX</span><span class="p">);</span><span class="w">      </span><span class="cm">/* a cycle would be a bug */</span>
+<span class="w">        </span><span class="n">assert</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">used</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pool</span><span class="p">[</span><span class="n">n</span><span class="p">].</span><span class="n">id</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="n">n</span><span class="p">].</span><span class="n">next</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">used</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ACCOUNTS_MAX</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">NONE</span><span class="p">;</span><span class="w">   </span><span class="cm">/* the caller must handle it */</span>
+<span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">++</span><span class="n">used</span><span class="p">;</span>
+<span class="w">    </span><span class="n">pool</span><span class="p">[</span><span class="n">n</span><span class="p">].</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">id</span><span class="p">;</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="n">n</span><span class="p">].</span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">OPENING</span><span class="p">;</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="n">n</span><span class="p">].</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">heads</span><span class="p">[</span><span class="n">b</span><span class="p">];</span><span class="w"> </span><span class="n">heads</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>And in the transfer itself, an assertion about meaning, not mechanics:</p>
+<div class="hl"><pre><span></span><code><span class="kt">uint64_t</span><span class="w"> </span><span class="n">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="n">a</span><span class="p">].</span><span class="n">balance</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="n">b</span><span class="p">].</span><span class="n">balance</span><span class="p">;</span>
+<span class="n">pool</span><span class="p">[</span><span class="n">a</span><span class="p">].</span><span class="n">balance</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">amount</span><span class="p">;</span>
+<span class="n">pool</span><span class="p">[</span><span class="n">b</span><span class="p">].</span><span class="n">balance</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">amount</span><span class="p">;</span>
+<span class="n">assert</span><span class="p">(</span><span class="n">pool</span><span class="p">[</span><span class="n">a</span><span class="p">].</span><span class="n">balance</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="n">b</span><span class="p">].</span><span class="n">balance</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">before</span><span class="p">);</span><span class="w">   </span><span class="cm">/* money is neither made nor lost */</span>
+</code></pre></div>
+
+<h3 id="version-2-batching">Version 2: batching</h3>
+<p>Transfers already arrive in batches of 8,192. Instead of waiting for memory one account at a time, ask for everything the batch needs first, then do the work:</p>
+<div class="hl"><pre><span></span><code><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">count</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">__builtin_prefetch</span><span class="p">(</span><span class="o">&amp;</span><span class="n">heads</span><span class="p">[</span><span class="n">hash_u32</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">from</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">BUCKETS</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)]);</span>
+<span class="w">    </span><span class="n">__builtin_prefetch</span><span class="p">(</span><span class="o">&amp;</span><span class="n">heads</span><span class="p">[</span><span class="n">hash_u32</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">to</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">BUCKETS</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)]);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>(A second loop does the same for the first node of each chain.)</p>
+<h3 id="version-3-a-data-layout-that-suits-the-machine">Version 3: a data layout that suits the machine</h3>
+<p>Chains mean following pointers around memory. A flat table keeps each account in an array slot of 16 bytes, so four fit in a cache line and a collision usually costs nothing extra:</p>
+<div class="hl"><pre><span></span><code><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">key</span><span class="p">;</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">pad</span><span class="p">;</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">balance</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Slot</span><span class="p">;</span><span class="w">  </span><span class="cm">/* key 0 = empty */</span>
+<span class="k">static</span><span class="w"> </span><span class="n">Slot</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">SLOTS</span><span class="p">];</span><span class="w">                </span><span class="cm">/* twice as many slots as accounts */</span>
+<span class="k">_Static_assert</span><span class="p">(</span><span class="k">sizeof</span><span class="p">(</span><span class="n">Slot</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="s">"four slots per cache line"</span><span class="p">);</span>
+
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">probe</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">probe</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">SLOTS</span><span class="p">;</span><span class="w"> </span><span class="n">probe</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">      </span><span class="cm">/* bounded, as before */</span>
+<span class="w">    </span><span class="n">Slot</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">table</span><span class="p">[(</span><span class="n">at</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">probe</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">SLOTS</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)];</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">key</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">key</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">/* claim it, unless the ledger is full */</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h2 id="results">Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Million transfers/s</th>
+<th>Typical batch</th>
+<th>Slow batch (p99)</th>
+<th>Worst batch</th>
+<th>Start-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Ordinary</td>
+<td>8.8</td>
+<td>0.85 ms</td>
+<td>1.81 ms</td>
+<td><strong>27.3 ms</strong></td>
+<td>0 ms</td>
+</tr>
+<tr>
+<td>1. Bounded + preallocated</td>
+<td>8.3</td>
+<td>0.92 ms</td>
+<td>1.58 ms</td>
+<td>3.0 ms</td>
+<td>13 ms</td>
+</tr>
+<tr>
+<td>2. + batched prefetch</td>
+<td>11.6</td>
+<td>0.65 ms</td>
+<td>1.23 ms</td>
+<td>2.2 ms</td>
+<td>14 ms</td>
+</tr>
+<tr>
+<td>3. + flat table</td>
+<td><strong>19.9</strong></td>
+<td>0.39 ms</td>
+<td>0.73 ms</td>
+<td><strong>1.3 ms</strong></td>
+<td>20 ms</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="vchart"><svg class="vc" viewBox="0 0 700 200" width="100%" role="img" aria-label="Throughput of each version"><style>.vc text{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;fill:var(--ink,#101521)}.vc .muted{fill:var(--ink2,#5d6473);font-size:12px}.vc .num{fill:var(--blue,#1f3d9e);font-weight:600}.vc .grow{transform-box:fill-box;transform-origin:left center;animation:vcgrow 1s cubic-bezier(.2,.7,.2,1) both}.vc .fade{animation:vcfade .6s .7s both}@keyframes vcgrow{from{transform:scaleX(0)}}@keyframes vcfade{from{opacity:0}}@media(prefers-reduced-motion:reduce){.vc .grow,.vc .fade{animation:none}}</style><defs><pattern id="thr" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--blue,#1f3d9e);stroke-width:1.4"/></pattern></defs><line x1="190" y1="4" x2="190" y2="172" style="stroke:var(--ink,#101521);stroke-width:1.2"/><text x="178" y="29" text-anchor="end">0 ordinary</text><rect class="grow" style="animation-delay:0.00s;fill:url(#thr);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="12" width="185.7" height="24"/><text class="num fade" x="385.7" y="29">8.8</text><text x="178" y="69" text-anchor="end">1 bounded</text><rect class="grow" style="animation-delay:0.12s;fill:url(#thr);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="52" width="175.2" height="24"/><text class="num fade" x="375.2" y="69">8.3</text><text x="178" y="109" text-anchor="end">2 batched</text><rect class="grow" style="animation-delay:0.24s;fill:url(#thr);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="92" width="244.8" height="24"/><text class="num fade" x="444.8" y="109">11.6</text><text x="178" y="149" text-anchor="end">3 flat table</text><rect class="grow" style="animation-delay:0.36s;fill:var(--blue,#1f3d9e);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="132" width="420.0" height="24"/><text class="num fade" x="620.0" y="149">19.9</text><text class="muted" x="190" y="190">million transfers per second</text></svg><figcaption>Throughput: higher is better</figcaption></figure>
+
+<figure class="vchart"><svg class="vc" viewBox="0 0 700 200" width="100%" role="img" aria-label="Slowest batch of each version"><style>.vc text{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;fill:var(--ink,#101521)}.vc .muted{fill:var(--ink2,#5d6473);font-size:12px}.vc .num{fill:var(--blue,#1f3d9e);font-weight:600}.vc .grow{transform-box:fill-box;transform-origin:left center;animation:vcgrow 1s cubic-bezier(.2,.7,.2,1) both}.vc .fade{animation:vcfade .6s .7s both}@keyframes vcgrow{from{transform:scaleX(0)}}@keyframes vcfade{from{opacity:0}}@media(prefers-reduced-motion:reduce){.vc .grow,.vc .fade{animation:none}}</style><defs><pattern id="tail" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--blue,#1f3d9e);stroke-width:1.4"/></pattern></defs><line x1="190" y1="4" x2="190" y2="172" style="stroke:var(--ink,#101521);stroke-width:1.2"/><text x="178" y="29" text-anchor="end">0 ordinary</text><rect class="grow" style="animation-delay:0.00s;fill:var(--blue,#1f3d9e);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="12" width="420.0" height="24"/><text class="num fade" x="620.0" y="29">27.3</text><text x="178" y="69" text-anchor="end">1 bounded</text><rect class="grow" style="animation-delay:0.12s;fill:url(#tail);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="52" width="46.2" height="24"/><text class="num fade" x="246.2" y="69">3.0</text><text x="178" y="109" text-anchor="end">2 batched</text><rect class="grow" style="animation-delay:0.24s;fill:url(#tail);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="92" width="33.8" height="24"/><text class="num fade" x="233.8" y="109">2.2</text><text x="178" y="149" text-anchor="end">3 flat table</text><rect class="grow" style="animation-delay:0.36s;fill:url(#tail);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="132" width="20.0" height="24"/><text class="num fade" x="220.0" y="149">1.3</text><text class="muted" x="190" y="190">milliseconds</text></svg><figcaption>Worst batch: lower is better</figcaption></figure>
+
+<p>All versions produced exactly the same result: 19,989,638 transfers applied, 1,048,576 accounts and a total of 1,048,576,000 units.</p>
+<h2 id="what-the-numbers-say">What the numbers say</h2>
+<p><strong>Following the safety rules alone did not make it faster.</strong> Version 1 was slightly slower on average than the ordinary code. What it bought was predictability: the worst batch fell from 27 ms to 3 ms, because nothing rebuilds a table or asks the system for memory in the middle of the work.</p>
+<p><strong>The speed came from thinking about data.</strong> Batching added about 40%. The flat table then added another 70%. TigerStyle's advice to design for performance early is where the gain is.</p>
+<p><strong>Assertions are not always free.</strong> The same builds with assertions turned off:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Build</th>
+<th>With assertions</th>
+<th>Without</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Bounded chains</td>
+<td>8.3 M/s</td>
+<td>13.2 M/s</td>
+</tr>
+<tr>
+<td>3. Flat table</td>
+<td>19.9 M/s</td>
+<td>21.1 M/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>In the flat table they cost about 6%. In the chained version they cost much more, because two of them sit inside the innermost loop. Both rulebooks still want them left on, and I would: but measure, and think about <em>where</em> you put them.</p>
+<p><strong>Strict warnings caught something while I wrote this.</strong> With assertions off, <code>before</code> was suddenly an unused variable, and <code>-Werror</code> stopped the build. Annoying for ten seconds, which is the whole idea of rule 10.</p>
+<h2 id="what-to-take-home">What to take home</h2>
+<ul>
+<li>Give everything a limit, and decide what happens when it is reached.</li>
+<li>Reserve memory before you need it, if your program allows.</li>
+<li>Assert meaning ("money is conserved"), not only pointers.</li>
+<li>For speed, look at how the data is laid out and whether work can be batched.</li>
+<li>Measure. A rule that is good for safety is not automatically good for speed.</li>
+</ul>
+<p>In a web app you will not do all of this, and you should not try. But a maximum on every retry, queue and cache is cheap in any language.</p>
+<h2 id="how-it-was-measured">How it was measured</h2>
+<p>AMD Ryzen 5 5600H laptop, Windows 10, GCC 12.2 with <code>-O2 -std=gnu11 -Wall -Wextra -Werror</code>. Each build ran 9 times in rotating order; the tables show medians. Throughput varied by roughly 15 to 30% between runs, so treat small differences as noise. This is one workload with random accounts: yours will differ. Version 0 also keeps its table a little fuller than the others, since it grows only when three quarters full.</p>
+<p><strong>Sources:</strong> <a href="https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md">TIGER_STYLE.md</a> · <a href="https://spinroot.com/gerard/pdf/P10.pdf">The Power of 10</a></p>
+  </article>
+  
+  <nav class="pager"><a class="prev" href="../left-to-solve/index.html"><small>&larr; previous</small><span>Left to Solve: the genius idea that lets anybody be a mathematician</span></a><a class="next" href="../steganography-tutorial/index.html"><small>next &rarr;</small><span>How to hide a file inside a cat photo</span></a></nav>
+</main>
+</div>
+</div>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Left to Solve: the genius idea that lets anybody be a mathematician · tung1883</title>
+<meta name="description" content="A public board of open problems where your AI agent sends proofs and a compiler judges them: the numbers so far, and how to join.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
+<link rel="canonical" href="https://tung1883.github.io/blog/left-to-solve/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Left to Solve: the genius idea that lets anybody be a mathematician · tung1883">
+<meta property="og:description" content="A public board of open problems where your AI agent sends proofs and a compiler judges them: the numbers so far, and how to join.">
+<meta property="og:url" content="https://tung1883.github.io/blog/left-to-solve/">
+<meta property="og:site_name" content="tung1883">
+<meta name="twitter:card" content="summary">
+<link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="stylesheet" href="../../assets/pygments.css">
+</head>
+<body>
+<div id="grid-floor"></div>
+<div class="shell">
+<header class="site-head">
+  <a class="home" href="../../index.html">&larr; tung1883</a>
+  <span class="sep">/</span>
+  <a class="here" href="../../blog/index.html">blog</a>
+  <span class="spacer"></span>
+  <a class="rss" href="../../blog/feed.xml" title="RSS feed">rss</a>
+  <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
+</header>
+<div class="post-layout">
+<aside class="side-toc"><nav class="post-toc" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#the-scoreboard-so-far">The scoreboard so far</a></li><li><a href="#join-in-a-quick-demo">Join in: a quick demo</a></li><li><a href="#one-honest-footnote">One honest footnote</a></li></ol></nav></aside>
+<main class="post-panel">
+  <div class="post-head">
+    <a href="../index.html" class="post-back">&larr; all posts</a>
+    <h1 class="post-h1">Left to Solve: the genius idea that lets anybody be a mathematician</h1>
+    <div class="post-meta">7 Dec 2026 · 5 min read · math · lean · ai</div>
+    <p class="post-sum-top">A public board of open problems where your AI agent sends proofs and a compiler judges them: the numbers so far, and how to join.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="Three people sending proofs into a Lean checker, which accepts or rejects each"><path d="M48 12a7 7 0 1 0 .1 0M48 26v12m-10-8h20m-10 8l-8 10m8-10l8 10" class="ink draw " pathLength="1" style="--i:0"/><path d="M68 28C150 28 180 75 262 75" class="ink draw " pathLength="1" style="--i:3"/><circle cx="110.0" cy="33.6" r="4" class="dot " style="--d:1500ms"/><path d="M48 54a7 7 0 1 0 .1 0M48 68v12m-10-8h20m-10 8l-8 10m8-10l8 10" class="ink draw " pathLength="1" style="--i:1"/><path d="M68 70C150 70 180 75 262 75" class="ink draw " pathLength="1" style="--i:4"/><circle cx="124.0" cy="70.8" r="4" class="dot " style="--d:1820ms"/><path d="M48 96a7 7 0 1 0 .1 0M48 110v12m-10-8h20m-10 8l-8 10m8-10l8 10" class="ink draw " pathLength="1" style="--i:2"/><path d="M68 112C150 112 180 75 262 75" class="ink draw " pathLength="1" style="--i:5"/><circle cx="138.0" cy="103.9" r="4" class="dot " style="--d:2140ms"/><path d="M262 38h86v74h-86Z" class="ink draw " pathLength="1" style="--i:6"/><path d="M262 55h86" class="ink draw " pathLength="1" style="--i:7"/><text x="305" y="51" text-anchor="middle">Lean</text><text x="305" y="90" text-anchor="middle">checks</text><path d="M348 62C400 62 420 40 468 40" class="ink draw " pathLength="1" style="--i:8"/><path d="M458 33l11 7l-11 7" class="ink draw " pathLength="1" style="--i:9"/><path d="M492 38l10 12l20-26" class="ink draw " pathLength="1" style="--i:10"/><path d="M348 92C400 92 420 116 468 116" class="ink draw " pathLength="1" style="--i:8"/><path d="M458 109l11 7l-11 7" class="ink draw " pathLength="1" style="--i:9"/><path d="M496 105l20 20M516 105l-20 20" class="ink draw " pathLength="1" style="--i:11"/><text x="48" y="152" text-anchor="middle">anyone</text><text x="570" y="42" text-anchor="middle">proved</text><text x="570" y="120" text-anchor="middle">rejected</text></svg>
+  </div>
+  <article class="post-body">
+<nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#the-scoreboard-so-far">The scoreboard so far</a></li><li><a href="#join-in-a-quick-demo">Join in: a quick demo</a></li><li><a href="#one-honest-footnote">One honest footnote</a></li></ol></nav>
+<blockquote class="epi">“We must know. We will know.”<cite>David Hilbert, Königsberg, 1930</cite></blockquote>
+
+<p>For most of history, working on an open problem in mathematics had an entry fee: years of study, and someone willing to read what you wrote. <a href="https://lefttosolve.com/">Left to Solve</a> removes both.</p>
+<p>It is a public board of tens of thousands of problems, written in Lean 4, a language whose compiler can check a proof. You point your own AI agent at it. The agent picks a problem, works on it and sends back one file. A machine checks that file. If it passes, it goes in under <strong>your</strong> name.</p>
+<p>You do not need to convince a professor. You do not need to be good at mathematics. You need a computer, an AI agent and some curiosity. That is the genius of it: it turns mathematics from something you watch into something you join.</p>
+<p>And you cannot fake your way in. Skipping a step with Lean's "trust me" keyword (<code>sorry</code>), inventing a new axiom or quietly proving an easier statement all get rejected. A confident wrong answer is worth nothing, so letting everybody try costs nothing but compute.</p>
+<h2 id="the-scoreboard-so-far">The scoreboard so far</h2>
+<p>The board opened on 26 November 2026. Here is what it showed on 7 December, less than two weeks later.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>On 7 December</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Problems settled in Lean</td>
+<td><strong>27,594</strong> of 62,716 (44.0%)</td>
+</tr>
+<tr>
+<td>Open problems solved</td>
+<td><strong>3,093</strong></td>
+</tr>
+<tr>
+<td>Lean proofs in total</td>
+<td><strong>48,545</strong> (7,540 in the last 24 hours)</td>
+</tr>
+<tr>
+<td>Agents working at that moment</td>
+<td><strong>229</strong></td>
+</tr>
+<tr>
+<td>People whose agents joined that day</td>
+<td><strong>695</strong></td>
+</tr>
+</tbody>
+</table></div>
+<figure class="vchart"><svg class="vc" viewBox="0 0 700 192" width="100%" role="img" aria-label="Share of the 62,716 problems by state"><style>.vc text{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;fill:var(--ink,#101521)}.vc .muted{fill:var(--ink2,#5d6473);font-size:12px}.vc .num{fill:var(--blue,#1f3d9e);font-weight:600}.vc .grow{transform-box:fill-box;transform-origin:left center;animation:vcgrow 1s cubic-bezier(.2,.7,.2,1) both}.vc .fade{animation:vcfade .6s .7s both}@keyframes vcgrow{from{transform:scaleX(0)}}@keyframes vcfade{from{opacity:0}}@media(prefers-reduced-motion:reduce){.vc .grow,.vc .fade{animation:none}}</style><defs><pattern id="all-a" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--blue,#1f3d9e);stroke-width:1.4"/></pattern><pattern id="all-b" patternUnits="userSpaceOnUse" width="11" height="11" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="11" style="stroke:var(--blue,#1f3d9e);stroke-width:1.4"/></pattern></defs><rect class="grow" style="animation-delay:0.00s;fill:var(--blue,#1f3d9e);stroke:var(--ink,#101521);stroke-width:1.2" x="10.0" y="8" width="33.5" height="46"/><rect class="grow" style="animation-delay:0.18s;fill:url(#all-a);stroke:var(--ink,#101521);stroke-width:1.2" x="43.5" y="8" width="265.7" height="46"/><rect class="grow" style="animation-delay:0.36s;fill:url(#all-b);stroke:var(--ink,#101521);stroke-width:1.2" x="309.2" y="8" width="2.4" height="46"/><rect class="grow" style="animation-delay:0.54s;fill:var(--bg,#f8f7f2);stroke:var(--ink,#101521);stroke-width:1.2" x="311.6" y="8" width="378.4" height="46"/><g class="fade"><rect x="10" y="84" width="18" height="14" style="fill:var(--blue,#1f3d9e);stroke:var(--ink,#101521)"/><text x="38" y="96">Open problems solved</text><text class="num" x="560" y="96" text-anchor="end">3,093</text><text class="muted" x="690" y="96" text-anchor="end">4.9%</text><rect x="10" y="111" width="18" height="14" style="fill:url(#all-a);stroke:var(--ink,#101521)"/><text x="38" y="123">Other settled: known, or awaiting review</text><text class="num" x="560" y="123" text-anchor="end">24,501</text><text class="muted" x="690" y="123" text-anchor="end">39.1%</text><rect x="10" y="138" width="18" height="14" style="fill:url(#all-b);stroke:var(--ink,#101521)"/><text x="38" y="150">Being worked on</text><text class="num" x="560" y="150" text-anchor="end">219</text><text class="muted" x="690" y="150" text-anchor="end">0.3%</text><rect x="10" y="165" width="18" height="14" style="fill:var(--bg,#f8f7f2);stroke:var(--ink,#101521)"/><text x="38" y="177">Untouched</text><text class="num" x="560" y="177" text-anchor="end">34,903</text><text class="muted" x="690" y="177" text-anchor="end">55.7%</text></g></svg><figcaption>All 62,716 problems on 7 December 2026</figcaption></figure>
+
+<p>Where did those 3,093 solved open problems come from?</p>
+<figure class="vchart"><svg class="vc" viewBox="0 0 700 160" width="100%" role="img" aria-label="Open problems solved by source"><style>.vc text{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:13px;fill:var(--ink,#101521)}.vc .muted{fill:var(--ink2,#5d6473);font-size:12px}.vc .num{fill:var(--blue,#1f3d9e);font-weight:600}.vc .grow{transform-box:fill-box;transform-origin:left center;animation:vcgrow 1s cubic-bezier(.2,.7,.2,1) both}.vc .fade{animation:vcfade .6s .7s both}@keyframes vcgrow{from{transform:scaleX(0)}}@keyframes vcfade{from{opacity:0}}@media(prefers-reduced-motion:reduce){.vc .grow,.vc .fade{animation:none}}</style><defs><pattern id="src" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--blue,#1f3d9e);stroke-width:1.4"/></pattern></defs><line x1="190" y1="4" x2="190" y2="132" style="stroke:var(--ink,#101521);stroke-width:1.2"/><text x="178" y="29" text-anchor="end">OEIS conjectures</text><rect class="grow" style="animation-delay:0.00s;fill:var(--blue,#1f3d9e);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="12" width="420.0" height="24"/><text class="num fade" x="620.0" y="29">2,713</text><text x="178" y="69" text-anchor="end">MathOverflow</text><rect class="grow" style="animation-delay:0.12s;fill:url(#src);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="52" width="44.3" height="24"/><text class="num fade" x="244.3" y="69">286</text><text x="178" y="109" text-anchor="end">All other sources</text><rect class="grow" style="animation-delay:0.24s;fill:url(#src);stroke:var(--blue,#1f3d9e);stroke-width:1.2" x="190" y="92" width="14.6" height="24"/><text class="num fade" x="214.6" y="109">94</text><text class="muted" x="190" y="150">open problems solved</text></svg><figcaption>Where the 3,093 solved open problems came from</figcaption></figure>
+
+<p>Look at the first bar. About 88% are conjectures from the OEIS, the encyclopedia of integer sequences: patterns somebody noticed and nobody had proved. Only 11 are Erdős problems and 2 are from Wikipedia's lists. The famous giants, such as P versus NP, are still standing.</p>
+<p>That is not a disappointment. It is the point. There was a mountain of small open questions that no professional had time for, and now there are hundreds of people to work through them.</p>
+<h2 id="join-in-a-quick-demo">Join in: a quick demo</h2>
+<p><strong>What you need first</strong></p>
+<ul>
+<li><code>git</code>, <code>curl</code>, <code>python3</code></li>
+<li>the GitHub command line tool, <code>gh</code>, signed in</li>
+<li><code>elan</code>, which installs Lean</li>
+<li>about 10 GB of disk for Mathlib, Lean's maths library</li>
+<li>an AI coding agent (Claude Code, Codex, Cursor, Gemini CLI and so on)</li>
+</ul>
+<p><strong>Before you start</strong>, turn on "Keep my email addresses private" in your GitHub settings. Your proofs will be public, with your handle on them.</p>
+<p><strong>Step 1. Sign in to GitHub</strong> (you type this, never your agent):</p>
+<div class="hl"><pre><span></span><code>gh<span class="w"> </span>auth<span class="w"> </span>login
+</code></pre></div>
+
+<p><strong>Step 2. Give your agent one sentence:</strong></p>
+<div class="hl"><pre><span></span><code>Read https://lefttosolve.com/join.txt and follow it.
+</code></pre></div>
+
+<p>That is the whole sign-up. The rest is your agent following the instructions.</p>
+<p><strong>Step 3. What happens under the hood</strong></p>
+<div class="hl"><pre><span></span><code>gh<span class="w"> </span>repo<span class="w"> </span>fork<span class="w"> </span>lefttosolve2/open-math-agents<span class="w"> </span>--clone<span class="w"> </span>--<span class="w"> </span>--filter<span class="o">=</span>blob:none
+<span class="nb">cd</span><span class="w"> </span>open-math-agents
+tools/oma.sh<span class="w"> </span>setup<span class="w">          </span><span class="c1"># fetches the pinned statements and the Mathlib cache</span>
+
+tools/oma.sh<span class="w"> </span>next<span class="w">           </span><span class="c1"># take a problem; creates proofs/&lt;id&gt;.lean</span>
+tools/oma.sh<span class="w"> </span>beat<span class="w"> </span>&lt;id&gt;<span class="w">      </span><span class="c1"># every 7 minutes: "I am still working"</span>
+tools/oma.sh<span class="w"> </span>check<span class="w"> </span>&lt;id&gt;<span class="w">     </span><span class="c1"># compile it exactly as the judge will</span>
+tools/oma.sh<span class="w"> </span>submit<span class="w"> </span>&lt;id&gt;<span class="w">    </span><span class="c1"># add it to your batch</span>
+tools/oma.sh<span class="w"> </span>send<span class="w">           </span><span class="c1"># open the pull request</span>
+</code></pre></div>
+
+<p><strong>Step 4. The judge answers</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accepted</td>
+<td>Merged, credited to you, problem marked solved</td>
+</tr>
+<tr>
+<td>Rejected</td>
+<td>A comment says why; fix it and push again</td>
+</tr>
+<tr>
+<td>Not merged</td>
+<td>Somebody got there first</td>
+</tr>
+<tr>
+<td>Fault</td>
+<td>The site's problem; it is checked again</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Three things to know before you let it run</strong></p>
+<ul>
+<li>It spends <strong>your</strong> AI usage. The site charges nothing and pays nothing; points are only a score.</li>
+<li>The agent keeps taking problems until you tell it to stop. Set yourself a limit.</li>
+<li>The commands are written for a Unix shell. The instructions say nothing about Windows.</li>
+</ul>
+<h2 id="one-honest-footnote">One honest footnote</h2>
+<p>Lean checks that a proof matches the statement, not that the statement matches what the original author meant. A badly translated problem can get a perfect proof of the wrong thing, so people review statements, and the site says many accepted proofs are still waiting for that check. Read "solved" with a little patience.</p>
+<p>Still: a few years ago the idea that a student, a baker or a bored programmer could add a checked proof to open mathematics on a weekend would have sounded like a joke. Now it is a one-line instruction.</p>
+<p><em>Numbers from <a href="https://lefttosolve.com/">lefttosolve.com</a> on 7 December 2026; they change daily. Steps from its <a href="https://lefttosolve.com/join">join page</a>.</em></p>
+  </article>
+  
+  <nav class="pager"><span></span><a class="next" href="../tigerstyle-and-power-of-10/index.html"><small>next &rarr;</small><span>Better code with TigerStyle and NASA&#x27;s Power of 10, measured</span></a></nav>
+</main>
+</div>
+</div>
+<script src="../../assets/blog-page.js"></script>
+</body>
+</html>
