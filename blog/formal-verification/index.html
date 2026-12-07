@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Formal verification in 2026: from models to proofs · tung1883</title>
 <meta name="description" content="Model checking, SMT-based and proof-assistant verification, a real Quint model, where Rust and AWS use it today, and what AI changes. Up to date as of late 2026.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
 <link rel="canonical" href="https://tung1883.github.io/blog/formal-verification/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Formal verification in 2026: from models to proofs · tung1883">
@@ -13,7 +14,9 @@
 <meta property="og:site_name" content="tung1883">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
-<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/blog.css">
 <link rel="stylesheet" href="../../assets/pygments.css">
 </head>
@@ -35,9 +38,13 @@
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">Formal verification in 2026: from models to proofs</h1>
     <div class="post-meta">22 Nov 2026 · 26 min read · formal methods · quint · lean · rust</div>
+    <p class="post-sum-top">Model checking, SMT-based and proof-assistant verification, a real Quint model, where Rust and AWS use it today, and what AI changes. Up to date as of late 2026.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="A state graph whose every state is checked, with the bad state walled off"><path d="M76 69L154 41m-6 7L154 41l-9 -2" class="ink draw " pathLength="1" style="--i:0"/><path d="M76 81L154 109m-9 2L154 109l-6 -7" class="ink draw " pathLength="1" style="--i:1"/><path d="M186 40L284 70m-9 2L284 70l-6 -7" class="ink draw " pathLength="1" style="--i:2"/><path d="M186 110L284 80m-6 7L284 80l-9 -2" class="ink draw " pathLength="1" style="--i:3"/><path d="M316 70L404 40m-6 7L404 40l-9 -2" class="ink draw " pathLength="1" style="--i:4"/><path d="M316 80L404 110m-9 2L404 110l-6 -7" class="ink draw " pathLength="1" style="--i:5"/><path d="M420 52L420 98m-5 -8L420 98l5 -8" class="ink draw " pathLength="1" style="--i:6"/><path d="M45 75a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:0"/><circle cx="60.0" cy="75.0" r="6" class="dot " style="--d:1200ms"/><path d="M155 35a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:1"/><circle cx="170.0" cy="35.0" r="6" class="dot " style="--d:1460ms"/><path d="M155 115a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:2"/><circle cx="170.0" cy="115.0" r="6" class="dot " style="--d:1720ms"/><path d="M285 75a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:3"/><circle cx="300.0" cy="75.0" r="6" class="dot " style="--d:1980ms"/><path d="M405 35a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:4"/><circle cx="420.0" cy="35.0" r="6" class="dot " style="--d:2240ms"/><path d="M405 115a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:5"/><circle cx="420.0" cy="115.0" r="6" class="dot " style="--d:2500ms"/><path d="M510 20V130" class="ink draw " pathLength="1" style="--i:7"/><path d="M550 75a24 24 0 1 0 48 0a24 24 0 1 0-48 0M561 64l26 22M587 64l-26 22" class="ink draw " pathLength="1" style="--i:8"/><text x="574" y="128" text-anchor="middle">unreachable</text></svg>
   </div>
   <article class="post-body">
 <nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-what-formal-verification-actually-is">1. What formal verification actually is</a></li><li><a href="#2-technique-1-model-checking">2. Technique 1: model checking</a></li><li><a href="#3-a-worked-example-a-lost-update-found-and-fixed-with-quint">3. A worked example: a lost update, found and fixed with Quint</a></li><li><a href="#4-technique-2-deductive-and-auto-active-verification">4. Technique 2: deductive and auto-active verification</a></li><li><a href="#5-technique-3-proof-assistants">5. Technique 3: proof assistants</a></li><li><a href="#6-technique-4-verifying-rust">6. Technique 4: verifying Rust</a></li><li><a href="#7-where-the-field-stands-late-2026">7. Where the field stands (late 2026)</a></li><li><a href="#8-ai-changes-the-economics-and-the-risk">8. AI changes the economics (and the risk)</a></li><li><a href="#9-limits-and-failure-modes">9. Limits and failure modes</a></li><li><a href="#10-how-to-start">10. How to start</a></li><li><a href="#11-summary">11. Summary</a></li><li><a href="#sources">Sources</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<blockquote class="epi">“Beware of bugs in the above code; I have only proved it correct, not tried it.”<cite>Donald Knuth, memo to Peter van Emde Boas, 1977</cite></blockquote>
+
 <p>Testing, however clever, <strong>samples</strong> behaviour: it runs the program on some inputs and some schedules and tells you those were fine. <strong>Formal verification</strong> takes a different bet. You write down, in a precise mathematical language, what the system is supposed to do, and a tool checks that the claim holds for <strong>all</strong> behaviours the description allows, not just the ones you tried.</p>
 <p>That sounds like a research topic, and for decades it mostly was. In the last few years it has moved: major companies verify production code, the Rust standard library is the subject of a community verification effort, proof assistants like Lean have grown large ecosystems, and large language models have made writing proofs plausible for the first time. This post explains what formal verification is, how each major technique works (with runnable examples), a worked model you can run yourself, where the field stands as of late 2026, what AI changes, and the honest limits.</p>
 <p>A note on sources: the state-of-the-art sections draw on papers and posts published in 2025-2026. Preprints, company blogs and benchmark numbers move quickly, so I link each claim and mark which ones are the authors' own results rather than independent confirmation.</p>
@@ -48,22 +55,16 @@
 <li><strong>System</strong> (or <strong>model</strong>): the thing being checked, either the real code or an abstraction of it.</li>
 <li><strong>Verification</strong>: a tool, or a proof you construct and a tool checks, that the system satisfies the specification in every possible execution.</li>
 </ul>
-<pre class="mermaid">flowchart LR
-    SPEC[Specification: what must hold] --&gt; CHECK{Checker}
-    SYS[System or model: what it does] --&gt; CHECK
-    CHECK -- all behaviours satisfy it --&gt; OK[Verified]
-    CHECK -- some behaviour violates it --&gt; CE[Counterexample: a concrete failing execution]</pre>
+<pre class="mermaid" data-icons="{&quot;SPEC&quot;: &quot;M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6&quot;, &quot;SYS&quot;: &quot;M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3&quot;, &quot;OK&quot;: &quot;M4 13l5 5L20 6&quot;}">flowchart LR
+    SPEC[&quot;&amp;nbsp;&lt;br/&gt;Specification&quot;] --&gt; CHECK{Checker}
+    SYS[&quot;&amp;nbsp;&lt;br/&gt;Model&quot;] --&gt; CHECK
+    CHECK -- all pass --&gt; OK[&quot;&amp;nbsp;&lt;br/&gt;Verified&quot;]
+    CHECK -- one fails --&gt; CE[Counterexample]</pre>
 
 <p>The counterexample is half the value. A model checker does not just say "no"; it hands you the exact sequence of steps that breaks the property, which is often the first time anyone realises the bug is possible.</p>
 <h3 id="the-assurance-ladder">The assurance ladder</h3>
 <p>Formal methods are not one thing. They are a ladder, and each rung trades effort for strength:</p>
-<pre class="mermaid">flowchart BT
-    A[&quot;Types: wrong programs do not compile&quot;] --&gt; B[&quot;Tests: sampled behaviours&quot;]
-    B --&gt; C[&quot;Property-based tests and fuzzing: generated behaviours&quot;]
-    C --&gt; D[&quot;Bounded model checking: all behaviours up to a size bound&quot;]
-    D --&gt; E[&quot;Model checking of a design: all states of a model&quot;]
-    E --&gt; F[&quot;Auto-active verification (SMT): proofs of code, mostly automatic&quot;]
-    F --&gt; G[&quot;Interactive proof: machine-checked proofs, full human guidance&quot;]</pre>
+<figure class="stairs"><ol style="--n:7"><li style="--k:6"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Interactive proof</b></li><li style="--k:5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>SMT verification</b></li><li style="--k:4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Model checking</b></li><li style="--k:3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Bounded checking</b></li><li style="--k:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Property tests, fuzzing</b></li><li style="--k:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Tests</b><span>sampled behaviours</span></li><li style="--k:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><b>Types</b></li></ol><figcaption>higher rung: more effort, stronger guarantee</figcaption></figure>
 
 <p>You do not have to climb to the top. Most real value comes from picking the <em>lowest rung that rules out the bug you fear</em>, and using the higher rungs only for the small core where a mistake is catastrophic: consensus protocols, memory allocators, cryptography, authorisation rules, file-system commit paths.</p>
 <h3 id="vocabulary-you-need">Vocabulary you need</h3>
@@ -112,7 +113,7 @@
 <p>That last distinction is the most important in the whole subject, and the limits section returns to it.</p>
 <h2 id="2-technique-1-model-checking">2. Technique 1: model checking</h2>
 <p>A <strong>model checker</strong> takes a description of a system as a state machine (variables, an initial state, and the steps that may happen), plus properties, and explores <strong>every reachable state</strong>. If a state violates an invariant, it prints the path to it.</p>
-<pre class="mermaid">stateDiagram-v2
+<pre class="mermaid" data-icons="{}">stateDiagram-v2
     [*] --&gt; S0
     S0 --&gt; S1: action a
     S0 --&gt; S2: action b
@@ -137,15 +138,15 @@
 <h2 id="3-a-worked-example-a-lost-update-found-and-fixed-with-quint">3. A worked example: a lost update, found and fixed with Quint</h2>
 <p>The smallest interesting concurrency bug is the <strong>lost update</strong>. Two processes each want to add 1 to a shared counter. Each one <em>reads</em> the value and then <em>writes</em> back value + 1. If both read before either writes, both write the same number, and one increment disappears.</p>
 <p>The property in plain English: <strong>once both processes are done, the counter is 2.</strong></p>
-<pre class="mermaid">sequenceDiagram
+<pre class="mermaid" data-icons="{}">sequenceDiagram
     participant P1 as Process 1
-    participant X as Counter x (starts at 0)
+    participant X as x = 0
     participant P2 as Process 2
     P1-&gt;&gt;X: read (sees 0)
     P2-&gt;&gt;X: read (sees 0)
     P1-&gt;&gt;X: write 0 + 1 = 1
     P2-&gt;&gt;X: write 0 + 1 = 1
-    Note over X: Final value is 1, not 2: one update was lost</pre>
+    Note over X: x = 1: lost update</pre>
 
 <p>A test would have to get the scheduler to pick exactly this interleaving. A model checker tries all of them. In Quint, the system is a state machine: <strong>variables</strong>, an <code>init</code> action, and the <strong>actions</strong> (steps) that may happen in any order, with <code>nondet</code> choosing which process moves:</p>
 <div class="hl"><pre><span></span><code>module counter {
@@ -238,11 +239,11 @@ npx<span class="w"> </span>@informalsystems/quint@0.33.1<span class="w"> </span>
 <li><strong>Termination measures</strong> (<code>decreases</code>): a quantity that strictly shrinks each iteration, so the loop ends.</li>
 </ul>
 <p>From those, the tool generates <strong>verification conditions</strong>: logical formulas that must be valid for the code to be correct. It hands them to an <strong>SMT solver</strong> (Z3 and friends), an automated theorem prover for formulas over integers, arrays, sets and so on. Because the solver does the proof search, this style is called <strong>auto-active</strong>: you write the annotations, the machine does the rest. When the solver fails, you add a lemma or a stronger invariant until it succeeds.</p>
-<pre class="mermaid">flowchart LR
-    CODE[&quot;Code + requires / ensures / invariant annotations&quot;] --&gt; VCG[Verification-condition generator]
+<pre class="mermaid" data-icons="{&quot;CODE&quot;: &quot;M9 7l-5 5 5 5M15 7l5 5-5 5&quot;, &quot;VCG&quot;: &quot;M13 2L5 14h6l-1 8 9-13h-6Z&quot;, &quot;OK&quot;: &quot;M4 13l5 5L20 6&quot;}">flowchart LR
+    CODE[&quot;&amp;nbsp;&lt;br/&gt;Annotated code&quot;] --&gt; VCG[&quot;&amp;nbsp;&lt;br/&gt;VC generator&quot;]
     VCG --&gt; SMT[&quot;SMT solver (e.g. Z3)&quot;]
-    SMT -- proved --&gt; OK[Verified]
-    SMT -- failed or unknown --&gt; HELP[&quot;Add a lemma or stronger invariant, retry&quot;]
+    SMT -- proved --&gt; OK[&quot;&amp;nbsp;&lt;br/&gt;Verified&quot;]
+    SMT -- failed or unknown --&gt; HELP[&quot;Add lemma, retry&quot;]
     HELP --&gt; CODE</pre>
 
 <p><strong>Dafny</strong> is the best-known language built for this. Here is binary search with its full specification:</p>
@@ -411,13 +412,7 @@ npx<span class="w"> </span>@informalsystems/quint@0.33.1<span class="w"> </span>
 <blockquote>
 <p><strong>A checker does not care who wrote the proof.</strong> An LLM can hallucinate, but it cannot make a false statement pass a sound proof checker. The kernel (or the SMT solver and its verifier) is the trust anchor, so you can use a probabilistic, untrusted generator with a deterministic, trusted verifier.</p>
 </blockquote>
-<pre class="mermaid">flowchart LR
-    H[Human: intent in plain language] --&gt; SPEC[Formal specification, human-reviewed]
-    SPEC --&gt; LLM[LLM proposes code and proof]
-    LLM --&gt; CHK{Verifier: Lean kernel / Dafny / Verus}
-    CHK -- rejected, with error messages --&gt; LLM
-    CHK -- accepted --&gt; OUT[Code proven to meet the spec]
-    SPEC -. the human must still trust this part .-&gt; OUT</pre>
+<figure class="ed-fig"><svg class="ed ed-a" viewBox="2 -18 714 222" width="714" height="222"><defs><marker id="arr-20b4d3fa970e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ed-arrow"></path></marker></defs><path class="ed-edge" d="M84.5 91.58669826168521Q119.26597626411967 94.68144971782814 158.5 91.99840982977157" marker-end="url(#arr-20b4d3fa970e)"></path><path class="ed-edge" d="M277.80739908254753 70.5Q305.08979263028016 53.82924779430461 370.5 54.167602595613936" marker-end="url(#arr-20b4d3fa970e)"></path><path class="ed-edge" d="M489.5 68.39090909090909Q527.534312805107 103.46212149660329 615.4313743897859 60.68484791588434" marker-end="url(#arr-20b4d3fa970e)"></path><path class="ed-edge" d="M619.60957804049 36.678421624933534Q554.6203642256348 -17.659363162526056 487.5724127709117 30.5" marker-end="url(#arr-20b4d3fa970e)"></path><path class="ed-edge" d="M637.1307430021454 74.37862422465487Q614.6683040781185 156.16280766737123 555 151.49557715633344" marker-end="url(#arr-20b4d3fa970e)"></path><path class="ed-edge dashed" d="M251.89650753932182 109.5Q360.8466031783022 204.44563736773887 445 170.8767307984556" marker-end="url(#arr-20b4d3fa970e)"></path><g class="ed-node" data-node="H" transform="translate(50,90)"><rect class="ed-shape" x="-34.5" y="-19.5" width="69" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Intent</tspan></text></g><g class="ed-node" data-node="SPEC" transform="translate(220,90)"><rect class="ed-shape" x="-61.5" y="-19.5" width="123" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Reviewed spec</tspan></text></g><g class="ed-node" data-node="LLM" transform="translate(430,50)"><rect class="ed-shape" x="-59.5" y="-19.5" width="119" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">LLM proposes</tspan></text></g><g class="ed-node" data-node="CHK" transform="translate(650,50)"><path class="ed-shape" d="M0 -32.5L51.5 0L0 32.5L-51.5 0Z"></path><text text-anchor="middle"><tspan x="0" y="5">Verifier</tspan></text></g><g class="ed-node" data-node="OUT" transform="translate(500,170)"><rect class="ed-shape" x="-55" y="-19.5" width="110" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Proven code</tspan></text></g><g class="ed-label" data-edge="3" transform="translate(554.1056798156678,7.964923824970356)"><rect x="-33.04166603088379" y="-11" width="66.08333206176758" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">rejected</text></g><g class="ed-label" data-edge="4" transform="translate(605.3668377895956,134.5499541789327)"><rect x="-35.92708396911621" y="-11" width="71.85416793823242" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">accepted</text></g><g class="ed-label" data-edge="5" transform="translate(354.64742847398156,172.31700138348333)"><rect x="-30.30208396911621" y="-11" width="60.60416793823242" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">trusted</text></g></svg></figure>
 
 <p>The loop (propose, check, read the error, repair) is exactly what coding agents do well. The measurements so far, with the caveats the authors themselves give:</p>
 <ul>
@@ -467,18 +462,7 @@ npx<span class="w"> </span>@informalsystems/quint@0.33.1<span class="w"> </span>
 </ol>
 <h2 id="10-how-to-start">10. How to start</h2>
 <p>A practical path that rewards you at each step, so you can stop when the marginal gain is not worth it:</p>
-<pre class="mermaid">flowchart TD
-    A[&quot;1. Make invalid states unrepresentable with types (enums, newtypes, NonZero, typestate)&quot;] --&gt; B[&quot;2. Property-based tests and a fuzzer on every parser and codec&quot;]
-    B --&gt; C{&quot;Is there a concurrent or distributed protocol where interleavings matter?&quot;}
-    C -- yes --&gt; D[&quot;3. Model it in Quint or TLA+; check invariants; keep an &#x27;unfixed&#x27; variant to prove the check can fail&quot;]
-    C -- no --&gt; E
-    D --&gt; E{&quot;Unsafe code, arithmetic edge cases, or panics in a critical path?&quot;}
-    E -- yes --&gt; F[&quot;4. Add Kani proof harnesses in CI&quot;]
-    E -- no --&gt; G
-    F --&gt; G{&quot;A small, critical algorithm or policy engine?&quot;}
-    G -- yes --&gt; H[&quot;5. Specify and verify it in Dafny, Verus or Lean; use AI to draft proofs, the checker to accept them&quot;]
-    G -- no --&gt; Z[Stop here: you already have strong assurance]
-    H --&gt; Z</pre>
+<ol class="steps cards"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Types</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><div><b>Property tests, fuzzing</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Concurrency matters?</b><span><em>yes</em>model in Quint / TLA+</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6Z"/></svg><div><b>Critical unsafe code?</b><span><em>yes</em>add Kani in CI</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Small critical core?</b><span><em>yes</em>prove in Dafny / Lean</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><div><b>Done</b></div></li></ol>
 
 <p>What to verify first, in order of return on effort:</p>
 <div class="table-wrap"><table>
@@ -566,7 +550,6 @@ npx<span class="w"> </span>@informalsystems/quint@0.33.1<span class="w"> </span>
 </main>
 </div>
 </div>
-<script src="../../assets/wallpaper.js"></script>
 <script src="../../assets/blog-page.js"></script>
 </body>
 </html>

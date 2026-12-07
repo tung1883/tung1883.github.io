@@ -1,3 +1,5 @@
+<blockquote class="epi">“The biggest lesson that can be read from 70 years of AI research is that general methods that leverage computation are ultimately the most effective, and by a large margin.”<cite>Rich Sutton, <em>The Bitter Lesson</em>, 2019</cite></blockquote>
+
 A large language model is, mechanically, a function that takes a sequence of integers (tokens) and returns a probability distribution over the next one. Everything else you see, from chat to code completion to autonomous agents, is machinery built around that single function call, repeated thousands of times.
 
 This series is about that machinery in three layers, from the bottom up:
@@ -17,7 +19,7 @@ flowchart LR
     T["'Unbelievably fast inference'"] --> TOK["Tokenizer (BPE)"]
     TOK --> P["['Un', 'believ', 'ably', ' fast', ' inference']"]
     P --> IDS["[3118, 29142, 2606, 5409, 49669]"]
-    IDS --> M["Model: embeddings, transformer layers, logits"]
+    IDS --> M["Model: layers to logits"]
 ```
 
 The consequences are practical:
@@ -32,22 +34,22 @@ Most current LLMs are **decoder-only transformers**. The input tokens flow throu
 
 ```mermaid
 flowchart TB
-    TOK["Token ids: [t1, t2, ..., tn]"] --> EMB["Embedding lookup: each id becomes a vector of size d_model"]
+    TOK["Token ids: [t1, t2, ..., tn]"] --> EMB["Embed: id to vector"]
     EMB --> L1["Layer 1"]
     L1 --> L2["Layer 2"]
     L2 --> DOTS["..."]
     DOTS --> LN["Layer N"]
     LN --> NORM["Final normalisation"]
-    NORM --> HEAD["Output projection (unembedding): vector to a score for every vocabulary token"]
-    HEAD --> SM["Softmax: scores to probabilities"]
-    SM --> SAMPLE["Sample or pick the next token"]
+    NORM --> HEAD["Unembed: score per token"]
+    HEAD --> SM["Softmax"]
+    SM --> SAMPLE["Pick next token"]
     subgraph Layer["Inside one layer"]
         direction TB
         X["Input x"] --> N1["Normalise"]
         N1 --> ATT["Self-attention"]
-        ATT --> ADD1["Add residual: x + attention output"]
+        ATT --> ADD1["Add residual"]
         ADD1 --> N2["Normalise"]
-        N2 --> MLP["Feed-forward network (MLP)"]
+        N2 --> MLP["MLP"]
         MLP --> ADD2["Add residual"]
     end
 ```
@@ -92,12 +94,12 @@ In a **decoder** the attention is **causal**: position `i` may only look at posi
 
 ```mermaid
 flowchart LR
-    H["Hidden states (n positions)"] --> WQ["x W_Q = Q"]
+    H["Hidden states"] --> WQ["x W_Q = Q"]
     H --> WK["x W_K = K"]
     H --> WV["x W_V = V"]
     WQ --> S["scores = Q Kᵀ / √d_head (n x n)"]
     WK --> S
-    S --> MASK["causal mask: block future positions"]
+    S --> MASK["causal mask"]
     MASK --> SMX["softmax per row"]
     SMX --> OUT["scores x V = output"]
     WV --> OUT
@@ -113,11 +115,11 @@ So we **cache every past token's K and V** (the **KV cache**), and each new toke
 sequenceDiagram
     participant E as Engine
     participant C as KV cache (GPU memory)
-    E->>C: Prefill: compute K,V for all n prompt tokens and store them
+    E->>C: Prefill: store K,V
     E-->>E: Predict token n+1
     loop For each new token
-        E->>C: Read all stored K,V (n entries)
-        E->>E: Compute Q,K,V for the new token only
+        E->>C: Read K,V
+        E->>E: Compute new Q,K,V
         E->>C: Append the new K,V
         E-->>E: Predict the next token
     end
@@ -152,11 +154,11 @@ sequenceDiagram
     participant U as User
     participant G as GPU
     U->>G: Prompt of n tokens
-    Note over G: PREFILL: all n tokens processed in parallel (big matrix multiplies)
-    G-->>U: First output token (time to first token, TTFT)
-    loop Until stop token or limit
-        Note over G: DECODE: one token per step, reading all weights and the KV cache
-        G-->>U: Next token (time per output token, TPOT)
+    Note over G: PREFILL: all at once
+    G-->>U: First token (TTFT)
+    loop Until stop
+        Note over G: DECODE: one per step
+        G-->>U: Next token (TPOT)
     end
 ```
 

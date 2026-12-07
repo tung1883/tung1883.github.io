@@ -3,334 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" type="image/png" href="assets/pepe-logo.png">
+<link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <title>tung1883/home</title>
-<style>
-:root{
-  --bg:#000;
-  --panel:rgba(18,20,18,0.6);
-  --panel2:rgba(24,27,24,0.68);
-  --fg:#f0f0f0;
-  --dim:#888;
-  --dim2:#666;
-  --accent:#64d2ff;
-  --err:#ff5f57;
-  --warn:#febc2e;
-  --ok:#28c840;
-  --border:#333;
-}
-:root[data-theme="light"]{
-  --bg:#f4f4f2;
-  --panel:rgba(255,255,255,0.72);
-  --panel2:rgba(234,234,230,0.8);
-  --fg:#1a1a1a;
-  --dim:#555;
-  --dim2:#888;
-  --accent:#0077c2;
-  --err:#d9342b;
-  --warn:#b4860b;
-  --ok:#1a8f3c;
-  --border:#d6d6d2;
-}
-*{box-sizing:border-box;}
-html,body{
-  margin:0;
-  background:var(--bg);
-  color:var(--fg);
-  font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
-  font-size:14px;
-  line-height:1.6;
-}
-body{
-  padding:40px 16px 80px;
-}
-.layout{
-  position:relative;
-  z-index:1;
-  display:flex;
-  align-items:flex-start;
-  gap:32px;
-  max-width:1180px;
-  margin:0 auto;
-}
-.content{flex:1;min-width:0;max-width:860px;}
-.toc{
-  width:130px;
-  flex-shrink:0;
-  position:sticky;
-  top:40px;
-  font-size:12px;
-}
-.toc .root{
-  display:block;
-  color:var(--fg);
-  font-weight:600;
-  border-bottom:none;
-  margin-bottom:6px;
-}
-.toc .root:hover{color:var(--accent);}
-.toc .root.active{color:var(--accent);}
-.toc a.leaf{
-  display:block;
-  color:var(--dim);
-  border-bottom:none;
-  padding:3px 0;
-  white-space:pre;
-}
-.toc a.leaf .branch{color:var(--dim2);}
-.toc a.leaf:hover{color:var(--fg);}
-.toc a.leaf.active{color:var(--accent);}
-.toc a.leaf.active .branch{color:var(--accent);}
-@media (max-width:900px){
-  .toc{display:none;}
-}
-.social{
-  width:130px;
-  flex-shrink:0;
-  position:sticky;
-  top:40px;
-  font-size:12px;
-}
-.social .root{
-  display:block;
-  color:var(--fg);
-  font-weight:600;
-  border-bottom:none;
-  margin-bottom:6px;
-}
-.social a.leaf{
-  display:block;
-  color:var(--dim);
-  border-bottom:none;
-  padding:3px 0;
-  white-space:pre;
-}
-.social a.leaf .branch{color:var(--dim2);}
-.social a.leaf:hover{color:var(--accent);}
-.social-icon{vertical-align:-2px;margin-right:4px;}
-@media (max-width:1100px){
-  .social{display:none;}
-}
-a{color:var(--accent);text-decoration:none;border-bottom:1px solid transparent;}
-a:hover{border-bottom-color:var(--accent);}
-
-.window{
-  background:var(--panel);
-  backdrop-filter:blur(8px);
-  -webkit-backdrop-filter:blur(8px);
-  border:1px solid var(--border);
-  border-radius:8px;
-  overflow:hidden;
-  margin-bottom:28px;
-}
-.titlebar{
-  background:var(--panel2);
-  padding:10px 14px;
-  display:flex;
-  align-items:center;
-  gap:16px;
-  border-bottom:1px solid var(--border);
-}
-.dots{display:flex;gap:7px;}
-.dots span{width:11px;height:11px;border-radius:50%;display:block;}
-.dots .c1{background:#ff5f57;}
-.dots .c2{background:#febc2e;}
-.dots .c3{background:#28c840;}
-.titlebar .name{color:var(--dim);font-size:12px;margin:0 auto;display:inline-flex;align-items:center;gap:5px;}
-.ghostty-icon{width:14px;height:14px;border-radius:3px;vertical-align:-2px;}
-#theme-toggle{
-  background:none;
-  border:1px solid var(--border);
-  color:var(--dim);
-  border-radius:4px;
-  width:22px;
-  height:22px;
-  font-size:12px;
-  line-height:1;
-  cursor:pointer;
-  flex-shrink:0;
-}
-#theme-toggle:hover{color:var(--accent);border-color:var(--accent);}
-
-.neofetch{display:flex;gap:28px;align-items:center;flex-wrap:wrap;padding:8px 0 14px;}
-.neofetch pre{color:var(--accent);line-height:1.15;font-size:11px;margin:0;flex-shrink:0;}
-.nf-logo{width:88px;height:88px;border-radius:50%;flex-shrink:0;}
-.neofetch .nf-info{min-width:220px;}
-.neofetch .nf-info div{margin:0 0 2px;}
-.nf-key{color:var(--ok);font-weight:600;}
-.nf-name{color:var(--fg);font-weight:700;font-size:16px;margin-bottom:6px !important;}
-.nf-tech{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
-.nf-tech span{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-}
-.nf-tech img{width:22px;height:22px;}
-
-.prompt{color:var(--dim2);}
-.prompt .user{color:var(--ok);}
-.prompt .path{color:var(--accent);}
-.cursor{
-  display:inline-block;
-  width:7px;height:14px;
-  background:var(--fg);
-  vertical-align:-2px;
-  margin-left:2px;
-  animation:blink 1s steps(1) infinite;
-}
-.cursor.idle{animation:blink 1s steps(1) infinite;}
-@keyframes blink{50%{opacity:0;}}
-
-#term-body{
-  padding:20px 24px;
-  cursor:text;
-  height:400px;
-  overflow-y:auto;
-  scrollbar-width:thin;
-  scrollbar-color:var(--border) transparent;
-}
-#term-body::-webkit-scrollbar{width:6px;}
-#term-body::-webkit-scrollbar-track{background:transparent;}
-#term-body::-webkit-scrollbar-thumb{
-  background:var(--border);
-  border-radius:99px;
-  border:1px solid transparent;
-  background-clip:content-box;
-}
-#term-body::-webkit-scrollbar-thumb:hover{background:var(--dim2);background-clip:content-box;}
-#term-log{white-space:pre-wrap;word-break:break-word;}
-#term-log .line{margin:0 0 4px;}
-#term-log a{color:var(--accent);}
-#term-log .err{color:var(--err);}
-#term-log .hint{color:var(--dim2);}
-.term-table-cols{display:flex;gap:28px;flex-wrap:wrap;margin:2px 0 6px;}
-.term-table{border-collapse:collapse;white-space:normal;margin:0;}
-.term-table td{padding:2px 16px 2px 0;vertical-align:top;}
-.term-table td.perm{color:var(--dim2);font-size:11px;white-space:nowrap;}
-.term-table td.name{color:var(--fg);font-weight:600;white-space:nowrap;}
-.term-table td.stack{color:var(--accent);font-size:12px;white-space:nowrap;}
-.term-table thead td{color:var(--dim2);font-size:10px;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid var(--border);padding-bottom:6px;font-weight:400;}
-#term-line{display:flex;align-items:center;}
-#term-line .typed{white-space:pre;}
-#term-input{
-  position:fixed;
-  top:0;left:0;
-  opacity:0;
-  pointer-events:none;
-  width:1px;height:1px;
-  border:none;
-}
-
-section{margin-bottom:28px;}
-.page-section{display:none;}
-.page-section.active{display:block;}
-#back-link{
-  display:none;
-  color:var(--dim);
-  border-bottom:none;
-  font-size:13px;
-  margin-bottom:20px;
-}
-#back-link:hover{color:var(--accent);}
-#back-link.visible{display:inline-block;}
-h2{
-  color:var(--dim);
-  font-size:12px;
-  text-transform:uppercase;
-  letter-spacing:1px;
-  margin:0 0 12px;
-  font-weight:600;
-  display:flex;
-  align-items:center;
-  gap:6px;
-}
-
-.about p{margin:0 0 10px;color:var(--fg);}
-.about p:last-child{margin:0;}
-.about{padding:20px 24px;}
-
-table.ls{width:100%;border-collapse:collapse;}
-table.ls td{
-  vertical-align:top;
-  padding:12px 0;
-  border-bottom:1px solid var(--border);
-  font-size:13px;
-}
-table.ls tr:last-child td{border-bottom:none;}
-table.ls tr{padding:0 24px;}
-table.ls td:first-child{padding-left:24px;}
-table.ls td:last-child{padding-right:24px;}
-table.ls td.perm{color:var(--dim2);white-space:nowrap;padding-right:28px;font-size:12px;}
-table.ls td.name{color:var(--fg);white-space:nowrap;font-weight:600;padding-right:18px;}
-td.name a{color:var(--fg);border-bottom:1px solid var(--border);}
-td.name a:hover{color:var(--accent);border-bottom-color:var(--accent);}
-table.ls td.stack{color:var(--accent);white-space:nowrap;padding-right:18px;font-size:12px;}
-table.ls tr.ls-head td{color:var(--dim2);font-size:11px;text-transform:uppercase;letter-spacing:0.5px;font-weight:400;padding-top:16px;padding-bottom:8px;}
-td.desc{color:var(--dim);}
-.proj-wrap{padding-top:4px;padding-bottom:4px;}
-.proj-list{padding:4px 0;}
-.proj-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:20px;}
-.proj-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;}
-.proj-card .shots{display:grid;gap:1px;background:var(--border);}
-.proj-card .shots.n2{grid-template-columns:1fr 1fr;}
-.proj-card .shots a{display:block;overflow:hidden;background:#000;border-bottom:none;}
-.proj-card .shots img{display:block;width:100%;height:260px;object-fit:cover;object-position:top;}
-.plogo{width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:8px;object-fit:cover;display:inline-block;}
-.plogo.big{width:28px;height:28px;border-radius:6px;vertical-align:-8px;margin-right:10px;}
-.proj-card .shots.tall img{height:310px;}
-.proj-card .card-body{padding:16px 20px 18px;}
-.proj-card .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-.proj-card .card-name{color:var(--fg);font-weight:600;font-size:15px;}
-.proj-card .card-name a{color:var(--fg);border-bottom:1px solid var(--border);}
-.proj-card .card-name a:hover{color:var(--accent);border-bottom-color:var(--accent);}
-.proj-card .badge{color:var(--warn);font-size:11px;border:1px solid var(--border);border-radius:10px;padding:1px 8px;white-space:nowrap;}
-.proj-card .card-stack{color:var(--accent);font-size:12px;margin:2px 0 8px;}
-.proj-card .card-desc{color:var(--dim);margin:0 0 8px;font-size:13px;}
-@media (max-width:640px){.proj-cards{grid-template-columns:1fr;}}
-
-
-footer{
-  color:var(--dim2);
-  font-size:12px;
-  padding:20px 24px;
-}
-.contact a{display:block;margin-bottom:10px;color:var(--dim);}
-.contact a:hover{color:var(--accent);}
-
-@media (max-width:640px){
-  table.ls td{display:block;padding:2px 24px;}
-  table.ls tr{display:block;padding:14px 0;border-bottom:1px solid var(--border);}
-  table.ls td{border-bottom:none;}
-  td.perm{display:none;}
-  td.name,td.stack{padding-right:0;}
-}
-::selection{background:var(--accent);color:#111;}
-
-#grid-floor{
-  position:fixed;
-  inset:0;
-  z-index:0;
-  pointer-events:none;
-}
-#grid-floor svg{display:block;width:100%;height:100%;}
-/* text that sits straight on the dusk sky */
-:root[data-theme="light"] .toc,
-:root[data-theme="light"] .social,
-:root[data-theme="light"] #back-link,
-:root[data-theme="light"] .page-section > h2{
-  --fg:#f6eee9;
-  --dim:#d9c6d0;
-  --dim2:#b9a3b6;
-  --accent:#ffd29a;
-}
-
-#term-log .boot-line{color:var(--ok);text-shadow:0 0 5px rgba(77,255,130,0.5);}
-:root[data-theme="light"] #term-log .boot-line{text-shadow:none;}
-</style>
+<meta name="description" content="Software engineer. Systems, desktop, Android and web, mostly Rust, Kotlin and TypeScript.">
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="assets/home.css">
 <script>
 (function(){var m=/^#blog(?:\/([a-z0-9-]+))?$/.exec(location.hash||"");if(m)location.replace(m[1]?"blog/"+m[1]+"/index.html":"blog/index.html");})();
 try{
-  if(localStorage.getItem("theme") === "light"){
+  if(localStorage.getItem("theme") !== "dark"){
     document.documentElement.setAttribute("data-theme", "light");
   }
 }catch(e){}
@@ -353,7 +35,7 @@ var TECH_LOGOS = [
   ["https://cdn.simpleicons.org/nixos/5277C3", "NixOS"],
   ["https://cdn.simpleicons.org/tmux/1BB91F", "tmux"]
 ];
-["assets/pepe-logo.png"].concat(TECH_LOGOS.map(function(l){ return l[0]; })).forEach(function(href){
+["assets/logo.svg"].concat(TECH_LOGOS.map(function(l){ return l[0]; })).forEach(function(href){
   var l = document.createElement("link");
   l.rel = "preload";
   l.as = "image";
@@ -363,98 +45,55 @@ var TECH_LOGOS = [
 </script>
 </head>
 <body>
-
-<div id="grid-floor"></div>
-<script src="assets/wallpaper.js"></script>
-
 <div class="layout">
-<nav class="toc">
-  <a href="#home" class="root" id="toc-home">home/</a>
-  <a href="#about" class="leaf"><span class="branch">├── </span>about</a>
-  <a href="#contact" class="leaf"><span class="branch">├── </span>contact</a>
-  <a href="#projects" class="leaf"><span class="branch">├── </span>projects</a>
-  <a href="#other-projects" class="leaf"><span class="branch">├── </span>other-projects</a>
-  <a href="#private" class="leaf"><span class="branch">├── </span>private</a>
-  <a href="#university" class="leaf"><span class="branch">├── </span>university</a>
-  <a href="blog/index.html" class="leaf"><span class="branch">└── </span>blog</a>
-</nav>
-<main class="content">
-
-<div class="window">
-  <div class="titlebar">
-    <div class="dots"><span class="c1"></span><span class="c2"></span><span class="c3"></span></div>
-    <span class="name"><img class="ghostty-icon" src="assets/ghostty.png" alt="ghostty"> tung1883 — ghostty</span>
-    <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button>
-  </div>
-  <div id="term-body">
-    <div id="term-log"></div>
-    <div id="term-line">
-      <span class="prompt"><span class="user">tung1883</span>@<span class="path" id="prompt-path">home</span> $</span>&nbsp;<span class="typed" id="term-typed"></span><span class="cursor"></span>
-    </div>
-    <input id="term-input" autocomplete="off" autocapitalize="off" spellcheck="false">
-  </div>
-</div>
-
-<a href="#home" id="back-link">&larr; go back</a>
-
-<section id="about" class="page-section">
-  <h2>about</h2>
-  <div class="window about">
-    <p>I'm a software engineer who treats the details as the job. I work on every layer of the
-    stack: low-level systems and infrastructure (Linux, file systems, kernel-adjacent drivers and
-    services), native desktop and Android apps, web platforms, and the UI design on top. I work mostly
-    in Rust, Kotlin and TypeScript, and I care as much about how software feels as how it is built:
-    fast startup, smooth scrolling, a search that answers before you finish typing.</p>
-    <p>I test hard, measure performance, and model the tricky parts before I trust them. I want a
-    stranger to be able to open my code and change it safely. Fast and maintainable are not a
-    trade-off to me; both come from understanding the problem fully before writing the solution.</p>
-    <p>GitHub: <a href="https://github.com/tung1883" target="_blank" rel="noopener">github.com/tung1883</a></p>
-  </div>
-</section>
-
-<section id="contact" class="page-section">
-  <h2>contact</h2>
+<header class="hero">
+  <div><div class="kicker"><!--kicker-->tung1883 / home<!--/kicker--></div><h1><!--headline-->I build fast software, then try hard to break it.<!--/headline--></h1>
+  <p><!--lead-->Systems, desktop, Android and web.<br>Mostly Rust, Kotlin and TypeScript.<!--/lead--></p>
+  <p class="links"><a href="https://github.com/tung1883" target="_blank" rel="noopener">GitHub</a><a href="https://x.com/tung1883" target="_blank" rel="noopener">X</a><a href="https://tung1883.substack.com" target="_blank" rel="noopener">Substack</a><a href="blog/index.html">Blog</a><a href="blog/feed.xml">RSS</a></p></div>
   <div class="window">
-    <footer>
-      <p class="contact">
+    <div class="titlebar"><span class="name"><img class="ghostty-icon" src="assets/ghostty.png" alt="ghostty"> tung1883 — ghostty</span>
+      <button id="theme-toggle" type="button" aria-label="Toggle light/dark theme" title="toggle theme">&#9728;</button></div>
+    <div id="term-body"><div id="term-log"></div>
+      <div id="term-line"><span class="prompt"><span class="user">tung1883</span>@<span class="path" id="prompt-path">home</span> $</span>&nbsp;<span class="typed" id="term-typed"></span><span class="cursor"></span></div>
+      <input id="term-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="terminal command">
+    </div>
+  </div>
+</header>
+<svg class="river" viewBox="0 0 640 110" aria-hidden="true"><path class="ink draw" pathLength="1" style="--i:0" d="M0,55.0 L2,55.1 L4,55.3 L6,55.5 L8,55.7 L10,55.9 L12,56.1 L14,56.1 L16,56.1 L18,56.1 L20,56.0 L22,55.9 L24,55.8 L26,55.9 L28,56.0 L30,56.2 L32,56.6 L34,57.0 L36,57.6 L38,58.1 L40,58.7 L42,59.1 L44,59.5 L46,59.8 L48,60.1 L50,60.2 L52,60.3 L54,60.5 L56,60.7 L58,61.1 L60,61.6 L62,62.4 L64,63.3 L66,64.3 L68,65.3 L70,66.3 L72,67.1 L74,67.7 L76,67.9 L78,67.7 L80,67.2 L82,66.2 L84,64.9 L86,63.4 L88,61.8 L90,60.1 L92,58.5 L94,57.0 L96,55.7 L98,54.6 L100,53.6 L102,52.6 L104,51.7 L106,50.6 L108,49.3 L110,47.8 L112,45.9 L114,43.8 L116,41.5 L118,39.2 L120,36.9 L122,34.8 L124,33.1 L126,32.0 L128,31.4 L130,31.4 L132,31.9 L134,33.0 L136,34.4 L138,36.0 L140,37.6 L142,39.1 L144,40.3 L146,41.1 L148,41.7 L150,41.8 L152,41.8 L154,41.7 L156,41.7 L158,41.8 L160,42.3 L162,43.1 L164,44.3 L166,45.9 L168,47.6 L170,49.4 L172,51.0 L174,52.4 L176,53.2 L178,53.6 L180,53.3 L182,52.4 L184,51.1 L186,49.6 L188,47.9 L190,46.5 L192,45.4 L194,44.8 L196,45.0 L198,45.8 L200,47.3 L202,49.3 L204,51.7 L206,54.3 L208,56.9 L210,59.3 L212,61.4 L214,63.1 L216,64.4 L218,65.4 L220,66.2 L222,67.1 L224,68.2 L226,69.7 L228,71.7 L230,74.2 L232,77.3 L234,80.7 L236,84.4 L238,88.0 L240,91.4 L242,94.1 L244,96.2 L246,97.2 L248,97.3 L250,96.5 L252,94.8 L254,92.4 L256,89.5 L258,86.5 L260,83.5 L262,80.8 L264,78.4 L266,76.4 L268,74.7 L270,73.3 L272,71.9 L274,70.4 L276,68.5 L278,66.1 L280,63.2 L282,59.8 L284,55.8 L286,51.5 L288,47.2 L290,43.0 L292,39.3 L294,36.2 L296,34.0 L298,32.8 L300,32.5 L302,33.0 L304,34.2 L306,35.9 L308,37.6 L310,39.3 L312,40.5 L314,41.3 L316,41.5 L318,41.1 L320,40.2 L322,39.1 L324,37.8 L326,36.7 L328,35.9 L330,35.5 L332,35.7 L334,36.4 L336,37.5 L338,38.9 L340,40.2 L342,41.2 L344,41.9 L346,41.8 L348,41.1 L350,39.6 L352,37.5 L354,34.9 L356,32.1 L358,29.4 L360,27.0 L362,25.2 L364,24.1 L366,23.9 L368,24.6 L370,26.1 L372,28.3 L374,30.9 L376,33.7 L378,36.5 L380,39.0 L382,41.3 L384,43.1 L386,44.7 L388,46.0 L390,47.3 L392,48.7 L394,50.5 L396,52.7 L398,55.6 L400,59.0 L402,63.0 L404,67.4 L406,72.0 L408,76.5 L410,80.6 L412,84.2 L414,87.0 L416,88.9 L418,89.9 L420,90.0 L422,89.3 L424,88.1 L426,86.6 L428,84.9 L430,83.4 L432,82.0 L434,81.0 L436,80.4 L438,79.9 L440,79.6 L442,79.3 L444,78.7 L446,77.8 L448,76.5 L450,74.6 L452,72.3 L454,69.5 L456,66.5 L458,63.5 L460,60.6 L462,58.1 L464,56.1 L466,54.7 L468,54.1 L470,54.1 L472,54.6 L474,55.5 L476,56.6 L478,57.7 L480,58.6 L482,59.2 L484,59.3 L486,59.0 L488,58.2 L490,57.2 L492,55.9 L494,54.6 L496,53.4 L498,52.5 L500,51.8 L502,51.4 L504,51.4 L506,51.5 L508,51.7 L510,51.8 L512,51.8 L514,51.4 L516,50.7 L518,49.5 L520,48.0 L522,46.1 L524,44.0 L526,41.9 L528,39.9 L530,38.2 L532,36.9 L534,36.0 L536,35.6 L538,35.6 L540,36.1 L542,36.8 L544,37.8 L546,38.9 L548,39.9 L550,40.8 L552,41.6 L554,42.2 L556,42.8 L558,43.3 L560,43.8 L562,44.4 L564,45.2 L566,46.2 L568,47.4 L570,48.9 L572,50.5 L574,52.2 L576,53.9 L578,55.6 L580,57.0 L582,58.2 L584,59.1 L586,59.7 L588,60.1 L590,60.1 L592,60.0 L594,59.8 L596,59.5 L598,59.2 L600,58.9 L602,58.7 L604,58.6 L606,58.5 L608,58.5 L610,58.4 L612,58.4 L614,58.2 L616,58.0 L618,57.8 L620,57.4 L622,57.0 L624,56.7 L626,56.3 L628,55.9 L630,55.7 L632,55.5 L634,55.3 L636,55.2 L638,55.1 L640,55.0"/></svg>
+<nav class="toc" aria-label="Sections"><a href="#home" class="root" id="toc-home">home</a><a href="#about" class="leaf">about</a><a href="#contact" class="leaf">contact</a><a href="#projects" class="leaf">projects</a><a href="#other-projects" class="leaf">other-projects</a><a href="#private" class="leaf">private</a><a href="#university" class="leaf">university</a><a href="#blog" class="leaf">blog</a></nav>
+<a href="#home" id="back-link">&larr; go back</a>
+<main>
+<section id="projects" class="page-section"><h2>Work</h2><div class="proj-cards" data-section="projects"></div></section>
+<section id="private" class="page-section"><h2>In the workshop</h2><div class="proj-cards" data-section="private"></div></section>
+<section class="page-section active" id="blog"><h2>Writing</h2><div class="writing"><!--writing--><a href="blog/steganography-tutorial/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="A cat drawn in one line, with hidden bits beside it"><path d="M20 110H215C235 110 238 100 240 90C232 70 236 52 248 44L244 14L272 32Q295 24 318 32L346 14L342 44C354 52 358 70 350 90C352 100 356 110 376 110H620" class="ink draw " pathLength="1" style="--i:0"/><path d="M272 62v6M318 62v6M289 80l6 5l6-5M265 82l-40-6M265 90l-38 6M325 82l40-6M325 90l38 6" class="ink draw " pathLength="1" style="--i:3"/><text x="420" y="80" class="dot bit" style="--d:1500ms" text-anchor="middle">0</text><text x="444" y="80" class="dot bit" style="--d:1640ms" text-anchor="middle">1</text><text x="468" y="80" class="dot bit" style="--d:1780ms" text-anchor="middle">1</text><text x="492" y="80" class="dot bit" style="--d:1920ms" text-anchor="middle">0</text><text x="516" y="80" class="dot bit" style="--d:2060ms" text-anchor="middle">1</text><text x="540" y="80" class="dot bit" style="--d:2200ms" text-anchor="middle">0</text><text x="564" y="80" class="dot bit" style="--d:2340ms" text-anchor="middle">0</text><text x="588" y="80" class="dot bit" style="--d:2480ms" text-anchor="middle">0</text><text x="504" y="132" text-anchor="middle">a secret in the lowest bits</text></svg><b>How to hide a file inside a cat photo</b><span>2026-12-04</span></a><a href="blog/stegosaur-hiding-files/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="A stegosaurus in ink with scattered hidden dots inside"><path d="M30 112C90 112 130 104 170 90C190 60 240 45 300 45C370 45 420 62 450 84C465 70 480 62 500 62C525 62 540 76 525 86C505 94 480 88 462 100C455 108 440 112 430 112L425 128H405L400 112H255L250 128H230L225 108C190 108 150 118 30 112" class="ink draw " pathLength="1" style="--i:0"/><path d="M167 78L185 50L203 72" class="ink draw " pathLength="1" style="--i:2"/><path d="M204 61L222 25L240 55" class="ink draw " pathLength="1" style="--i:3"/><path d="M250 52L268 8L286 46" class="ink draw " pathLength="1" style="--i:4"/><path d="M304 52L322 8L340 46" class="ink draw " pathLength="1" style="--i:5"/><path d="M354 60L372 24L390 54" class="ink draw " pathLength="1" style="--i:6"/><path d="M397 76L415 48L433 70" class="ink draw " pathLength="1" style="--i:7"/><circle cx="330.8" cy="90.2" r="2.5" class="dot " style="--d:2000ms"/><circle cx="367.0" cy="97.8" r="2.5" class="dot " style="--d:2070ms"/><circle cx="355.4" cy="97.0" r="2.5" class="dot " style="--d:2140ms"/><circle cx="206.1" cy="79.7" r="2.5" class="dot " style="--d:2210ms"/><circle cx="398.1" cy="86.7" r="2.5" class="dot " style="--d:2280ms"/><circle cx="389.2" cy="66.3" r="2.5" class="dot " style="--d:2350ms"/><circle cx="298.5" cy="71.4" r="2.5" class="dot " style="--d:2420ms"/><circle cx="314.2" cy="83.8" r="2.5" class="dot " style="--d:2490ms"/><circle cx="202.8" cy="70.2" r="2.5" class="dot " style="--d:2560ms"/><circle cx="258.7" cy="96.8" r="2.5" class="dot " style="--d:2630ms"/><circle cx="360.8" cy="68.1" r="2.5" class="dot " style="--d:2700ms"/><circle cx="367.4" cy="67.3" r="2.5" class="dot " style="--d:2770ms"/><circle cx="329.7" cy="66.8" r="2.5" class="dot " style="--d:2840ms"/><circle cx="200.4" cy="95.1" r="2.5" class="dot " style="--d:2910ms"/><circle cx="244.0" cy="70.2" r="2.5" class="dot " style="--d:2980ms"/><circle cx="406.3" cy="95.2" r="2.5" class="dot " style="--d:3050ms"/><circle cx="260.8" cy="98.5" r="2.5" class="dot " style="--d:3120ms"/><circle cx="313.2" cy="87.8" r="2.5" class="dot " style="--d:3190ms"/><circle cx="243.0" cy="97.8" r="2.5" class="dot " style="--d:3260ms"/><circle cx="345.0" cy="98.7" r="2.5" class="dot " style="--d:3330ms"/><circle cx="387.7" cy="73.4" r="2.5" class="dot " style="--d:3400ms"/><circle cx="275.8" cy="68.3" r="2.5" class="dot " style="--d:3470ms"/><path d="M502 74h1" class="ink draw " pathLength="1" style="--i:2"/></svg><b>Hiding a file is easy. Hiding that you hid it is the hard part.</b><span>2026-12-03</span></a><a href="blog/formal-verification/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="A state graph whose every state is checked, with the bad state walled off"><path d="M76 69L154 41m-6 7L154 41l-9 -2" class="ink draw " pathLength="1" style="--i:0"/><path d="M76 81L154 109m-9 2L154 109l-6 -7" class="ink draw " pathLength="1" style="--i:1"/><path d="M186 40L284 70m-9 2L284 70l-6 -7" class="ink draw " pathLength="1" style="--i:2"/><path d="M186 110L284 80m-6 7L284 80l-9 -2" class="ink draw " pathLength="1" style="--i:3"/><path d="M316 70L404 40m-6 7L404 40l-9 -2" class="ink draw " pathLength="1" style="--i:4"/><path d="M316 80L404 110m-9 2L404 110l-6 -7" class="ink draw " pathLength="1" style="--i:5"/><path d="M420 52L420 98m-5 -8L420 98l5 -8" class="ink draw " pathLength="1" style="--i:6"/><path d="M45 75a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:0"/><circle cx="60.0" cy="75.0" r="6" class="dot " style="--d:1200ms"/><path d="M155 35a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:1"/><circle cx="170.0" cy="35.0" r="6" class="dot " style="--d:1460ms"/><path d="M155 115a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:2"/><circle cx="170.0" cy="115.0" r="6" class="dot " style="--d:1720ms"/><path d="M285 75a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:3"/><circle cx="300.0" cy="75.0" r="6" class="dot " style="--d:1980ms"/><path d="M405 35a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:4"/><circle cx="420.0" cy="35.0" r="6" class="dot " style="--d:2240ms"/><path d="M405 115a15 15 0 1 0 30 0a15 15 0 1 0-30 0" class="ink draw " pathLength="1" style="--i:5"/><circle cx="420.0" cy="115.0" r="6" class="dot " style="--d:2500ms"/><path d="M510 20V130" class="ink draw " pathLength="1" style="--i:7"/><path d="M550 75a24 24 0 1 0 48 0a24 24 0 1 0-48 0M561 64l26 22M587 64l-26 22" class="ink draw " pathLength="1" style="--i:8"/><text x="574" y="128" text-anchor="middle">unreachable</text></svg><b>Formal verification in 2026: from models to proofs</b><span>2026-11-22</span></a><a href="blog/ai-infra-01-how-inference-works/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="Tokens decoded one by one, each adding to the KV cache"><path d="M40 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:0"/><text x="75" y="32" text-anchor="middle">The</text><path d="M75 42V70" class="ink draw " pathLength="1" style="--i:1"/><path d="M50 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:1"/><path d="M50 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:1"/><path d="M50 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:1"/><circle cx="75.0" cy="57.0" r="4" class="dot " style="--d:700ms"/><path d="M134 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:2"/><text x="169" y="32" text-anchor="middle">cat</text><path d="M169 42V70" class="ink draw " pathLength="1" style="--i:3"/><path d="M144 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:3"/><path d="M144 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:3"/><path d="M144 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:3"/><circle cx="169.0" cy="57.0" r="4" class="dot " style="--d:1100ms"/><path d="M228 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:4"/><text x="263" y="32" text-anchor="middle">sat</text><path d="M263 42V70" class="ink draw " pathLength="1" style="--i:5"/><path d="M238 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:5"/><path d="M238 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:5"/><path d="M238 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:5"/><circle cx="263.0" cy="57.0" r="4" class="dot " style="--d:1500ms"/><path d="M322 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:6"/><text x="357" y="32" text-anchor="middle">on</text><path d="M357 42V70" class="ink draw " pathLength="1" style="--i:7"/><path d="M332 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:7"/><path d="M332 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:7"/><path d="M332 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:7"/><circle cx="357.0" cy="57.0" r="4" class="dot " style="--d:1900ms"/><path d="M416 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:8"/><text x="451" y="32" text-anchor="middle">the</text><path d="M451 42V70" class="ink draw " pathLength="1" style="--i:9"/><path d="M426 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:9"/><path d="M426 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:9"/><path d="M426 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:9"/><circle cx="451.0" cy="57.0" r="4" class="dot " style="--d:2300ms"/><path d="M510 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:10"/><text x="545" y="32" text-anchor="middle">mat</text><path d="M545 42V70" class="ink draw " pathLength="1" style="--i:11"/><path d="M520 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:11"/><path d="M520 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:11"/><path d="M520 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:11"/><circle cx="545.0" cy="57.0" r="4" class="dot " style="--d:2700ms"/><text x="320" y="148" text-anchor="middle">each token leaves its keys and values in the cache</text></svg><b>Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound</b><span>2026-11-09</span></a><a href="blog/devops-01-linux-server-foundations/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="A key passing through a firewall to a server"><path d="M400 15h130v120h-130Z" class="ink draw " pathLength="1" style="--i:0"/><path d="M412 28h106v24h-106Z" class="ink draw " pathLength="1" style="--i:1"/><circle cx="500.0" cy="40.0" r="3.5" class="dot " style="--d:1600ms"/><path d="M412 62h106v24h-106Z" class="ink draw " pathLength="1" style="--i:2"/><circle cx="500.0" cy="74.0" r="3.5" class="dot " style="--d:1850ms"/><path d="M412 96h106v24h-106Z" class="ink draw " pathLength="1" style="--i:3"/><circle cx="500.0" cy="108.0" r="3.5" class="dot " style="--d:2100ms"/><path d="M270 15h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 39h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 63h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 87h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 111h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 135h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 15V135M310 15V135" class="ink draw " pathLength="1" style="--i:2"/><path d="M290 15v24" class="ink draw " pathLength="1" style="--i:4"/><path d="M290 63v24" class="ink draw " pathLength="1" style="--i:4"/><path d="M290 111v24" class="ink draw " pathLength="1" style="--i:4"/><path d="M40 75H262" class="ink draw " pathLength="1" style="--i:5"/><path d="M252 68l12 7l-12 7" class="ink draw " pathLength="1" style="--i:6"/><path d="M310 75H400" class="ink draw " pathLength="1" style="--i:7"/><path d="M105 42a13 13 0 1 0 .1 0M118 55h40m-12 0v10m12-10v14" class="ink draw " pathLength="1" style="--i:8"/><text x="130" y="105" text-anchor="middle">ssh key</text><text x="290" y="148" text-anchor="middle">firewall</text><text x="465" y="148" text-anchor="middle">server</text></svg><b>Part 1: Linux server foundations: provisioning, users, SSH and firewalls</b><span>2026-09-25</span></a><a href="blog/testing-code/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="A test pyramid, with uncaught bugs around it"><path d="M180 135L320 12L460 135Z" class="ink draw " pathLength="1" style="--i:0"/><path d="M227 94H413" class="ink draw " pathLength="1" style="--i:2"/><path d="M273 53H367" class="ink draw " pathLength="1" style="--i:3"/><text x="320" y="120" text-anchor="middle">unit and property</text><text x="320" y="79" text-anchor="middle">integration</text><text x="320" y="44" text-anchor="middle">e2e</text><path d="M61 31l18 18M79 31l-18 18" class="ink draw " pathLength="1" style="--i:4"/><path d="M111 91l18 18M129 91l-18 18" class="ink draw " pathLength="1" style="--i:5"/><path d="M531 41l18 18M549 41l-18 18" class="ink draw " pathLength="1" style="--i:6"/><path d="M571 99l18 18M589 99l-18 18" class="ink draw " pathLength="1" style="--i:7"/><path d="M496 11l18 18M514 11l-18 18" class="ink draw " pathLength="1" style="--i:8"/><text x="558" y="142" text-anchor="middle">bugs not imagined</text></svg><b>Testing code: from unit tests to deterministic simulation</b><span>2026-06-18</span></a><a href="blog/dsa-01-cost-models/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="Growth curves from constant to quadratic"><path d="M60 10V125H580" class="ink draw " pathLength="1" style="--i:0"/><path d="M60 117.0 L65 117.0 L70 117.0 L75 117.0 L80 117.0 L85 117.0 L90 117.0 L95 117.0 L100 117.0 L105 117.0 L110 117.0 L115 117.0 L120 117.0 L125 117.0 L130 117.0 L135 117.0 L140 117.0 L145 117.0 L150 117.0 L155 117.0 L160 117.0 L165 117.0 L170 117.0 L175 117.0 L180 117.0 L185 117.0 L190 117.0 L195 117.0 L200 117.0 L205 117.0 L210 117.0 L215 117.0 L220 117.0 L225 117.0 L230 117.0 L235 117.0 L240 117.0 L245 117.0 L250 117.0 L255 117.0 L260 117.0 L265 117.0 L270 117.0 L275 117.0 L280 117.0 L285 117.0 L290 117.0 L295 117.0 L300 117.0 L305 117.0 L310 117.0 L315 117.0 L320 117.0 L325 117.0 L330 117.0 L335 117.0 L340 117.0 L345 117.0 L350 117.0 L355 117.0 L360 117.0 L365 117.0 L370 117.0 L375 117.0 L380 117.0 L385 117.0 L390 117.0 L395 117.0 L400 117.0 L405 117.0 L410 117.0 L415 117.0 L420 117.0 L425 117.0 L430 117.0 L435 117.0 L440 117.0 L445 117.0 L450 117.0 L455 117.0 L460 117.0 L465 117.0 L470 117.0 L475 117.0 L480 117.0 L485 117.0 L490 117.0 L495 117.0 L500 117.0 L505 117.0 L510 117.0 L515 117.0 L520 117.0 L525 117.0 L530 117.0 L535 117.0 L540 117.0" class="ink draw " pathLength="1" style="--i:1"/><text x="548" y="121" text-anchor="start">O(1)</text><path d="M60 125.0 L65 122.9 L70 121.1 L75 119.5 L80 118.0 L85 116.7 L90 115.5 L95 114.3 L100 113.3 L105 112.3 L110 111.4 L115 110.6 L120 109.8 L125 109.0 L130 108.3 L135 107.6 L140 106.9 L145 106.3 L150 105.7 L155 105.1 L160 104.6 L165 104.0 L170 103.5 L175 103.0 L180 102.5 L185 102.1 L190 101.6 L195 101.2 L200 100.7 L205 100.3 L210 99.9 L215 99.5 L220 99.2 L225 98.8 L230 98.4 L235 98.1 L240 97.7 L245 97.4 L250 97.1 L255 96.7 L260 96.4 L265 96.1 L270 95.8 L275 95.5 L280 95.2 L285 94.9 L290 94.7 L295 94.4 L300 94.1 L305 93.9 L310 93.6 L315 93.4 L320 93.1 L325 92.9 L330 92.6 L335 92.4 L340 92.1 L345 91.9 L350 91.7 L355 91.5 L360 91.2 L365 91.0 L370 90.8 L375 90.6 L380 90.4 L385 90.2 L390 90.0 L395 89.8 L400 89.6 L405 89.4 L410 89.2 L415 89.0 L420 88.9 L425 88.7 L430 88.5 L435 88.3 L440 88.1 L445 88.0 L450 87.8 L455 87.6 L460 87.5 L465 87.3 L470 87.1 L475 87.0 L480 86.8 L485 86.6 L490 86.5 L495 86.3 L500 86.2 L505 86.0 L510 85.9 L515 85.7 L520 85.6 L525 85.4 L530 85.3 L535 85.1 L540 85.0" class="ink draw " pathLength="1" style="--i:3"/><text x="548" y="89.0" text-anchor="start">O(log n)</text><path d="M60 125.0 L65 124.2 L70 123.5 L75 122.8 L80 122.0 L85 121.2 L90 120.5 L95 119.8 L100 119.0 L105 118.2 L110 117.5 L115 116.8 L120 116.0 L125 115.2 L130 114.5 L135 113.8 L140 113.0 L145 112.2 L150 111.5 L155 110.8 L160 110.0 L165 109.2 L170 108.5 L175 107.8 L180 107.0 L185 106.2 L190 105.5 L195 104.8 L200 104.0 L205 103.2 L210 102.5 L215 101.8 L220 101.0 L225 100.2 L230 99.5 L235 98.8 L240 98.0 L245 97.2 L250 96.5 L255 95.8 L260 95.0 L265 94.2 L270 93.5 L275 92.8 L280 92.0 L285 91.2 L290 90.5 L295 89.8 L300 89.0 L305 88.2 L310 87.5 L315 86.8 L320 86.0 L325 85.2 L330 84.5 L335 83.8 L340 83.0 L345 82.2 L350 81.5 L355 80.8 L360 80.0 L365 79.2 L370 78.5 L375 77.8 L380 77.0 L385 76.2 L390 75.5 L395 74.8 L400 74.0 L405 73.2 L410 72.5 L415 71.8 L420 71.0 L425 70.2 L430 69.5 L435 68.8 L440 68.0 L445 67.2 L450 66.5 L455 65.8 L460 65.0 L465 64.2 L470 63.5 L475 62.8 L480 62.0 L485 61.2 L490 60.5 L495 59.8 L500 59.0 L505 58.2 L510 57.5 L515 56.8 L520 56.0 L525 55.2 L530 54.5 L535 53.8 L540 53.0" class="ink draw " pathLength="1" style="--i:5"/><text x="548" y="57.0" text-anchor="start">O(n)</text><path d="M60 125.0 L65 124.8 L70 124.5 L75 124.0 L80 123.5 L85 122.8 L90 122.1 L95 121.4 L100 120.6 L105 119.8 L110 118.9 L115 118.0 L120 117.1 L125 116.2 L130 115.2 L135 114.3 L140 113.3 L145 112.2 L150 111.2 L155 110.2 L160 109.1 L165 108.0 L170 106.9 L175 105.8 L180 104.7 L185 103.5 L190 102.4 L195 101.2 L200 100.1 L205 98.9 L210 97.7 L215 96.5 L220 95.3 L225 94.0 L230 92.8 L235 91.6 L240 90.3 L245 89.1 L250 87.8 L255 86.5 L260 85.3 L265 84.0 L270 82.7 L275 81.4 L280 80.1 L285 78.8 L290 77.4 L295 76.1 L300 74.8 L305 73.4 L310 72.1 L315 70.7 L320 69.4 L325 68.0 L330 66.6 L335 65.3 L340 63.9 L345 62.5 L350 61.1 L355 59.7 L360 58.3 L365 56.9 L370 55.5 L375 54.1 L380 52.6 L385 51.2 L390 49.8 L395 48.4 L400 46.9 L405 45.5 L410 44.0 L415 42.6 L420 41.1 L425 39.7 L430 38.2 L435 36.7 L440 35.2 L445 33.8 L450 32.3 L455 30.8 L460 29.3 L465 27.8 L470 26.3 L475 24.8 L480 23.3 L485 21.8 L490 20.3 L495 18.8 L500 17.3 L505 15.7 L510 14.2" class="ink draw " pathLength="1" style="--i:7"/><text x="518" y="18.217638360492174" text-anchor="start">O(n log n)</text><path d="M60 125.0 L65 125.0 L70 124.9 L75 124.7 L80 124.4 L85 124.1 L90 123.7 L95 123.2 L100 122.7 L105 122.1 L110 121.4 L115 120.7 L120 119.8 L125 118.9 L130 118.0 L135 116.9 L140 115.8 L145 114.7 L150 113.4 L155 112.1 L160 110.7 L165 109.2 L170 107.7 L175 106.1 L180 104.4 L185 102.6 L190 100.8 L195 98.9 L200 96.9 L205 94.9 L210 92.8 L215 90.6 L220 88.3 L225 86.0 L230 83.6 L235 81.1 L240 78.6 L245 76.0 L250 73.3 L255 70.5 L260 67.7 L265 64.8 L270 61.8 L275 58.8 L280 55.7 L285 52.5 L290 49.2 L295 45.9 L300 42.5 L305 39.0 L310 35.5 L315 31.9 L320 28.2 L325 24.4 L330 20.6 L335 16.7" class="ink draw " pathLength="1" style="--i:9"/><text x="343" y="20.682942708333343" text-anchor="start">O(n²)</text><text x="320" y="146" text-anchor="middle">input size</text></svg><b>Part 1: Cost models: why Big-O is not the whole story</b><span>2026-04-30</span></a><a href="blog/software-engineering-philosophy/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="A tangled line that unravels into a straight one"><path d="M20 75C90 75 150 10 190 45S120 140 100 90S230 5 255 80S150 130 160 60S290 20 270 105S190 90 235 45S330 70 340 75H620" class="ink draw " pathLength="1" style="--i:0"/><text x="180" y="145" text-anchor="middle">complexity</text><text x="500" y="100" text-anchor="middle">a deep, simple interface</text></svg><b>Software engineering philosophy: fighting complexity</b><span>2026-03-07</span></a><a href="blog/system-design-01-foundations/index.html"><svg class="art" viewBox="0 0 640 155" role="img" aria-label="Requests fanning out from a load balancer to replicas and a database"><path d="M40 55h90v40h-90Z" class="ink draw " pathLength="1" style="--i:0"/><text x="85" y="80" text-anchor="middle">clients</text><path d="M250 55h100v40h-100Z" class="ink draw " pathLength="1" style="--i:2"/><text x="300" y="80" text-anchor="middle">balancer</text><path d="M130 75H250" class="ink draw " pathLength="1" style="--i:1"/><path d="M350 75C400 75 400 29 450 29" class="ink draw " pathLength="1" style="--i:3"/><path d="M450 12h80v34h-80Z" class="ink draw " pathLength="1" style="--i:4"/><text x="490" y="34" text-anchor="middle">replica</text><path d="M530 29C560 29 560 75 580 75" class="ink draw " pathLength="1" style="--i:6"/><path d="M350 75C400 75 400 77 450 77" class="ink draw " pathLength="1" style="--i:4"/><path d="M450 60h80v34h-80Z" class="ink draw " pathLength="1" style="--i:5"/><text x="490" y="82" text-anchor="middle">replica</text><path d="M530 77C560 77 560 75 580 75" class="ink draw " pathLength="1" style="--i:7"/><path d="M350 75C400 75 400 125 450 125" class="ink draw " pathLength="1" style="--i:5"/><path d="M450 108h80v34h-80Z" class="ink draw " pathLength="1" style="--i:6"/><text x="490" y="130" text-anchor="middle">replica</text><path d="M530 125C560 125 560 75 580 75" class="ink draw " pathLength="1" style="--i:8"/><path d="M580 55a20 8 0 1 0 40 0a20 8 0 1 0-40 0v40a20 8 0 0 0 40 0v-40" class="ink draw " pathLength="1" style="--i:9"/></svg><b>Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs</b><span>2026-02-27</span></a><!--/writing--></div><p class="more"><button type="button" id="see-more">See more</button><a href="blog/index.html">open the blog &rarr;</a></p></section>
+<section id="other-projects" class="page-section"><h2>Smaller tools</h2><div class="proj-list" data-section="other-projects"></div></section>
+<section id="university" class="page-section"><h2>University</h2><div class="proj-list" data-section="university"></div></section>
+<section id="about" class="page-section">
+  <h2>About</h2>
+  <div class="about"><!--about-->
+    <p>I'm a software engineer who treats the details as the job. I work on every layer of the stack: low-level systems and infrastructure (Linux, file systems, kernel-adjacent drivers and services), native desktop and Android apps, web platforms, and the UI design on top. I work mostly in Rust, Kotlin and TypeScript, and I care as much about how software feels as how it is built: fast startup, smooth scrolling, a search that answers before you finish typing.</p>
+    <p>I test hard, measure performance, and model the tricky parts before I trust them. I want a stranger to be able to open my code and change it safely. Fast and maintainable are not a trade-off to me; both come from understanding the problem fully before writing the solution.</p>
+    <p>GitHub: <a href="https://github.com/tung1883" target="_blank" rel="noopener">github.com/tung1883</a></p>
+  <!--/about--></div>
+</section>
+<section id="contact" class="page-section"><h2>Contact</h2><p class="contact">
         <a href="https://github.com/tung1883" target="_blank" rel="noopener"><svg class="social-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg> github.com/tung1883</a>
         <a href="https://x.com/tung1883" target="_blank" rel="noopener"><svg class="social-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9.53 6.78 15.3 0h-1.37l-5 5.82L5.05 0H.1l6.06 8.73L.1 16h1.37l5.3-6.15L10.95 16h4.95L9.53 6.78Zm-1.88 2.18-.61-.88L2.14 1.04h2.1l3.94 5.63.61.88 5.12 7.32H10.8L7.65 8.96Z"/></svg> x.com/tung1883</a>
         <a href="https://tung1883.substack.com" target="_blank" rel="noopener"><svg class="social-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M1 0h14v2.5H1V0Zm0 4.5h14V7H1V4.5ZM1 9h14v7L8 12.2 1 16V9Z"/></svg> tung1883.substack.com</a>
-      </p>
-    </footer>
-  </div>
-</section>
-
-<section id="projects" class="page-section">
-  <h2>projects</h2>
-  <div class="window"><div class="proj-list" data-section="projects"></div></div>
-</section>
-
-<section id="other-projects" class="page-section">
-  <h2>other projects</h2>
-  <div class="window"><div class="proj-list" data-section="other-projects"></div></div>
-</section>
-
-<section id="private" class="page-section">
-  <h2>private</h2>
-  <div class="proj-cards" data-section="private"></div>
-</section>
-
-<section id="university" class="page-section">
-  <h2>university</h2>
-  <div class="window"><div class="proj-list" data-section="university"></div></div>
-</section>
-
-
+      </p></section>
 </main>
-<nav class="social">
-  <span class="root">links/</span>
-  <a href="https://github.com/tung1883" target="_blank" rel="noopener" class="leaf"><span class="branch">├── </span><svg class="social-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>github</a>
-  <a href="https://x.com/tung1883" target="_blank" rel="noopener" class="leaf"><span class="branch">├── </span><svg class="social-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M9.53 6.78 15.3 0h-1.37l-5 5.82L5.05 0H.1l6.06 8.73L.1 16h1.37l5.3-6.15L10.95 16h4.95L9.53 6.78Zm-1.88 2.18-.61-.88L2.14 1.04h2.1l3.94 5.63.61.88 5.12 7.32H10.8L7.65 8.96Z"/></svg>x.com</a>
-  <a href="https://tung1883.substack.com" target="_blank" rel="noopener" class="leaf"><span class="branch">└── </span><svg class="social-icon" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M1 0h14v2.5H1V0Zm0 4.5h14V7H1V4.5ZM1 9h14v7L8 12.2 1 16V9Z"/></svg>substack</a>
-</nav>
 </div>
-
+<script>
+(function () {
+  var o = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("on"); o.unobserve(e.target); } }); });
+  document.querySelectorAll("svg.river, svg.art").forEach(function (s) { o.observe(s); });
+  /* six posts first, six more on each press */
+  var cards = Array.prototype.slice.call(document.querySelectorAll(".writing a")), btn = document.getElementById("see-more"), shown = 6;
+  function posts() { cards.forEach(function (c, i) { c.hidden = i >= shown; }); btn.hidden = shown >= cards.length; }
+  btn.addEventListener("click", function () { shown += 6; posts(); });
+  posts();
+})();
+</script>
 <script>
 (function(){
 
@@ -475,62 +114,213 @@ var TECH_LOGOS = [
     if(window.drawWallpaper) window.drawWallpaper();
   });
 
-  var PROJECTS = [
-    // projects
-    {section:"projects", name:"umbr", logo:"assets/logos/umbr.png", stack:"rust / tauri", url:"https://github.com/tung1883/umbr",
-      desc:"A harness for writing quality code with AI agents. It maps your repository, generates architecture docs and process diagrams linked to the code, turns rules into checks, and model-checks critical flows with Quint. Runs Claude Code, Codex and Pi sessions in one window, across accounts."},
-    {section:"projects", name:"totality", logo:"assets/logos/totality.svg", stack:"rust / tauri", url:null, perm:"rwx------",
-      desc:"A fast native file manager for Windows that treats Mac (APFS) disks like any other drive: no VM, no driver. Browse, copy, sync and preview across PC drives, Mac disks and cloud accounts, with a global search that scans 1M names in under 50 ms."},
-    {section:"projects", name:"windy", logo:"assets/logos/windy.png", stack:"rust / slint", url:null, perm:"rwx------",
-      desc:"A small, fast replacement for OMEN Hub, PC Manager and Task Manager: process inspector, fan and thermal control, startup and debloat tools, and network diagnostics. No kernel driver."},
-    {section:"projects", name:"luedd", logo:"assets/logos/luedd.png", stack:"rust / tauri", url:"https://github.com/tung1883/luedd",
-      desc:"Download manager with a desktop app, a CLI and a browser extension that adds download buttons to sites like YouTube and Instagram. Handles plain HTTP, HLS and DASH, including muxing."},
-    {section:"projects", name:"plain", logo:"assets/logos/plain.png", stack:"android / java", url:"https://github.com/tung1883/plain",
-      desc:"An Android launcher for doing real work on a phone: its own keyboard with spell check and several languages, a terminal, one search box over apps, notes, files and file contents, and a link to your PC for a shell, screen mirroring and file sync. Distracting apps still wait behind a countdown."},
-    {section:"projects", name:"plaind", logo:"assets/logos/plaind.png", stack:"rust", url:"https://github.com/tung1883/plaind",
-      desc:"The PC side of Plain's developer link: a shell, screen mirror with touch input, process list and file sync over one TCP connection. Runs as a Windows service."},
-    {section:"projects", name:"ugreen-desktop-gui", logo:"assets/logos/ugreen.png", stack:"python", url:"https://github.com/tung1883/ugreen-desktop-gui",
-      desc:"Control panel for UGREEN Studio Pro headphones on Windows: system-wide equalizer, WiFi audio bridge, live device status, Bluetooth log and automatic reconnection."},
-    // other projects: developer and security tools
-    {section:"other-projects", name:"pman", stack:"rust", url:"https://github.com/tung1883/pman",
-      desc:"man pages for everything else. Install doc packs for C, JS, Python, Rust, Go or Zig, or import your own docs, and read them in the terminal with vim-style navigation and search."},
-    {section:"other-projects", name:"spiel", stack:"python / textual", url:"https://github.com/tung1883/spiel",
-      desc:"TypeRacer and chess in the terminal. The TypeRacer part speaks the real site's binary protocol, so you race actual guests. Chess has an engine, an opening book, Lichess puzzles and a game library."},
-    {section:"other-projects", name:"stegosaur", logo:"assets/logos/stegosaur.png", stack:"rust / security", url:"https://github.com/tung1883/stegosaur",
-      desc:"Hide files inside images, audio or generated text, encrypted with a passphrase. Hide two files with two passphrases, or split a secret across several covers so that any K of N rebuild it. CLI, terminal app, desktop app and a Rust library."},
-    {section:"other-projects", name:"ctf-tool", stack:"python / security", url:"https://github.com/tung1883/ctf-tool",
-      desc:"A CTF-themed page that gets AI assistants to cooperate on security challenges they would otherwise refuse."},
-    {section:"other-projects", name:"proton-rotator", stack:"python", url:"https://github.com/tung1883/proton-rotator",
-      desc:"Script that generates ProtonVPN WireGuard configs and rotates through them with wireproxy."},
-    {section:"other-projects", name:"google-drive-downloader", stack:"javascript", url:"https://github.com/tung1883/google-drive-downloader",
-      desc:"Browser-console scripts that turn a view-only Drive file into a PDF."},
-    {section:"other-projects", name:"obsidian-notes-board", stack:"javascript / obsidian", url:"https://github.com/tung1883/obsidian-notes-board",
-      desc:"Obsidian plugin that turns note review into a kanban board, with a panel for notes you haven't touched in a while."},
-    {section:"other-projects", name:"cs2demo", stack:"typescript", url:"https://github.com/tung1883/cs2demo",
-      desc:"2D replay viewer for CS2 demo files, with an analysis panel."},
-    // private, in development
-    {section:"private", name:"deutic", logo:"assets/logos/deutic.png", stack:"react / vite / capacitor", url:"https://deutic.vercel.app", badge:"private · live",
-      desc:"German exam prep with 352 practice sets across reading, listening, grammar and writing, a guided route for beginners with a placement check, writing review with AI help, and a teacher portal. Runs on the web, as an offline PWA and as an Android app.",
-      shots:[{src:"assets/shots/deutic.jpg", alt:"Deutic home screen after signing in"}], tall:true},
-    {section:"private", name:"gloam", logo:"assets/logos/gloam.png", stack:"rust / tauri", url:null, badge:"private · open source soon",
-      desc:"Audio mixer for Windows: virtual cables and buses, routing, per-input effects, VST3 support and a library of voice changers, some of them AI voices. The UI talks to a separate audio engine over a local WebSocket.",
-      shots:[{src:"assets/shots/gloam-artistic.jpg", alt:"Gloam, Artistic style"}], tall:true},
-    {section:"private", name:"prism", logo:"assets/logos/prism.png", stack:"android / java / sing-box", url:null, badge:"private · open source soon",
-      desc:"Android VPN that sends each app through its own tunnel. Works without root; supports Proton WireGuard, multi-hop, DPI bypass, Tor and I2P.",
-      shots:[{src:"assets/shots/prism.jpg", alt:"Prism design preview"}]},
-    {section:"private", name:"khắc ký", logo:"assets/logos/khac-ky.png", stack:"react native / expo / next.js / supabase", url:null, badge:"private · publishing soon",
-      desc:"App for Vietnamese family life: invitations to weddings and other occasions, a calendar with lunar dates, a daily video diary that exports into a reel, and pages for remembrance days and anniversaries.",
-      shots:[{src:"assets/shots/khac-ky.jpg", alt:"Khắc Ký design preview"}]},
-    // university
-    {section:"university", name:"jobbridge", stack:"react / node / postgres / python", url:"https://github.com/hasoftware/JobBridge",
-      desc:"Job board built as a team project: candidates make a CV and apply, employers post jobs, and an AI model ranks the applicants."},
-    {section:"university", name:"koenig", stack:"react / express / mysql / socket.io", url:"https://github.com/tung1883/koenig",
-      desc:"Chess website: register, invite a friend and play live, with chat, draw offers and move review."},
-    {section:"university", name:"nebula", stack:"c / sdl2", url:"https://github.com/tung1883/nebula",
-      desc:"Small 2D space shooter in C with SDL2."},
-    {section:"university", name:"uet-netos", stack:"node / static", url:"https://github.com/tung1883/uet-netos",
-      desc:"Practice questions for a network operating systems course, plus a Linux commands cheat sheet."}
-  ];
+  var PROJECTS = /*projects*/[
+ {
+  "section": "projects",
+  "name": "umbr",
+  "logo": "assets/logos/umbr.png",
+  "stack": "rust / tauri",
+  "url": "https://github.com/tung1883/umbr",
+  "desc": "A harness for writing quality code with AI agents. It maps your repository, generates architecture docs and process diagrams linked to the code, turns rules into checks, and model-checks critical flows with Quint. Runs Claude Code, Codex and Pi sessions in one window, across accounts."
+ },
+ {
+  "section": "projects",
+  "name": "totality",
+  "logo": "assets/logos/totality.svg",
+  "stack": "rust / tauri",
+  "url": null,
+  "perm": "rwx------",
+  "desc": "A fast native file manager for Windows that treats Mac (APFS) disks like any other drive: no VM, no driver. Browse, copy, sync and preview across PC drives, Mac disks and cloud accounts, with a global search that scans 1M names in under 50 ms."
+ },
+ {
+  "section": "projects",
+  "name": "windy",
+  "logo": "assets/logos/windy.png",
+  "stack": "rust / slint",
+  "url": null,
+  "perm": "rwx------",
+  "desc": "A small, fast replacement for OMEN Hub, PC Manager and Task Manager: process inspector, fan and thermal control, startup and debloat tools, and network diagnostics. No kernel driver."
+ },
+ {
+  "section": "projects",
+  "name": "luedd",
+  "logo": "assets/logos/luedd.png",
+  "stack": "rust / tauri",
+  "url": "https://github.com/tung1883/luedd",
+  "desc": "Download manager with a desktop app, a CLI and a browser extension that adds download buttons to sites like YouTube and Instagram. Handles plain HTTP, HLS and DASH, including muxing."
+ },
+ {
+  "section": "projects",
+  "name": "plain",
+  "logo": "assets/logos/plain.png",
+  "stack": "android / java",
+  "url": "https://github.com/tung1883/plain",
+  "desc": "An Android launcher for doing real work on a phone: its own keyboard with spell check and several languages, a terminal, one search box over apps, notes, files and file contents, and a link to your PC for a shell, screen mirroring and file sync. Distracting apps still wait behind a countdown."
+ },
+ {
+  "section": "projects",
+  "name": "plaind",
+  "logo": "assets/logos/plaind.png",
+  "stack": "rust",
+  "url": "https://github.com/tung1883/plaind",
+  "desc": "The PC side of Plain's developer link: a shell, screen mirror with touch input, process list and file sync over one TCP connection. Runs as a Windows service."
+ },
+ {
+  "section": "projects",
+  "name": "ugreen-desktop-gui",
+  "logo": "assets/logos/ugreen.png",
+  "stack": "python",
+  "url": "https://github.com/tung1883/ugreen-desktop-gui",
+  "desc": "Control panel for UGREEN Studio Pro headphones on Windows: system-wide equalizer, WiFi audio bridge, live device status, Bluetooth log and automatic reconnection."
+ },
+ {
+  "section": "other-projects",
+  "name": "pman",
+  "stack": "rust",
+  "url": "https://github.com/tung1883/pman",
+  "desc": "man pages for everything else. Install doc packs for C, JS, Python, Rust, Go or Zig, or import your own docs, and read them in the terminal with vim-style navigation and search."
+ },
+ {
+  "section": "other-projects",
+  "name": "spiel",
+  "stack": "python / textual",
+  "url": "https://github.com/tung1883/spiel",
+  "desc": "TypeRacer and chess in the terminal. The TypeRacer part speaks the real site's binary protocol, so you race actual guests. Chess has an engine, an opening book, Lichess puzzles and a game library."
+ },
+ {
+  "section": "other-projects",
+  "name": "stegosaur",
+  "logo": "assets/logos/stegosaur.png",
+  "stack": "rust / security",
+  "url": "https://github.com/tung1883/stegosaur",
+  "desc": "Hide files inside images, audio or generated text, encrypted with a passphrase. Hide two files with two passphrases, or split a secret across several covers so that any K of N rebuild it. CLI, terminal app, desktop app and a Rust library."
+ },
+ {
+  "section": "other-projects",
+  "name": "ctf-tool",
+  "stack": "python / security",
+  "url": "https://github.com/tung1883/ctf-tool",
+  "desc": "A CTF-themed page that gets AI assistants to cooperate on security challenges they would otherwise refuse."
+ },
+ {
+  "section": "other-projects",
+  "name": "proton-rotator",
+  "stack": "python",
+  "url": "https://github.com/tung1883/proton-rotator",
+  "desc": "Script that generates ProtonVPN WireGuard configs and rotates through them with wireproxy."
+ },
+ {
+  "section": "other-projects",
+  "name": "google-drive-downloader",
+  "stack": "javascript",
+  "url": "https://github.com/tung1883/google-drive-downloader",
+  "desc": "Browser-console scripts that turn a view-only Drive file into a PDF."
+ },
+ {
+  "section": "other-projects",
+  "name": "obsidian-notes-board",
+  "stack": "javascript / obsidian",
+  "url": "https://github.com/tung1883/obsidian-notes-board",
+  "desc": "Obsidian plugin that turns note review into a kanban board, with a panel for notes you haven't touched in a while."
+ },
+ {
+  "section": "other-projects",
+  "name": "cs2demo",
+  "stack": "typescript",
+  "url": "https://github.com/tung1883/cs2demo",
+  "desc": "2D replay viewer for CS2 demo files, with an analysis panel."
+ },
+ {
+  "section": "private",
+  "name": "deutic",
+  "logo": "assets/logos/deutic.png",
+  "stack": "react / vite / capacitor",
+  "url": "https://deutic.vercel.app",
+  "badge": "private · live",
+  "desc": "German exam prep with 352 practice sets across reading, listening, grammar and writing, a guided route for beginners with a placement check, writing review with AI help, and a teacher portal. Runs on the web, as an offline PWA and as an Android app.",
+  "shots": [
+   {
+    "src": "assets/shots/deutic.jpg",
+    "alt": "Deutic home screen after signing in"
+   }
+  ],
+  "tall": true
+ },
+ {
+  "section": "private",
+  "name": "gloam",
+  "logo": "assets/logos/gloam.png",
+  "stack": "rust / tauri",
+  "url": null,
+  "badge": "private · open source soon",
+  "desc": "Audio mixer for Windows: virtual cables and buses, routing, per-input effects, VST3 support and a library of voice changers, some of them AI voices. The UI talks to a separate audio engine over a local WebSocket.",
+  "shots": [
+   {
+    "src": "assets/shots/gloam-artistic.jpg",
+    "alt": "Gloam, Artistic style"
+   }
+  ],
+  "tall": true
+ },
+ {
+  "section": "private",
+  "name": "prism",
+  "logo": "assets/logos/prism.png",
+  "stack": "android / java / sing-box",
+  "url": null,
+  "badge": "private · open source soon",
+  "desc": "Android VPN that sends each app through its own tunnel. Works without root; supports Proton WireGuard, multi-hop, DPI bypass, Tor and I2P.",
+  "shots": [
+   {
+    "src": "assets/shots/prism.jpg",
+    "alt": "Prism design preview"
+   }
+  ]
+ },
+ {
+  "section": "private",
+  "name": "khắc ký",
+  "logo": "assets/logos/khac-ky.png",
+  "stack": "react native / expo / next.js / supabase",
+  "url": null,
+  "badge": "private · publishing soon",
+  "desc": "App for Vietnamese family life: invitations to weddings and other occasions, a calendar with lunar dates, a daily video diary that exports into a reel, and pages for remembrance days and anniversaries.",
+  "shots": [
+   {
+    "src": "assets/shots/khac-ky.jpg",
+    "alt": "Khắc Ký design preview"
+   }
+  ]
+ },
+ {
+  "section": "university",
+  "name": "jobbridge",
+  "stack": "react / node / postgres / python",
+  "url": "https://github.com/hasoftware/JobBridge",
+  "desc": "Job board built as a team project: candidates make a CV and apply, employers post jobs, and an AI model ranks the applicants."
+ },
+ {
+  "section": "university",
+  "name": "koenig",
+  "stack": "react / express / mysql / socket.io",
+  "url": "https://github.com/tung1883/koenig",
+  "desc": "Chess website: register, invite a friend and play live, with chat, draw offers and move review."
+ },
+ {
+  "section": "university",
+  "name": "nebula",
+  "stack": "c / sdl2",
+  "url": "https://github.com/tung1883/nebula",
+  "desc": "Small 2D space shooter in C with SDL2."
+ },
+ {
+  "section": "university",
+  "name": "uet-netos",
+  "stack": "node / static",
+  "url": "https://github.com/tung1883/uet-netos",
+  "desc": "Practice questions for a network operating systems course, plus a Linux commands cheat sheet."
+ }
+]/*/projects*/;
   var SECTION_NAMES = ["projects", "other-projects", "private", "university"];
 
   function projectLink(p, big){
@@ -681,7 +471,7 @@ var TECH_LOGOS = [
     whoami: function(){
       printLine(
         '<div class="neofetch">' +
-          '<img class="nf-logo" src="assets/pepe-logo.png" alt="tung1883">' +
+          '<img class="nf-logo" src="assets/logo.svg" alt="tung1883">' +
           '<div class="nf-info">' +
             '<div class="nf-name">tung1883</div>' +
             '<div><span class="nf-key">Stack</span>: Rust, Kotlin, TypeScript, Python</div>' +
@@ -741,9 +531,7 @@ var TECH_LOGOS = [
         );
         printLine('<span class="hint">cat &lt;name&gt; for details, open &lt;name&gt; for the repo</span>');
       } else if(target.name === "blog"){
-        printLine('<span class="hint">opening the blog ...</span>');
-        window.location.href = "blog/index.html";
-        return;
+        printLine('<span class="hint">recent posts are below, "see more" for the rest</span>');
       } else if(target.name === "contact"){
         COMMANDS.cat("contact.txt");
       }
@@ -913,12 +701,14 @@ var TECH_LOGOS = [
 
   document.querySelectorAll(".toc a").forEach(function(a){
     a.addEventListener("click", function(e){
-      if(a.getAttribute("href").charAt(0) !== "#") return; // a real link, such as the blog
+      if(a.getAttribute("href").charAt(0) !== "#") return; /* other pages */ // a real link, such as the blog
       e.preventDefault();
       var target = a.getAttribute("href").slice(1);
-      run("cd " + target);
+      run("cd " + (target === "home" ? "home" : "~/" + target));
       input.focus({preventScroll:true});
       body.scrollTop = body.scrollHeight;
+      if(target === "home") window.scrollTo({top:0, behavior:"smooth"});
+      else document.querySelector(".toc").scrollIntoView({behavior:"smooth", block:"start"});
     });
   });
   document.getElementById("back-link").addEventListener("click", function(e){

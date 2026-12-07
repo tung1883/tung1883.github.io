@@ -15,6 +15,11 @@ Markdown fences tagged `mermaid` become diagrams (drawn in the browser) and fenc
 JSON question each. Everything else is rendered here, so the pages work with no server and no fetch().
 """
 import datetime
+import math
+import zlib
+from motifs import art
+from diagrams import as_list, decorate
+from model import key_of
 import email.utils
 import html
 import json
@@ -48,6 +53,11 @@ def reading_minutes(md):
     return max(1, round(words / 200))
 
 
+def saved_layouts():
+    f = POSTS / "layouts.json"
+    return json.loads(f.read_text(encoding="utf8"))["layouts"] if f.exists() else {}
+
+
 def render_post(md_text):
     """Markdown to (html, toc_items). Diagram and quiz fences are swapped in after conversion."""
     stash = []
@@ -58,8 +68,11 @@ def render_post(md_text):
             q = json.loads(body)  # fail the build on a bad question
             assert 0 <= q["answer"] < len(q["options"]), "quiz answer out of range: " + q["q"][:50]
             stash.append('<div class="quiz" data-q="%s"></div>' % esc(json.dumps(q, ensure_ascii=False)))
+        elif key_of(body) in saved_layouts():  # drawn by hand in the studio
+            stash.append('<figure class="ed-fig">%s</figure>' % saved_layouts()[key_of(body)]["svg"].replace(chr(10), " "))
         else:
-            stash.append('<pre class="mermaid">%s</pre>' % esc(body))
+            src, icons = decorate(body)
+            stash.append(as_list(body) or '<pre class="mermaid" data-icons="%s">%s</pre>' % (esc(json.dumps(icons)), esc(src)))
         return '<div class="ph" data-i="%d"></div>' % (len(stash) - 1)
 
     src = FENCE.sub(take, md_text)
@@ -84,6 +97,14 @@ def render_post(md_text):
     return out, toc
 
 
+def river(slug):
+    """A hand-inked line, different for every post."""
+    k = zlib.crc32(slug.encode())
+    a, b, c = 23 + k % 17, 9 + (k >> 5) % 9, 4 + (k >> 11) % 4
+    pts = " L".join("%d,%.1f" % (n * 2, 45 + math.sin(math.pi * n / 320) * (22 * math.sin(n * 2 / a + k % 7) + 11 * math.sin(n * 2 / b) + 4 * math.sin(n * 2 / c))) for n in range(321))
+    return '<svg class="river" viewBox="0 0 640 90" aria-hidden="true"><path class="ink draw" pathLength="1" style="--i:0" d="M%s"/></svg>' % pts
+
+
 def head(title, desc, url, root, kind="website", extra=""):
     return f"""<!doctype html>
 <html lang="en">
@@ -92,6 +113,7 @@ def head(title, desc, url, root, kind="website", extra=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
+<link rel="icon" type="image/svg+xml" href="{root}assets/logo.svg">
 <link rel="canonical" href="{esc(url)}">
 <meta property="og:type" content="{kind}">
 <meta property="og:title" content="{esc(title)}">
@@ -100,7 +122,9 @@ def head(title, desc, url, root, kind="website", extra=""):
 <meta property="og:site_name" content="{SITE_NAME}">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="{SITE_NAME} blog" href="{SITE}/blog/feed.xml">
-<script>try{{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}}catch(e){{}}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}}catch(e){{}}</script>
 <link rel="stylesheet" href="{root}assets/blog.css">
 <link rel="stylesheet" href="{root}assets/pygments.css">
 {extra}</head>
@@ -120,11 +144,29 @@ def head(title, desc, url, root, kind="website", extra=""):
 
 def tail(root):
     return f"""</div>
-<script src="{root}assets/wallpaper.js"></script>
 <script src="{root}assets/blog-page.js"></script>
 </body>
 </html>
 """
+
+
+def write_home():
+    """posts/home.json (edited in the studio) into the marked places of index.html."""
+    data, index = POSTS / "home.json", ROOT / "index.html"
+    if not data.exists():
+        return
+    h, page = json.loads(data.read_text(encoding="utf8")), index.read_text(encoding="utf8")
+
+    def put(a, z, text):
+        i, j = page.index(a) + len(a), page.index(z)
+        return page[:i] + text + page[j:]
+
+    for name in ("kicker", "headline", "lead"):
+        page = put("<!--%s-->" % name, "<!--/%s-->" % name, h[name])
+    about = "".join(chr(10) + "    <p>%s</p>" % p for p in h["about"])
+    page = put("<!--about-->", "<!--/about-->", about + chr(10) + "  ")
+    page = put("/*projects*/", "/*/projects*/", json.dumps(h["projects"], ensure_ascii=False, indent=1).replace("</", "<" + chr(92) + "/"))
+    index.write_text(page, encoding="utf8")
 
 
 def build():
@@ -133,9 +175,10 @@ def build():
     BLOG.mkdir(exist_ok=True)
 
     # syntax-highlighting stylesheet (dark code blocks in both themes)
-    css = HtmlFormatter(style="github-dark").get_style_defs(".hl")
+    css = HtmlFormatter(style="github-dark").get_style_defs(':root:not([data-theme="light"]) .hl')
+    css += chr(10) + HtmlFormatter(style="friendly").get_style_defs(':root[data-theme="light"] .hl')
     (ROOT / "assets" / "pygments.css").write_text(
-        "/* generated by tools/build-blog.py */\n" + css + "\n.hl{background:#0d1117;color:#e6edf3;}\n", encoding="utf8")
+        "/* generated by tools/build-blog.py */\n" + css + "\n.post-body .hl,:root[data-theme=light] .post-body .hl{background:var(--surface)}\n", encoding="utf8")
 
     for i, p in enumerate(posts):
         md_text = (POSTS / (p["slug"] + ".md")).read_text(encoding="utf8")
@@ -182,6 +225,8 @@ def build():
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">{esc(p['title'])}</h1>
     <div class="post-meta">{fmt_date(p['date'])} · {mins} min read{(' · ' + tags) if tags else ''}</div>
+    <p class="post-sum-top">{esc(p['summary'])}</p>
+    {art(p['slug']) or river(p['slug'])}
   </div>
   <article class="post-body">
 {toc_inline}
@@ -250,6 +295,15 @@ def build():
     (ROOT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + "".join("<url><loc>%s</loc></url>\n" % u for u in urls) + "</urlset>\n", encoding="utf8")
+    home = ROOT / "index.html"
+    page = home.read_text(encoding="utf8")
+    if "<!--writing-->" in page:
+        cards = "".join('<a href="blog/%s/index.html">%s<b>%s</b><span>%s</span></a>'
+                        % (p["slug"], (art(p["slug"]) or river(p["slug"])).replace('class="river"', 'class="art"'), esc(p["title"]), p["date"])
+                        for p in sorted(posts, key=lambda p: p["date"], reverse=True))
+        a, z = page.index("<!--writing-->") + len("<!--writing-->"), page.index("<!--/writing-->")
+        home.write_text(page[:a] + cards + page[z:], encoding="utf8")
+    write_home()
     print("built", len(posts), "posts")
 
 

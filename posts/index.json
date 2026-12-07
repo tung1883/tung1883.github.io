@@ -8,7 +8,8 @@
       "tutorial",
       "rust"
     ],
-    "summary": "A short illustrated steganography tutorial: the lowest-bit trick, 25 lines of Python, how that gets caught, and the Rust tool built to do better."
+    "summary": "A short illustrated steganography tutorial: the lowest-bit trick, 25 lines of Python, how that gets caught, and the Rust tool built to do better.",
+    "minutes": 5
   },
   {
     "slug": "stegosaur-hiding-files",

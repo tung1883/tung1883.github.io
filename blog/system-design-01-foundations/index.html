@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs · tung1883</title>
 <meta name="description" content="Load and percentiles, CAP and PACELC, consistency models, architectural styles, Conway&#x27;s law, estimation and a design framework.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
 <link rel="canonical" href="https://tung1883.github.io/blog/system-design-01-foundations/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs · tung1883">
@@ -13,7 +14,9 @@
 <meta property="og:site_name" content="tung1883">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
-<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/blog.css">
 <link rel="stylesheet" href="../../assets/pygments.css">
 </head>
@@ -35,27 +38,19 @@
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">Part 1: Foundations: reliability, scalability, maintainability and the vocabulary of trade-offs</h1>
     <div class="post-meta">27 Feb 2026 · 27 min read · architecture · distributed systems</div>
+    <p class="post-sum-top">Load and percentiles, CAP and PACELC, consistency models, architectural styles, Conway&#x27;s law, estimation and a design framework.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="Requests fanning out from a load balancer to replicas and a database"><path d="M40 55h90v40h-90Z" class="ink draw " pathLength="1" style="--i:0"/><text x="85" y="80" text-anchor="middle">clients</text><path d="M250 55h100v40h-100Z" class="ink draw " pathLength="1" style="--i:2"/><text x="300" y="80" text-anchor="middle">balancer</text><path d="M130 75H250" class="ink draw " pathLength="1" style="--i:1"/><path d="M350 75C400 75 400 29 450 29" class="ink draw " pathLength="1" style="--i:3"/><path d="M450 12h80v34h-80Z" class="ink draw " pathLength="1" style="--i:4"/><text x="490" y="34" text-anchor="middle">replica</text><path d="M530 29C560 29 560 75 580 75" class="ink draw " pathLength="1" style="--i:6"/><path d="M350 75C400 75 400 77 450 77" class="ink draw " pathLength="1" style="--i:4"/><path d="M450 60h80v34h-80Z" class="ink draw " pathLength="1" style="--i:5"/><text x="490" y="82" text-anchor="middle">replica</text><path d="M530 77C560 77 560 75 580 75" class="ink draw " pathLength="1" style="--i:7"/><path d="M350 75C400 75 400 125 450 125" class="ink draw " pathLength="1" style="--i:5"/><path d="M450 108h80v34h-80Z" class="ink draw " pathLength="1" style="--i:6"/><text x="490" y="130" text-anchor="middle">replica</text><path d="M530 125C560 125 560 75 580 75" class="ink draw " pathLength="1" style="--i:8"/><path d="M580 55a20 8 0 1 0 40 0a20 8 0 1 0-40 0v40a20 8 0 0 0 40 0v-40" class="ink draw " pathLength="1" style="--i:9"/></svg>
   </div>
   <article class="post-body">
 <nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-three-goals-reliable-scalable-maintainable">1. The three goals: reliable, scalable, maintainable</a></li><li><a href="#2-scalability-describing-load-and-performance">2. Scalability: describing load and performance</a></li><li><a href="#3-maintainability-most-of-the-cost-is-after-launch">3. Maintainability: most of the cost is after launch</a></li><li><a href="#4-the-vocabulary-of-distributed-trade-offs">4. The vocabulary of distributed trade-offs</a></li><li><a href="#5-architectural-styles-and-the-forces-behind-them">5. Architectural styles and the forces behind them</a></li><li><a href="#6-back-of-the-envelope-estimation">6. Back-of-the-envelope estimation</a></li><li><a href="#7-a-framework-for-a-design-discussion">7. A framework for a design discussion</a></li><li><a href="#8-principles-to-carry-forward">8. Principles to carry forward</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<blockquote class="epi">“A distributed system is one in which the failure of a computer you didn’t even know existed can render your own computer unusable.”<cite>Leslie Lamport, 1987</cite></blockquote>
+
 <p>System design is the discipline of deciding <strong>what the parts of a system are, how they talk, and what happens when things break</strong>, before and while you write the code. It is where most of the expensive mistakes live: a wrong boundary or a wrong consistency choice cannot be fixed with a faster server or a better framework.</p>
 <p>This series covers the fundamentals of data systems (replication, partitioning, transactions and consensus), the vocabulary of object-level design, and a practical map of distributed-system patterns (domain-driven design, sagas, the outbox, resilience, observability, deployment), organised around a useful mental model: <strong>Design, then Build, then Run</strong>.</p>
 <p>This first post builds the foundation everything else rests on: the three properties every system is judged by, how to measure load and latency honestly, the trade-offs hidden inside the word "consistency", architectural styles and why they exist, back-of-the-envelope estimation, and a repeatable framework for a design discussion. At the end there is a quiz.</p>
 <h2 id="1-the-three-goals-reliable-scalable-maintainable">1. The three goals: reliable, scalable, maintainable</h2>
 <p>Kleppmann opens his book with three words that organise the whole subject. Almost every design decision can be traced back to one of them.</p>
-<pre class="mermaid">flowchart TB
-    G[&quot;A good data system&quot;] --&gt; R[&quot;Reliable: keeps working correctly when things go wrong&quot;]
-    G --&gt; S[&quot;Scalable: copes sensibly as load grows&quot;]
-    G --&gt; M[&quot;Maintainable: many people can work on it productively over time&quot;]
-    R --&gt; R1[&quot;Hardware faults&quot;]
-    R --&gt; R2[&quot;Software faults&quot;]
-    R --&gt; R3[&quot;Human errors&quot;]
-    S --&gt; S1[&quot;Describe load&quot;]
-    S --&gt; S2[&quot;Describe performance&quot;]
-    S --&gt; S3[&quot;Scale up or out&quot;]
-    M --&gt; M1[&quot;Operability&quot;]
-    M --&gt; M2[&quot;Simplicity&quot;]
-    M --&gt; M3[&quot;Evolvability&quot;]</pre>
+<div class="tree"><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg><div><b>A good data system</b></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><div><b>Reliable</b><span>survives faults</span></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><div><b>Hardware faults</b></div></div></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><div><b>Software faults</b></div></div></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><div><b>Human errors</b></div></div></li></ul></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg><div><b>Scalable</b><span>handles growth</span></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg><div><b>Describe load</b></div></div></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg><div><b>Describe performance</b></div></div></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg><div><b>Scale up or out</b></div></div></li></ul></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/></svg><div><b>Maintainable</b><span>easy to change</span></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Operability</b></div></div></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Simplicity</b></div></div></li><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Evolvability</b></div></div></li></ul></li></ul></li></ul></div>
 
 <h3 id="11-reliability-faults-are-not-failures">1.1 Reliability: faults are not failures</h3>
 <p>A <strong>fault</strong> is one component deviating from its specification. A <strong>failure</strong> is the whole system stopping providing the service to the user. The goal is a <strong>fault-tolerant</strong> system: faults happen constantly, but they are contained and do not become failures. You cannot reduce the fault rate to zero, so you design for it.</p>
@@ -126,15 +121,15 @@
 <h3 id="21-load-parameters">2.1 Load parameters</h3>
 <p>A <strong>load parameter</strong> is whatever number best captures the stress on your system: requests per second to a web server, the read/write ratio of a database, the number of simultaneous users, the cache hit rate. Which parameters matter depends on the architecture.</p>
 <p>Kleppmann's worked example is a social network's home timeline (Twitter's, circa 2012: roughly 4,600 new tweets per second on average, peaking around 12,000, while home-timeline reads were about 300,000 per second). The data volume is not the hard part; the hard part is <strong>fan-out</strong>: each user follows many accounts and is followed by many. There are two ways to build the timeline:</p>
-<pre class="mermaid">flowchart LR
-    subgraph A[&quot;Approach 1: fan-out on READ&quot;]
+<pre class="mermaid" data-icons="{&quot;A1&quot;: &quot;M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0&quot;, &quot;A2&quot;: &quot;M10 4a6 6 0 1 0 .1 0M15 15l6 6&quot;, &quot;B1&quot;: &quot;M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0&quot;, &quot;B2&quot;: &quot;M12 4a4 4 0 1 0 .1 0M4 21c0-5 4-7 8-7s8 2 8 7&quot;}">flowchart LR
+    subgraph A[&quot;Fan-out on read&quot;]
         direction TB
-        A1[&quot;Tweet is stored once&quot;] --&gt; A2[&quot;On timeline request: query tweets of everyone I follow, merge, sort&quot;]
+        A1[&quot;&amp;nbsp;&lt;br/&gt;Tweet is stored once&quot;] --&gt; A2[&quot;&amp;nbsp;&lt;br/&gt;Read: query and merge&quot;]
     end
-    subgraph B[&quot;Approach 2: fan-out on WRITE&quot;]
+    subgraph B[&quot;Fan-out on write&quot;]
         direction TB
-        B1[&quot;Tweet is stored&quot;] --&gt; B2[&quot;Push it into the cached timeline of every follower&quot;]
-        B2 --&gt; B3[&quot;Timeline request is a cheap cache read&quot;]
+        B1[&quot;&amp;nbsp;&lt;br/&gt;Tweet is stored&quot;] --&gt; B2[&quot;&amp;nbsp;&lt;br/&gt;Push to followers&quot;]
+        B2 --&gt; B3[&quot;Cheap read&quot;]
     end</pre>
 
 <p>Approach 1 makes writes cheap and reads expensive. Approach 2 makes reads cheap and writes expensive, and since reads outnumber writes by about 60 to 1 here, it wins for most users. But a celebrity with 30 million followers turns one tweet into 30 million cache writes. The real answer is a <strong>hybrid</strong>: fan out on write for ordinary users, and merge celebrity tweets in at read time. The lesson generalises: <strong>the right design depends on the distribution of the load, not only its average.</strong></p>
@@ -172,7 +167,7 @@
 </tr>
 </tbody>
 </table></div>
-<pre class="mermaid">xychart-beta
+<pre class="mermaid" data-icons="{}">xychart-beta
     title &quot;Response time distribution (illustrative): a long tail&quot;
     x-axis &quot;Percentile&quot; [p10, p25, p50, p75, p90, p95, p99, p99.9]
     y-axis &quot;Response time (ms)&quot; 0 --&gt; 1200
@@ -186,10 +181,10 @@
 <p>If your service handles 2,000 requests/s and each takes 50 ms on average, there are on average <code>2000 × 0.05 = 100</code> requests in flight, which sizes your thread pool or connection limit. And because of queueing, response time grows sharply as utilisation nears 100%: a server at 90% utilisation has much worse waiting times than one at 60%, which is why you provision headroom instead of running hot.</p>
 <p><strong>Measure honestly.</strong> Measure on the client side (a slow server that cannot accept new requests looks fast from its own logs), measure under realistic load, and generate load <strong>independently of response time</strong> (a test client that waits for each reply before sending the next hides queueing, a flaw known as <em>coordinated omission</em>).</p>
 <h3 id="23-approaches-to-scaling">2.3 Approaches to scaling</h3>
-<pre class="mermaid">flowchart LR
-    V[&quot;Vertical scaling (scale up): a bigger machine&quot;] --&gt; VP[&quot;Simple, no distribution needed, but has a ceiling and is a single point of failure&quot;]
-    H[&quot;Horizontal scaling (scale out): more machines&quot;] --&gt; HP[&quot;Near-unlimited and fault tolerant, but adds distributed-systems complexity&quot;]
-    H --&gt; SN[&quot;Shared-nothing: each node has its own CPU, memory and disk&quot;]</pre>
+<pre class="mermaid" data-icons="{&quot;V&quot;: &quot;M4 20h16M7 20v-6M12 20V9M17 20V4&quot;, &quot;H&quot;: &quot;M4 20h16M7 20v-6M12 20V9M17 20V4&quot;}">flowchart LR
+    V[&quot;&amp;nbsp;&lt;br/&gt;Scale up&quot;] --&gt; VP[&quot;Simple, but has a ceiling&quot;]
+    H[&quot;&amp;nbsp;&lt;br/&gt;Scale out&quot;] --&gt; HP[&quot;Resilient, but complex&quot;]
+    H --&gt; SN[&quot;Shared-nothing: nothing shared&quot;]</pre>
 
 <p>There is <strong>no magic scaling sauce</strong>: an architecture that handles 10,000 requests/s is rarely the one that handles 1,000,000. Each order of magnitude of growth tends to force a rethink. Two pragmatic rules:</p>
 <ol>
@@ -216,10 +211,10 @@
 <li><strong>Partition tolerance (P)</strong>: the system keeps operating when the network splits nodes into groups that cannot talk to each other.</li>
 </ul>
 <p>Partitions are not optional: networks do fail, so you do not get to "choose" away P. The real statement is: <strong>when a partition happens, you must choose between consistency and availability.</strong></p>
-<pre class="mermaid">flowchart TD
-    P[&quot;Network partition: node A cannot reach node B&quot;] --&gt; Q{&quot;A client writes to A. What should B do for reads?&quot;}
-    Q -- &quot;Refuse until the partition heals&quot; --&gt; CP[&quot;CP: stays consistent, gives up availability (returns errors/timeouts)&quot;]
-    Q -- &quot;Answer with what it has&quot; --&gt; AP[&quot;AP: stays available, may return stale data (reconcile later)&quot;]</pre>
+<pre class="mermaid" data-icons="{}">flowchart TD
+    P[&quot;A cannot reach B&quot;] --&gt; Q{&quot;B gets a read?&quot;}
+    Q -- &quot;refuse&quot; --&gt; CP[&quot;CP: consistent&quot;]
+    Q -- &quot;answer&quot; --&gt; AP[&quot;AP: available, maybe stale&quot;]</pre>
 
 <p>CAP says nothing about the normal case, where there is no partition. <strong>PACELC</strong> (Daniel Abadi) extends it: if there is a <strong>P</strong>artition, choose <strong>A</strong> or <strong>C</strong>; <strong>E</strong>lse, choose <strong>L</strong>atency or <strong>C</strong>onsistency. Even without failures, getting stronger consistency means coordinating between replicas, which costs time. That is the more day-to-day trade-off.</p>
 <p>Note the narrow meaning of "C" in CAP (linearizability). It is <em>not</em> the "C" in ACID, which means a transaction leaves the database in a valid state according to its invariants.</p>
@@ -266,10 +261,7 @@
 <p>Relational databases offer <strong>ACID</strong> transactions: <strong>A</strong>tomicity (all or nothing), <strong>C</strong>onsistency (invariants hold), <strong>I</strong>solation (concurrent transactions do not interfere, to some degree), <strong>D</strong>urability (committed data survives crashes). Many distributed stores relax these for scale and availability, summarised as <strong>BASE</strong>: <strong>B</strong>asically <strong>A</strong>vailable, <strong>S</strong>oft state, <strong>E</strong>ventually consistent. The honest framing is not "ACID good, BASE bad" but "which guarantees does each part of <em>my</em> system actually need, and what is the cost of providing them across machines?"</p>
 <h2 id="5-architectural-styles-and-the-forces-behind-them">5. Architectural styles and the forces behind them</h2>
 <p>An architectural style is a recurring answer to the question <em>how should the parts be arranged?</em> The right one depends on forces, not fashion.</p>
-<pre class="mermaid">flowchart LR
-    M[&quot;Monolith: one deployable unit&quot;] --&gt; MM[&quot;Modular monolith: one deployable, strict internal module boundaries&quot;]
-    MM --&gt; MS[&quot;Microservices: many independently deployable services&quot;]
-    MS --&gt; EDA[&quot;Event-driven: services communicate through events and queues&quot;]</pre>
+<ol class="steps line"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Monolith</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Modular monolith</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1"/></svg><div><b>Microservices</b><span>independent services</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><div><b>Event-driven</b><span>events and queues</span></div></li></ol>
 
 <div class="table-wrap"><table>
 <thead>
@@ -397,24 +389,24 @@ Cache: the hot ~20% of URLs get ~80% of reads. Caching 20% of one day's reads:
 <p>What the estimate told us before any design work: write volume is tiny, read volume is modest, the dataset is small (terabytes), and a single well-indexed database plus a cache can carry it initially. We should <em>not</em> start with a sharded cluster. The interesting problems are <strong>generating unique keys without collisions</strong> and <strong>low-latency redirects</strong>, not raw scale.</p>
 <h2 id="7-a-framework-for-a-design-discussion">7. A framework for a design discussion</h2>
 <p>Whether you are in an interview, a design review or planning a real service, the same sequence keeps you honest. It mirrors the <em>Design, Build, Run</em> model.</p>
-<pre class="mermaid">flowchart TD
-    A[&quot;1. Clarify requirements: functional and non-functional (scale, latency, consistency, availability)&quot;] --&gt; B[&quot;2. Estimate: traffic, storage, bandwidth&quot;]
-    B --&gt; C[&quot;3. Define the API and the core data model&quot;]
-    C --&gt; D[&quot;4. Sketch a high-level design: components and data flow&quot;]
-    D --&gt; E[&quot;5. Deep-dive the hard parts: data partitioning, consistency, hot spots&quot;]
-    E --&gt; F[&quot;6. Find bottlenecks and failure modes: what breaks first? what is the blast radius?&quot;]
-    F --&gt; G[&quot;7. Plan to operate it: metrics, alerts, rollouts, capacity&quot;]
-    G -.-&gt;|&quot;learn from incidents&quot;| A</pre>
+<pre class="mermaid" data-icons="{&quot;C&quot;: &quot;M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0&quot;, &quot;D&quot;: &quot;M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3&quot;, &quot;G&quot;: &quot;M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3&quot;}">flowchart TD
+    A[&quot;1 · Requirements&quot;] --&gt; B[&quot;2 · Estimate&quot;]
+    B --&gt; C[&quot;&amp;nbsp;&lt;br/&gt;3 · API and data model&quot;]
+    C --&gt; D[&quot;&amp;nbsp;&lt;br/&gt;4 · High-level design&quot;]
+    D --&gt; E[&quot;5 · Hard parts&quot;]
+    E --&gt; F[&quot;6 · Bottlenecks&quot;]
+    F --&gt; G[&quot;&amp;nbsp;&lt;br/&gt;7 · Operations&quot;]
+    G -.-&gt;|&quot;learn&quot;| A</pre>
 
 <p>Applied to the URL shortener, the high-level design that falls out is small:</p>
-<pre class="mermaid">flowchart LR
-    U[&quot;Client&quot;] --&gt; LB[&quot;Load balancer&quot;]
-    LB --&gt; API1[&quot;Stateless API server&quot;]
-    LB --&gt; API2[&quot;Stateless API server&quot;]
-    API1 --&gt; C[&quot;Cache (hot short keys)&quot;]
+<pre class="mermaid" data-icons="{&quot;U&quot;: &quot;M12 4a4 4 0 1 0 .1 0M4 21c0-5 4-7 8-7s8 2 8 7&quot;, &quot;LB&quot;: &quot;M4 20h16M7 20v-6M12 20V9M17 20V4&quot;, &quot;API1&quot;: &quot;M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1&quot;, &quot;API2&quot;: &quot;M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1&quot;, &quot;C&quot;: &quot;M7 7h10v10H7ZM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4&quot;, &quot;DB&quot;: &quot;M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0&quot;, &quot;KG&quot;: &quot;M13 2L5 14h6l-1 8 9-13h-6Z&quot;}">flowchart LR
+    U[&quot;&amp;nbsp;&lt;br/&gt;Client&quot;] --&gt; LB[&quot;&amp;nbsp;&lt;br/&gt;Load balancer&quot;]
+    LB --&gt; API1[&quot;&amp;nbsp;&lt;br/&gt;API server&quot;]
+    LB --&gt; API2[&quot;&amp;nbsp;&lt;br/&gt;API server&quot;]
+    API1 --&gt; C[&quot;&amp;nbsp;&lt;br/&gt;Cache (hot short keys)&quot;]
     API2 --&gt; C
-    C --&gt; DB[(&quot;Database: key, long_url, created_at&quot;)]
-    API1 --&gt; KG[&quot;Key generator: unique IDs, base62-encoded&quot;]
+    C --&gt; DB[(&quot;&amp;nbsp;&lt;br/&gt;Database: key, long_url&quot;)]
+    API1 --&gt; KG[&quot;&amp;nbsp;&lt;br/&gt;Key generator&quot;]
     API2 --&gt; KG</pre>
 
 <p>The <strong>deep dive</strong> is where the value is. How do you generate unique short keys across multiple API servers? Options: a counter in the database (simple, but a single point of contention), pre-allocated ranges of IDs per server (fast, no coordination per request), or random keys with a collision check (needs a retry loop and the unique-key constraint of the database). Each has a different failure mode, and naming them and choosing deliberately is exactly what a senior discussion looks like. The same habit (name the deciding variables, state the trade-off, pick, and say what would change your mind) applies to every system in the rest of this series.</p>
@@ -470,7 +462,6 @@ Cache: the hot ~20% of URLs get ~80% of reads. Caching 20% of one day's reads:
 </main>
 </div>
 </div>
-<script src="../../assets/wallpaper.js"></script>
 <script src="../../assets/blog-page.js"></script>
 </body>
 </html>

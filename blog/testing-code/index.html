@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Testing code: from unit tests to deterministic simulation · tung1883</title>
 <meta name="description" content="Unit, property-based, integration, end-to-end, fuzzing, differential, crash-consistency and deterministic simulation testing, with code and a map of what each technique catches.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
 <link rel="canonical" href="https://tung1883.github.io/blog/testing-code/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Testing code: from unit tests to deterministic simulation · tung1883">
@@ -13,7 +14,9 @@
 <meta property="og:site_name" content="tung1883">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
-<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/blog.css">
 <link rel="stylesheet" href="../../assets/pygments.css">
 </head>
@@ -35,28 +38,33 @@
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">Testing code: from unit tests to deterministic simulation</h1>
     <div class="post-meta">18 Jun 2026 · 26 min read · testing · fuzzing · simulation</div>
+    <p class="post-sum-top">Unit, property-based, integration, end-to-end, fuzzing, differential, crash-consistency and deterministic simulation testing, with code and a map of what each technique catches.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="A test pyramid, with uncaught bugs around it"><path d="M180 135L320 12L460 135Z" class="ink draw " pathLength="1" style="--i:0"/><path d="M227 94H413" class="ink draw " pathLength="1" style="--i:2"/><path d="M273 53H367" class="ink draw " pathLength="1" style="--i:3"/><text x="320" y="120" text-anchor="middle">unit and property</text><text x="320" y="79" text-anchor="middle">integration</text><text x="320" y="44" text-anchor="middle">e2e</text><path d="M61 31l18 18M79 31l-18 18" class="ink draw " pathLength="1" style="--i:4"/><path d="M111 91l18 18M129 91l-18 18" class="ink draw " pathLength="1" style="--i:5"/><path d="M531 41l18 18M549 41l-18 18" class="ink draw " pathLength="1" style="--i:6"/><path d="M571 99l18 18M589 99l-18 18" class="ink draw " pathLength="1" style="--i:7"/><path d="M496 11l18 18M514 11l-18 18" class="ink draw " pathLength="1" style="--i:8"/><text x="558" y="142" text-anchor="middle">bugs not imagined</text></svg>
   </div>
   <article class="post-body">
 <nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-shape-of-a-test-strategy">1. The shape of a test strategy</a></li><li><a href="#2-writing-a-test-that-deserves-to-exist">2. Writing a test that deserves to exist</a></li><li><a href="#3-property-based-testing-let-the-machine-invent-the-examples">3. Property-based testing: let the machine invent the examples</a></li><li><a href="#4-integration-and-contract-tests">4. Integration and contract tests</a></li><li><a href="#5-end-to-end-tests">5. End-to-end tests</a></li><li><a href="#6-fuzzing-let-the-machine-attack-your-code">6. Fuzzing: let the machine attack your code</a></li><li><a href="#7-differential-reference-and-golden-master-testing">7. Differential, reference and golden-master testing</a></li><li><a href="#8-crash-and-fault-injection-testing">8. Crash and fault-injection testing</a></li><li><a href="#9-deterministic-simulation-testing">9. Deterministic simulation testing</a></li><li><a href="#10-performance-and-resource-tests">10. Performance and resource tests</a></li><li><a href="#11-putting-it-together">11. Putting it together</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<blockquote class="epi">“The first principle is that you must not fool yourself, and you are the easiest person to fool.”<cite>Richard Feynman, <em>Cargo Cult Science</em>, 1974</cite></blockquote>
+
 <p>A test is an <strong>executable claim</strong> about your software: "given this situation, this happens". A test suite is a pile of such claims that a machine re-checks every time you change something. That is its entire value: it lets you change code without being afraid.</p>
 <p>Edsger Dijkstra's warning sits over the whole subject: <em>testing can show the presence of bugs, never their absence</em>. A passing suite only tells you the claims you wrote down still hold. It says nothing about the claims you did not think to write. Every technique in this post, from plain unit tests to fuzzing, deterministic simulation and (in the next post) formal verification, is a different answer to the same question: <strong>how do I get closer to the claims I forgot?</strong></p>
 <p>I will go from the cheapest, fastest techniques to the most powerful and expensive ones, with real code. Each section ends with the question it answers, and there is a quiz at the end.</p>
 <h2 id="1-the-shape-of-a-test-strategy">1. The shape of a test strategy</h2>
 <p>Tests differ along three axes: <strong>speed</strong> (milliseconds to minutes), <strong>scope</strong> (one function to the whole system), and <strong>realism</strong> (fakes to production-like). You cannot have all three at once, which is why a suite is a portfolio.</p>
 <p>Mike Cohn's <strong>test pyramid</strong> is the classic picture: many fast unit tests at the base, fewer integration tests in the middle, a small number of slow end-to-end tests on top. Kent C. Dodds's "testing trophy" argues for more weight on integration tests, because they give more confidence per test for typical web apps. Both are heuristics. The principle underneath is the same: <strong>put each check at the cheapest level that can actually catch the bug.</strong></p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid" data-icons="{&quot;E2E&quot;: &quot;M12 3l10 18H2ZM12 10v5M12 18h.1&quot;, &quot;UNIT&quot;: &quot;M13 2L5 14h6l-1 8 9-13h-6Z&quot;, &quot;MODEL&quot;: &quot;M4 13l5 5L20 6&quot;}">flowchart TB
     subgraph Pyramid[&quot;Where tests live&quot;]
-        E2E[&quot;End-to-end: few, slow, real browser/device, real services&quot;]
-        INT[&quot;Integration / contract: some, real database, real protocol, real files&quot;]
-        UNIT[&quot;Unit and property: many, in-process, milliseconds&quot;]
+        E2E[&quot;&amp;nbsp;&lt;br/&gt;End-to-end: few, slow&quot;]
+        INT[&quot;Integration: some&quot;]
+        UNIT[&quot;&amp;nbsp;&lt;br/&gt;Unit: many, fast&quot;]
     end
     UNIT --&gt; INT --&gt; E2E
     subgraph Beyond[&quot;Beyond examples&quot;]
-        FUZZ[&quot;Fuzzing: machine-generated inputs&quot;]
-        SIM[&quot;Simulation: machine-generated schedules and faults&quot;]
-        MODEL[&quot;Models and proofs: all states&quot;]
+        FUZZ[&quot;Fuzzing&quot;]
+        SIM[&quot;Simulation&quot;]
+        MODEL[&quot;&amp;nbsp;&lt;br/&gt;Proofs&quot;]
     end
-    E2E --&gt; FUZZ --&gt; SIM --&gt; MODEL</pre>
+    FUZZ --&gt; SIM --&gt; MODEL
+    Pyramid --&gt; Beyond</pre>
 
 <p>What each level is good at:</p>
 <div class="table-wrap"><table>
@@ -276,7 +284,7 @@
 
 <p>The oracle test is one of the most valuable tests I write. The linear scan is three lines of obviously correct code; the index is a few hundred lines of optimised, easy-to-get-wrong code. The framework tries thousands of shapes of input you would never write by hand (empty lists, duplicates, one-character names) and any disagreement is a bug in the fast version.</p>
 <p><strong>Model-based testing</strong> extends this to stateful code. Generate a random <em>sequence of operations</em>, run it against both the real system and a trivially simple model, and compare after each step:</p>
-<pre class="mermaid">sequenceDiagram
+<pre class="mermaid" data-icons="{}">sequenceDiagram
     participant G as Generator
     participant R as Real system
     participant M as Simple model
@@ -287,7 +295,7 @@
         M--&gt;&gt;G: observable state
         G-&gt;&gt;G: assert states agree
     end
-    Note over G: On failure, shrink the whole operation sequence</pre>
+    Note over G: Shrink on failure</pre>
 
 <h3 id="mutation-testing-testing-the-tests">Mutation testing: testing the tests</h3>
 <p>Coverage says a line ran. <strong>Mutation testing</strong> asks whether your tests would <em>notice</em> if the line were wrong. A tool (<code>cargo-mutants</code>, PIT for Java, Stryker for JS) makes small deliberate changes to your code (<code>&lt;</code> becomes <code>&lt;=</code>, <code>+</code> becomes <code>-</code>, a function body becomes <code>Default::default()</code>), then re-runs your tests. If the suite still passes, the mutant <strong>survived</strong>, and you have found a place where behaviour is unchecked. The mutation score (killed / total) is a far more honest quality metric than line coverage, though it is slower, so run it on critical modules and in nightly jobs.</p>
@@ -300,10 +308,7 @@
 <li><strong>Test through the real boundary.</strong> If the code reads files, give it a temp directory. If it speaks a protocol, run a real listener on a test port or pipe. A search-service test, for example, can query a real endpoint on a test pipe rather than a mock of it.</li>
 </ul>
 <p><strong>Contract tests</strong> handle the case where the other side is a different team or a different repository. In consumer-driven contract testing (Pact is the common tool), the <em>consumer</em> records the requests it makes and the responses it relies on; the <em>provider</em> replays them against its real implementation in its own CI. Either side can change freely until it breaks a contract, and the break is caught before deployment, not after.</p>
-<pre class="mermaid">flowchart LR
-    C[Consumer tests] --&gt;|records expectations| P[(Contract)]
-    P --&gt;|replayed against| PR[Provider&#x27;s real implementation]
-    PR --&gt;|fails the build if a contract breaks| CI[Provider CI]</pre>
+<ol class="steps"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><div><b>Consumer tests</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><em>records expectations</em><b>Contract</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><em>replayed against</em><b>Real provider</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><em>break fails build</em><b>Provider CI</b></div></li></ol>
 
 <p>A cheap variant for a single repo: define the wire format in one schema (JSON Schema, protobuf, a shared Rust crate) and generate both sides from it, so the "contract" is the code.</p>
 <h2 id="5-end-to-end-tests">5. End-to-end tests</h2>
@@ -339,16 +344,16 @@
 <p>A unit test is limited by your imagination. A <strong>fuzzer</strong> is not. It generates inputs automatically, runs your code, and watches for crashes, hangs, sanitizer errors and assertion failures. Where property-based testing generates <em>typed, structured</em> values quickly and checks stated properties, fuzzing generates <em>bytes</em> relentlessly and lets the program's own behaviour tell it where to explore next.</p>
 <h3 id="61-coverage-guided-fuzzing">6.1 Coverage-guided fuzzing</h3>
 <p>Early "dumb" fuzzers just fired random bytes. Modern fuzzers (AFL, AFL++, libFuzzer, honggfuzz) are <strong>coverage-guided</strong>: the program is compiled with instrumentation that reports which branches each input executed. The fuzzer keeps a <strong>corpus</strong> of inputs that reached new code, <strong>mutates</strong> them (bit flips, byte splices, inserting known tokens, arithmetic tweaks), and prefers mutations that discover more. This turns the search for bugs into a guided exploration, and it famously finds structure by itself: given a PNG-parsing function, a coverage-guided fuzzer can learn to produce valid headers.</p>
-<pre class="mermaid">flowchart LR
-    S[Seed corpus] --&gt; Q[Input queue]
-    Q --&gt; M[Mutate: flip bits, splice, insert tokens]
-    M --&gt; R[Run target with instrumentation]
+<pre class="mermaid" data-icons="{&quot;Q&quot;: &quot;M4 6h16M4 12h16M4 18h10&quot;, &quot;R&quot;: &quot;M13 2L5 14h6l-1 8 9-13h-6Z&quot;}">flowchart LR
+    S[Seed corpus] --&gt; Q[&quot;&amp;nbsp;&lt;br/&gt;Input queue&quot;]
+    Q --&gt; M[Mutate: flip, splice]
+    M --&gt; R[&quot;&amp;nbsp;&lt;br/&gt;Run target&quot;]
     R --&gt; D{New coverage?}
     D -- yes --&gt; A[Add to corpus]
     A --&gt; Q
     D -- no --&gt; X[Discard]
-    R --&gt; C{Crash, hang or sanitizer error?}
-    C -- yes --&gt; F[Save reproducer, then minimise it]
+    R --&gt; C{Crash?}
+    C -- yes --&gt; F[Save and minimise]
     F --&gt; BUG[(Bug report)]</pre>
 
 <p>Sanitizers amplify what fuzzing can see. <strong>AddressSanitizer</strong> detects out-of-bounds and use-after-free, <strong>UndefinedBehaviorSanitizer</strong> catches overflow and misaligned access, <strong>MemorySanitizer</strong> finds uninitialised reads, <strong>ThreadSanitizer</strong> finds data races. In memory-safe languages like Rust you still fuzz: the bugs become <em>panics</em> (index out of range, arithmetic overflow in debug, <code>unwrap</code> on <code>None</code>, unbounded recursion, allocation bombs), logic errors, and bugs inside <code>unsafe</code> blocks.</p>
@@ -390,13 +395,13 @@
 <h2 id="8-crash-and-fault-injection-testing">8. Crash and fault-injection testing</h2>
 <p>Code that writes to disk has a second spec that example tests rarely check: <strong>what state is left if the power fails at any instant?</strong> File systems, databases and anything with a commit protocol must be <em>crash-consistent</em>: after a crash at any point, recovery yields either the old state or the new one, never a corrupt mixture.</p>
 <p>The systematic way to test it is <strong>crash-at-every-write</strong>:</p>
-<pre class="mermaid">flowchart TD
-    A[Run the workload once on a recording disk] --&gt; B[Log every write in order: w1, w2, ... wn]
+<pre class="mermaid" data-icons="{&quot;A&quot;: &quot;M13 2L5 14h6l-1 8 9-13h-6Z&quot;, &quot;B&quot;: &quot;M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6&quot;, &quot;D&quot;: &quot;M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6&quot;, &quot;E&quot;: &quot;M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6&quot;}">flowchart TD
+    A[&quot;&amp;nbsp;&lt;br/&gt;Run on recording disk&quot;] --&gt; B[&quot;&amp;nbsp;&lt;br/&gt;Log writes&quot;]
     B --&gt; C[For each k from 0 to n]
-    C --&gt; D[Build a disk image containing only writes w1..wk]
-    D --&gt; E[Run recovery on that image]
-    E --&gt; F{Invariants hold? Old state or new state, checksums valid, no leaked space}
-    F -- no --&gt; BUG[(Bug: crash after write k corrupts)]
+    C --&gt; D[&quot;&amp;nbsp;&lt;br/&gt;Image of first k writes&quot;]
+    D --&gt; E[&quot;&amp;nbsp;&lt;br/&gt;Recover&quot;]
+    E --&gt; F{Invariants hold?}
+    F -- no --&gt; BUG[(Bug at write k)]
     F -- yes --&gt; C</pre>
 
 <p>For a workload of <code>n</code> writes this is <code>n</code> recovery checks, which is entirely feasible, and it exhaustively covers the "crash between any two writes" space that no human would enumerate. Refinements model real disks: <strong>reordering</strong> (writes not separated by a flush barrier may reach the platter in any order), <strong>torn writes</strong> (a sector half-written), and <strong>bit rot</strong>. Applied to a file system's commit path, that means: crash after every write of every scenario, recover, and verify. It is also the technique behind academic tools that found crash bugs in widely used file systems and databases.</p>
@@ -405,23 +410,23 @@
 <p>Concurrency and distributed-system bugs are hard because the failing interleaving may occur once in a billion runs, and you cannot reproduce it. <strong>Deterministic simulation testing (DST)</strong> attacks the problem at its root: make the <em>whole system</em> deterministic, then explore thousands of executions and replay any failure from a single number.</p>
 <h3 id="91-the-idea">9.1 The idea</h3>
 <p>All nondeterminism in a program comes from a short list of sources: <strong>time</strong>, <strong>randomness</strong>, <strong>thread scheduling</strong>, <strong>network behaviour</strong>, and <strong>disk behaviour</strong>. Replace each one with a simulated version controlled by a single seeded random-number generator. Then run the entire system, often many nodes, inside one single-threaded process, injecting faults (drops, delays, reorderings, crashes, partitions) as the simulator chooses. Same seed means same execution, bit for bit.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid" data-icons="{&quot;SCHED&quot;: &quot;M12 3a9 9 0 1 0 .1 0M12 7v5l4 2&quot;, &quot;NET&quot;: &quot;M12 3a9 9 0 1 0 .1 0M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18&quot;, &quot;CLK&quot;: &quot;M6 11h12v9H6ZM9 11V8a3 3 0 0 1 6 0v3&quot;, &quot;N1&quot;: &quot;M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1&quot;, &quot;N2&quot;: &quot;M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1&quot;, &quot;N3&quot;: &quot;M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1&quot;}">flowchart TB
     SEED[Seed number] --&gt; RNG[Seeded RNG]
-    RNG --&gt; SCHED[Scheduler: picks which task runs next]
-    RNG --&gt; NET[Simulated network: delay, drop, reorder, partition]
-    RNG --&gt; DISK[Simulated disk: latency, torn write, corruption]
-    RNG --&gt; CLK[Simulated clock: jumps forward instantly]
-    subgraph SUT[System under test: the real production code]
-        N1[Node 1]
-        N2[Node 2]
-        N3[Node 3]
+    RNG --&gt; SCHED[&quot;&amp;nbsp;&lt;br/&gt;Scheduler: picks next task&quot;]
+    RNG --&gt; NET[&quot;&amp;nbsp;&lt;br/&gt;Fake network&quot;]
+    RNG --&gt; DISK[Fake disk]
+    RNG --&gt; CLK[&quot;&amp;nbsp;&lt;br/&gt;Fake clock&quot;]
+    subgraph SUT[Real code under test]
+        N1[&quot;&amp;nbsp;&lt;br/&gt;Node 1&quot;]
+        N2[&quot;&amp;nbsp;&lt;br/&gt;Node 2&quot;]
+        N3[&quot;&amp;nbsp;&lt;br/&gt;Node 3&quot;]
     end
     SCHED --&gt; SUT
     NET &lt;--&gt; SUT
     DISK &lt;--&gt; SUT
     CLK --&gt; SUT
     SUT --&gt; INV{Invariants hold?}
-    INV -- no --&gt; REPLAY[(Failure plus its seed: replay exactly)]</pre>
+    INV -- no --&gt; REPLAY[(Seed replays failure)]</pre>
 
 <p>The payoffs are large:</p>
 <ul>
@@ -480,12 +485,7 @@
 <p>Benchmarking pitfalls to avoid: measuring with a debug build, ignoring variance between runs, letting the optimiser delete the work you meant to measure (<code>black_box</code> exists for this), and benchmarking with data that does not look like production.</p>
 <h2 id="11-putting-it-together">11. Putting it together</h2>
 <p>No single technique wins. They stack, each catching what the one below misses:</p>
-<pre class="mermaid">flowchart BT
-    L1[&quot;Example tests: behaviours you thought of&quot;] --&gt; L2[&quot;Property tests: classes of behaviour&quot;]
-    L2 --&gt; L3[&quot;Fuzzing: inputs you could not think of&quot;]
-    L3 --&gt; L4[&quot;Fault injection and crash tests: failures you could not think of&quot;]
-    L4 --&gt; L5[&quot;Deterministic simulation: interleavings you could not think of&quot;]
-    L5 --&gt; L6[&quot;Models and proofs: every state, not just the sampled ones&quot;]</pre>
+<figure class="stairs"><ol style="--n:6"><li style="--k:5"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Proofs</b><span>every state</span></li><li style="--k:4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><b>Simulation</b></li><li style="--k:3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><b>Fault injection</b></li><li style="--k:2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><b>Fuzzing</b><span>unknown inputs</span></li><li style="--k:1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Property tests</b></li><li style="--k:0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><b>Example tests</b></li></ol></figure>
 
 <p>A working allocation for a typical project:</p>
 <div class="table-wrap"><table>
@@ -569,7 +569,6 @@
 </main>
 </div>
 </div>
-<script src="../../assets/wallpaper.js"></script>
 <script src="../../assets/blog-page.js"></script>
 </body>
 </html>

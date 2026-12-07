@@ -1,3 +1,5 @@
+<blockquote class="epi">“There are two ways of constructing a software design: one way is to make it so simple that there are obviously no deficiencies, and the other way is to make it so complicated that there are no obvious deficiencies.”<cite>C. A. R. Hoare, <em>The Emperor’s Old Clothes</em>, 1980</cite></blockquote>
+
 Most arguments about code quality are really arguments about **time**. Code that is quick to write today and code that is quick to change in a year are often different code, and every school of software design is an answer to the same question: *how do I keep the cost of change from growing faster than the software does?*
 
 This post collects the ideas worth knowing, from John Ousterhout's *A Philosophy of Software Design*, Martin Fowler's writing on refactoring and evolutionary design, Kent Beck's test-driven development, and Robert Martin's *Clean Code*, plus the older work they all stand on (Parnas, Brooks, Hickey). Where they agree, I treat it as solid. Where they disagree, I say so and explain which side I take and why. Everything ends with a short quiz so you can check that the ideas stuck.
@@ -30,7 +32,7 @@ flowchart LR
     CA --> S[Slower, riskier change]
     CL --> S
     UU --> S
-    S --> P[Pressure to hack around it]
+    S --> P[Pressure to hack]
     P --> D
     P --> O
 ```
@@ -56,14 +58,14 @@ The benefit of a module is the functionality it provides. The cost is the interf
 flowchart TB
     subgraph Deep["Deep module"]
         direction TB
-        DI["Interface: open(path) -> Reader"]
-        DIMPL["Implementation: buffering, retries, encoding detection, caching, locking, platform quirks"]
+        DI["open(path)"]
+        DIMPL["Hidden: buffering, retries, caching"]
         DI --- DIMPL
     end
     subgraph Shallow["Shallow module"]
         direction TB
-        SI["Interface: setBufferSize, setRetryCount, setEncoding, setCache, lock, unlock, flush, open, read, close"]
-        SIMPL["Implementation: a few lines each"]
+        SI["10 methods exposed"]
+        SIMPL["Little inside"]
         SI --- SIMPL
     end
 ```
@@ -118,13 +120,13 @@ Two corollaries change how you write APIs.
 
 ```mermaid
 flowchart TD
-    A[Operation can fail in some case] --> B{Can the case be made a normal outcome?}
-    B -- yes --> C[Redefine the operation so it succeeds with a sensible result]
-    B -- no --> D{Can the caller prevent it with a better type?}
-    D -- yes --> E[Make the invalid state unrepresentable]
-    D -- no --> F{Can you handle it in one place?}
-    F -- yes --> G[Handle it centrally, e.g. in the module boundary]
-    F -- no --> H[Expose the error, document it, test it]
+    A[Can fail] --> B{Make it normal?}
+    B -- yes --> C[Redefine to succeed]
+    B -- no --> D{Type prevents it?}
+    D -- yes --> E[Unrepresentable]
+    D -- no --> F{One handler?}
+    F -- yes --> G[Handle centrally]
+    F -- no --> H[Expose and test]
 ```
 
 The ladder matters. Exposing an error is the last resort, not the default, but when you reach it you should be loud and precise about it: a distinct error type, a clear message, and a test that provokes it.
@@ -171,12 +173,12 @@ Fowler's *Refactoring* defines the activity precisely: a **refactoring** is a sm
 ```mermaid
 stateDiagram-v2
     [*] --> Green: tests pass
-    Green --> Edit: apply one small transformation
+    Green --> Edit: small change
     Edit --> Run: run the tests
-    Run --> Green: still green, keep going
+    Run --> Green: still green
     Run --> Revert: red, undo the step
     Revert --> Green
-    Green --> [*]: structure is better, behaviour is identical
+    Green --> [*]: done
 ```
 
 Two rules keep refactoring honest:
@@ -198,8 +200,8 @@ Kent Beck's TDD is a rhythm, not a testing strategy:
 stateDiagram-v2
     direction LR
     [*] --> Red
-    Red --> Green: write just enough code
-    Green --> Refactor: remove duplication, improve names
+    Red --> Green: make it pass
+    Green --> Refactor: clean up
     Refactor --> Red: next behaviour
     Refactor --> [*]
 ```
@@ -243,8 +245,8 @@ flowchart TB
         EXT[External services]
     end
     subgraph Mid["Adapters"]
-        CTRL[Controllers / presenters]
-        REPO[Repository implementations]
+        CTRL[Controllers]
+        REPO[Repositories]
     end
     subgraph Inner["Policy (change rarely)"]
         UC[Use cases]
@@ -263,9 +265,9 @@ Where I part ways with a literal reading of *Clean Code* is on **function size a
 ```mermaid
 flowchart TD
     Q1{Is the function long?} -- no --> KEEP[Leave it]
-    Q1 -- yes --> Q2{Does it mix two concerns with different reasons to change?}
-    Q2 -- yes --> SPLIT[Split along the seam, give each part a deep interface]
-    Q2 -- no --> Q3{Can I name a piece so the caller reads simpler?}
+    Q1 -- yes --> Q2{Two concerns?}
+    Q2 -- yes --> SPLIT[Split]
+    Q2 -- no --> Q3{Nameable piece?}
     Q3 -- yes --> EXTRACT[Extract it]
     Q3 -- no --> KEEP
 ```
@@ -286,15 +288,15 @@ Alongside these, Fred Brooks's and Rob Pike's old advice still holds: show me yo
 ```mermaid
 flowchart LR
     subgraph Agree["Shared ground"]
-        A1[Complexity is the enemy]
-        A2[Hide information behind interfaces]
-        A3[Design continuously, in small steps]
-        A4[Fast feedback beats big plans]
+        A1[Fight complexity]
+        A2[Hide information]
+        A3[Small steps]
+        A4[Fast feedback]
     end
     subgraph Differ["Real disagreements"]
-        D1[Function size: tiny vs cohesive]
-        D2[Comments: avoid vs essential]
-        D3[Test-first: always vs where it helps]
+        D1[Function size]
+        D2[Comments]
+        D3[Test-first]
     end
 ```
 

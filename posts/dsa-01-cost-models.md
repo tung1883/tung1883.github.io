@@ -1,3 +1,5 @@
+<blockquote class="epi">“Fancy algorithms are slow when n is small, and n is usually small.”<cite>Rob Pike, <em>Notes on Programming in C</em>, 1989</cite></blockquote>
+
 Data structures and algorithms are usually taught as a set of puzzles with a Big-O label. That is a fine start, and it is enough to pass many interviews, but it leaves out half the story: **the machine your code actually runs on.** Two algorithms with the same asymptotic complexity can differ in speed by a factor of fifty, and an "asymptotically worse" algorithm can beat a "better" one for every input you will ever see.
 
 This series connects the two worlds. It combines the classic problem-solving patterns you meet in interviews and contests with the performance-engineering view: how caches, pipelines and SIMD change which algorithm wins. The goal is an engineer who can both solve the problem and explain, with numbers, why the solution is fast.
@@ -72,12 +74,12 @@ The standard model, the **RAM model**, assumes every memory access costs one uni
 
 ```mermaid
 flowchart TB
-    R["Registers: ~0 cycles"] --> L1["L1 cache: ~4 cycles, 32-64 KB per core"]
-    L1 --> L2["L2 cache: ~12-14 cycles, 256 KB-2 MB per core"]
-    L2 --> L3["L3 cache: ~40 cycles, several MB to tens of MB, shared"]
-    L3 --> RAM["DRAM: ~200+ cycles (~60-100 ns), GBs"]
+    R["Registers: ~0 cycles"] --> L1["L1: ~4 cycles"]
+    L1 --> L2["L2: ~12 cycles"]
+    L2 --> L3["L3: ~40 cycles"]
+    L3 --> RAM["DRAM: ~200+ cycles"]
     RAM --> SSD["SSD: ~100,000+ ns"]
-    SSD --> HDD["Disk seek: ~10,000,000 ns"]
+    SSD --> HDD["Disk: ~10 ms"]
 ```
 
 The numbers are typical for a modern desktop or server CPU (they vary by chip; use them for their ratios). A cache hit is on the order of a nanosecond; a trip to DRAM is on the order of a hundred. **A single cache miss costs as much as several hundred arithmetic instructions.** For many programs, the question is not "how many operations?" but "how many cache misses?".
@@ -178,17 +180,17 @@ Performance intuition is unreliable. Measure, but measure carefully, because ben
 
 ```mermaid
 flowchart TD
-    A["Write the benchmark"] --> B{"Is the compiler allowed to delete the work?"}
-    B -- yes --> C["Wrap inputs and outputs in black_box so the result is 'used'"]
-    B -- no --> D{"Optimised build? (--release / -O2/-O3)"}
+    A["Write the benchmark"] --> B{"Work deletable?"}
+    B -- yes --> C["use black_box"]
+    B -- no --> D{"Optimised build?"}
     C --> D
-    D -- no --> E["Rebuild with optimisations; debug builds are 10-100x slower and misleading"]
-    D -- yes --> F{"Warm-up and many repetitions?"}
+    D -- no --> E["rebuild with --release"]
+    D -- yes --> F{"Warmed up?"}
     E --> F
-    F -- no --> G["Warm up caches and the CPU frequency; run many iterations"]
-    F -- yes --> H{"Report a distribution, not a single number?"}
+    F -- no --> G["warm up, repeat"]
+    F -- yes --> H{"Report a distribution"}
     G --> H
-    H --> I["Compare against a baseline; check variance; vary input size"]
+    H --> I["Compare to baseline"]
 ```
 
 Pitfalls to avoid:
@@ -255,19 +257,19 @@ Most interview and contest problems are variations on a few dozen patterns. Reco
 
 ```mermaid
 flowchart TD
-    S["Read the problem"] --> A{"Need to look things up or count?"}
+    S["Read the problem"] --> A{"Lookup or count?"}
     A -- yes --> H["Hash map or set"]
-    A -- no --> B{"Sorted array, or can sort without hurting?"}
-    B -- yes --> C{"Pair or range with a sum?"}
-    C -- yes --> TP["Two pointers or binary search"]
+    A -- no --> B{"Sortable?"}
+    B -- yes --> C{"Pair sum?"}
+    C -- yes --> TP["Two pointers"]
     C -- no --> G["Greedy after sorting"]
-    B -- no --> D{"Contiguous subarray or substring?"}
-    D -- yes --> SW["Sliding window or prefix sums"]
-    D -- no --> E{"Graph, grid, tree or dependencies?"}
-    E -- yes --> GR["DFS, BFS, union-find, topological sort"]
-    E -- no --> F{"Overlapping subproblems or 'count the ways'?"}
+    B -- no --> D{"Contiguous?"}
+    D -- yes --> SW["Sliding window"]
+    D -- no --> E{"Graph or tree?"}
+    E -- yes --> GR["DFS, BFS"]
+    E -- no --> F{"Overlapping?"}
     F -- yes --> DP["Dynamic programming"]
-    F -- no --> BT["Backtracking with pruning, or a heap for top-k"]
+    F -- no --> BT["Backtrack or heap"]
 ```
 
 ### A worked example: Two Sum, with the cost model

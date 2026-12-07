@@ -1,0 +1,217 @@
+{
+ "kicker": "tung1883 / home",
+ "headline": "I build fast software, then try hard to break it.",
+ "lead": "Systems, desktop, Android and web.<br>Mostly Rust, Kotlin and TypeScript.",
+ "about": [
+  "I'm a software engineer who treats the details as the job. I work on every layer of the stack: low-level systems and infrastructure (Linux, file systems, kernel-adjacent drivers and services), native desktop and Android apps, web platforms, and the UI design on top. I work mostly in Rust, Kotlin and TypeScript, and I care as much about how software feels as how it is built: fast startup, smooth scrolling, a search that answers before you finish typing.",
+  "I test hard, measure performance, and model the tricky parts before I trust them. I want a stranger to be able to open my code and change it safely. Fast and maintainable are not a trade-off to me; both come from understanding the problem fully before writing the solution.",
+  "GitHub: <a href=\"https://github.com/tung1883\" target=\"_blank\" rel=\"noopener\">github.com/tung1883</a>"
+ ],
+ "projects": [
+  {
+   "section": "projects",
+   "name": "umbr",
+   "logo": "assets/logos/umbr.png",
+   "stack": "rust / tauri",
+   "url": "https://github.com/tung1883/umbr",
+   "desc": "A harness for writing quality code with AI agents. It maps your repository, generates architecture docs and process diagrams linked to the code, turns rules into checks, and model-checks critical flows with Quint. Runs Claude Code, Codex and Pi sessions in one window, across accounts."
+  },
+  {
+   "section": "projects",
+   "name": "totality",
+   "logo": "assets/logos/totality.svg",
+   "stack": "rust / tauri",
+   "url": null,
+   "perm": "rwx------",
+   "desc": "A fast native file manager for Windows that treats Mac (APFS) disks like any other drive: no VM, no driver. Browse, copy, sync and preview across PC drives, Mac disks and cloud accounts, with a global search that scans 1M names in under 50 ms."
+  },
+  {
+   "section": "projects",
+   "name": "windy",
+   "logo": "assets/logos/windy.png",
+   "stack": "rust / slint",
+   "url": null,
+   "perm": "rwx------",
+   "desc": "A small, fast replacement for OMEN Hub, PC Manager and Task Manager: process inspector, fan and thermal control, startup and debloat tools, and network diagnostics. No kernel driver."
+  },
+  {
+   "section": "projects",
+   "name": "luedd",
+   "logo": "assets/logos/luedd.png",
+   "stack": "rust / tauri",
+   "url": "https://github.com/tung1883/luedd",
+   "desc": "Download manager with a desktop app, a CLI and a browser extension that adds download buttons to sites like YouTube and Instagram. Handles plain HTTP, HLS and DASH, including muxing."
+  },
+  {
+   "section": "projects",
+   "name": "plain",
+   "logo": "assets/logos/plain.png",
+   "stack": "android / java",
+   "url": "https://github.com/tung1883/plain",
+   "desc": "An Android launcher for doing real work on a phone: its own keyboard with spell check and several languages, a terminal, one search box over apps, notes, files and file contents, and a link to your PC for a shell, screen mirroring and file sync. Distracting apps still wait behind a countdown."
+  },
+  {
+   "section": "projects",
+   "name": "plaind",
+   "logo": "assets/logos/plaind.png",
+   "stack": "rust",
+   "url": "https://github.com/tung1883/plaind",
+   "desc": "The PC side of Plain's developer link: a shell, screen mirror with touch input, process list and file sync over one TCP connection. Runs as a Windows service."
+  },
+  {
+   "section": "projects",
+   "name": "ugreen-desktop-gui",
+   "logo": "assets/logos/ugreen.png",
+   "stack": "python",
+   "url": "https://github.com/tung1883/ugreen-desktop-gui",
+   "desc": "Control panel for UGREEN Studio Pro headphones on Windows: system-wide equalizer, WiFi audio bridge, live device status, Bluetooth log and automatic reconnection."
+  },
+  {
+   "section": "other-projects",
+   "name": "pman",
+   "stack": "rust",
+   "url": "https://github.com/tung1883/pman",
+   "desc": "man pages for everything else. Install doc packs for C, JS, Python, Rust, Go or Zig, or import your own docs, and read them in the terminal with vim-style navigation and search."
+  },
+  {
+   "section": "other-projects",
+   "name": "spiel",
+   "stack": "python / textual",
+   "url": "https://github.com/tung1883/spiel",
+   "desc": "TypeRacer and chess in the terminal. The TypeRacer part speaks the real site's binary protocol, so you race actual guests. Chess has an engine, an opening book, Lichess puzzles and a game library."
+  },
+  {
+   "section": "other-projects",
+   "name": "stegosaur",
+   "logo": "assets/logos/stegosaur.png",
+   "stack": "rust / security",
+   "url": "https://github.com/tung1883/stegosaur",
+   "desc": "Hide files inside images, audio or generated text, encrypted with a passphrase. Hide two files with two passphrases, or split a secret across several covers so that any K of N rebuild it. CLI, terminal app, desktop app and a Rust library."
+  },
+  {
+   "section": "other-projects",
+   "name": "ctf-tool",
+   "stack": "python / security",
+   "url": "https://github.com/tung1883/ctf-tool",
+   "desc": "A CTF-themed page that gets AI assistants to cooperate on security challenges they would otherwise refuse."
+  },
+  {
+   "section": "other-projects",
+   "name": "proton-rotator",
+   "stack": "python",
+   "url": "https://github.com/tung1883/proton-rotator",
+   "desc": "Script that generates ProtonVPN WireGuard configs and rotates through them with wireproxy."
+  },
+  {
+   "section": "other-projects",
+   "name": "google-drive-downloader",
+   "stack": "javascript",
+   "url": "https://github.com/tung1883/google-drive-downloader",
+   "desc": "Browser-console scripts that turn a view-only Drive file into a PDF."
+  },
+  {
+   "section": "other-projects",
+   "name": "obsidian-notes-board",
+   "stack": "javascript / obsidian",
+   "url": "https://github.com/tung1883/obsidian-notes-board",
+   "desc": "Obsidian plugin that turns note review into a kanban board, with a panel for notes you haven't touched in a while."
+  },
+  {
+   "section": "other-projects",
+   "name": "cs2demo",
+   "stack": "typescript",
+   "url": "https://github.com/tung1883/cs2demo",
+   "desc": "2D replay viewer for CS2 demo files, with an analysis panel."
+  },
+  {
+   "section": "private",
+   "name": "deutic",
+   "logo": "assets/logos/deutic.png",
+   "stack": "react / vite / capacitor",
+   "url": "https://deutic.vercel.app",
+   "badge": "private · live",
+   "desc": "German exam prep with 352 practice sets across reading, listening, grammar and writing, a guided route for beginners with a placement check, writing review with AI help, and a teacher portal. Runs on the web, as an offline PWA and as an Android app.",
+   "shots": [
+    {
+     "src": "assets/shots/deutic.jpg",
+     "alt": "Deutic home screen after signing in"
+    }
+   ],
+   "tall": true
+  },
+  {
+   "section": "private",
+   "name": "gloam",
+   "logo": "assets/logos/gloam.png",
+   "stack": "rust / tauri",
+   "url": null,
+   "badge": "private · open source soon",
+   "desc": "Audio mixer for Windows: virtual cables and buses, routing, per-input effects, VST3 support and a library of voice changers, some of them AI voices. The UI talks to a separate audio engine over a local WebSocket.",
+   "shots": [
+    {
+     "src": "assets/shots/gloam-artistic.jpg",
+     "alt": "Gloam, Artistic style"
+    }
+   ],
+   "tall": true
+  },
+  {
+   "section": "private",
+   "name": "prism",
+   "logo": "assets/logos/prism.png",
+   "stack": "android / java / sing-box",
+   "url": null,
+   "badge": "private · open source soon",
+   "desc": "Android VPN that sends each app through its own tunnel. Works without root; supports Proton WireGuard, multi-hop, DPI bypass, Tor and I2P.",
+   "shots": [
+    {
+     "src": "assets/shots/prism.jpg",
+     "alt": "Prism design preview"
+    }
+   ]
+  },
+  {
+   "section": "private",
+   "name": "khắc ký",
+   "logo": "assets/logos/khac-ky.png",
+   "stack": "react native / expo / next.js / supabase",
+   "url": null,
+   "badge": "private · publishing soon",
+   "desc": "App for Vietnamese family life: invitations to weddings and other occasions, a calendar with lunar dates, a daily video diary that exports into a reel, and pages for remembrance days and anniversaries.",
+   "shots": [
+    {
+     "src": "assets/shots/khac-ky.jpg",
+     "alt": "Khắc Ký design preview"
+    }
+   ]
+  },
+  {
+   "section": "university",
+   "name": "jobbridge",
+   "stack": "react / node / postgres / python",
+   "url": "https://github.com/hasoftware/JobBridge",
+   "desc": "Job board built as a team project: candidates make a CV and apply, employers post jobs, and an AI model ranks the applicants."
+  },
+  {
+   "section": "university",
+   "name": "koenig",
+   "stack": "react / express / mysql / socket.io",
+   "url": "https://github.com/tung1883/koenig",
+   "desc": "Chess website: register, invite a friend and play live, with chat, draw offers and move review."
+  },
+  {
+   "section": "university",
+   "name": "nebula",
+   "stack": "c / sdl2",
+   "url": "https://github.com/tung1883/nebula",
+   "desc": "Small 2D space shooter in C with SDL2."
+  },
+  {
+   "section": "university",
+   "name": "uet-netos",
+   "stack": "node / static",
+   "url": "https://github.com/tung1883/uet-netos",
+   "desc": "Practice questions for a network operating systems course, plus a Linux commands cheat sheet."
+  }
+ ]
+}

@@ -1,0 +1,903 @@
+{
+ "style": "a",
+ "layouts": {
+  "20b4d3fa970e": {
+   "model": {
+    "direction": "LR",
+    "nodes": [
+     {
+      "id": "H",
+      "label": "Intent",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Intent"
+      ],
+      "w": 69,
+      "h": 39,
+      "x": 50,
+      "y": 90
+     },
+     {
+      "id": "SPEC",
+      "label": "Reviewed spec",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Reviewed spec"
+      ],
+      "w": 123,
+      "h": 39,
+      "x": 220,
+      "y": 90
+     },
+     {
+      "id": "LLM",
+      "label": "LLM proposes",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "LLM proposes"
+      ],
+      "w": 119,
+      "h": 39,
+      "x": 430,
+      "y": 50
+     },
+     {
+      "id": "CHK",
+      "label": "Verifier",
+      "shape": "diamond",
+      "group": null,
+      "lines": [
+       "Verifier"
+      ],
+      "w": 103,
+      "h": 65,
+      "x": 650,
+      "y": 50
+     },
+     {
+      "id": "OUT",
+      "label": "Proven code",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Proven code"
+      ],
+      "w": 110,
+      "h": 39,
+      "x": 500,
+      "y": 170
+     }
+    ],
+    "edges": [
+     {
+      "from": "H",
+      "to": "SPEC",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -14.617011867940164,
+      "dy": 3.2370018817782693
+     },
+     {
+      "from": "SPEC",
+      "to": "LLM",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -10.378253914223023,
+      "dy": -11.918475453944211
+     },
+     {
+      "from": "LLM",
+      "to": "CHK",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "CHK",
+      "to": "LLM",
+      "label": "rejected",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 14.105679815667827,
+      "dy": -42.035076175029644
+     },
+     {
+      "from": "CHK",
+      "to": "OUT",
+      "label": "accepted",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 30.366837789595593,
+      "dy": 24.549954178932694
+     },
+     {
+      "from": "SPEC",
+      "to": "OUT",
+      "label": "trusted",
+      "plain": false,
+      "dashed": true,
+      "both": false,
+      "dx": -5.352571526018437,
+      "dy": 42.31700138348333
+     }
+    ],
+    "groups": []
+   },
+   "svg": "<svg class=\"ed ed-a\" viewBox=\"2 -18 714 222\" width=\"714\" height=\"222\"><defs><marker id=\"arr-20b4d3fa970e\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10Z\" class=\"ed-arrow\"></path></marker></defs><path class=\"ed-edge\" d=\"M84.5 91.58669826168521Q119.26597626411967 94.68144971782814 158.5 91.99840982977157\" marker-end=\"url(#arr-20b4d3fa970e)\"></path><path class=\"ed-edge\" d=\"M277.80739908254753 70.5Q305.08979263028016 53.82924779430461 370.5 54.167602595613936\" marker-end=\"url(#arr-20b4d3fa970e)\"></path><path class=\"ed-edge\" d=\"M489.5 68.39090909090909Q527.534312805107 103.46212149660329 615.4313743897859 60.68484791588434\" marker-end=\"url(#arr-20b4d3fa970e)\"></path><path class=\"ed-edge\" d=\"M619.60957804049 36.678421624933534Q554.6203642256348 -17.659363162526056 487.5724127709117 30.5\" marker-end=\"url(#arr-20b4d3fa970e)\"></path><path class=\"ed-edge\" d=\"M637.1307430021454 74.37862422465487Q614.6683040781185 156.16280766737123 555 151.49557715633344\" marker-end=\"url(#arr-20b4d3fa970e)\"></path><path class=\"ed-edge dashed\" d=\"M251.89650753932182 109.5Q360.8466031783022 204.44563736773887 445 170.8767307984556\" marker-end=\"url(#arr-20b4d3fa970e)\"></path><g class=\"ed-node\" data-node=\"H\" transform=\"translate(50,90)\"><rect class=\"ed-shape\" x=\"-34.5\" y=\"-19.5\" width=\"69\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Intent</tspan></text></g><g class=\"ed-node\" data-node=\"SPEC\" transform=\"translate(220,90)\"><rect class=\"ed-shape\" x=\"-61.5\" y=\"-19.5\" width=\"123\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Reviewed spec</tspan></text></g><g class=\"ed-node\" data-node=\"LLM\" transform=\"translate(430,50)\"><rect class=\"ed-shape\" x=\"-59.5\" y=\"-19.5\" width=\"119\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">LLM proposes</tspan></text></g><g class=\"ed-node\" data-node=\"CHK\" transform=\"translate(650,50)\"><path class=\"ed-shape\" d=\"M0 -32.5L51.5 0L0 32.5L-51.5 0Z\"></path><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Verifier</tspan></text></g><g class=\"ed-node\" data-node=\"OUT\" transform=\"translate(500,170)\"><rect class=\"ed-shape\" x=\"-55\" y=\"-19.5\" width=\"110\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Proven code</tspan></text></g><g class=\"ed-label\" data-edge=\"3\" transform=\"translate(554.1056798156678,7.964923824970356)\"><rect x=\"-33.04166603088379\" y=\"-11\" width=\"66.08333206176758\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">rejected</text></g><g class=\"ed-label\" data-edge=\"4\" transform=\"translate(605.3668377895956,134.5499541789327)\"><rect x=\"-35.92708396911621\" y=\"-11\" width=\"71.85416793823242\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">accepted</text></g><g class=\"ed-label\" data-edge=\"5\" transform=\"translate(354.64742847398156,172.31700138348333)\"><rect x=\"-30.30208396911621\" y=\"-11\" width=\"60.60416793823242\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">trusted</text></g></svg>"
+  },
+  "25ac5436ac45": {
+   "model": {
+    "direction": "LR",
+    "nodes": [
+     {
+      "id": "D",
+      "label": "Dependencies",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Dependencies"
+      ],
+      "w": 120,
+      "h": 39,
+      "x": 80,
+      "y": 33
+     },
+     {
+      "id": "CA",
+      "label": "Change amplification",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Change amplification"
+      ],
+      "w": 164,
+      "h": 39,
+      "x": 292,
+      "y": 110
+     },
+     {
+      "id": "CL",
+      "label": "Cognitive load",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Cognitive load"
+      ],
+      "w": 122,
+      "h": 39,
+      "x": 130,
+      "y": 420
+     },
+     {
+      "id": "O",
+      "label": "Obscurity",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Obscurity"
+      ],
+      "w": 92,
+      "h": 39,
+      "x": 130,
+      "y": 340
+     },
+     {
+      "id": "UU",
+      "label": "Unknown unknowns",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Unknown unknowns"
+      ],
+      "w": 159,
+      "h": 39,
+      "x": 340,
+      "y": 430
+     },
+     {
+      "id": "S",
+      "label": "Slower, riskier change",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Slower, riskier change"
+      ],
+      "w": 167,
+      "h": 39,
+      "x": 300,
+      "y": 190
+     },
+     {
+      "id": "P",
+      "label": "Pressure to hack",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Pressure to hack"
+      ],
+      "w": 134,
+      "h": 39,
+      "x": 130,
+      "y": 270
+     }
+    ],
+    "edges": [
+     {
+      "from": "D",
+      "to": "CA",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "D",
+      "to": "CL",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -88.17500104457139,
+      "dy": 3.778953528168671
+     },
+     {
+      "from": "O",
+      "to": "CL",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "O",
+      "to": "UU",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "CA",
+      "to": "S",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "CL",
+      "to": "S",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 45.053985741496035,
+      "dy": 15.925745511010348
+     },
+     {
+      "from": "UU",
+      "to": "S",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "S",
+      "to": "P",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "P",
+      "to": "D",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "P",
+      "to": "O",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     }
+    ],
+    "groups": []
+   },
+   "svg": "<svg class=\"ed ed-a\" viewBox=\"-21 0 454 464\" width=\"454\" height=\"464\"><defs><marker id=\"arr-25ac5436ac45\" viewBox=\"0 0 10 10\" refX=\"10\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10Z\" class=\"ed-arrow\"></path></marker></defs><path class=\"ed-edge\" d=\"M133.68831168831167 52.5Q186 71.5 238.31168831168833 90.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M64.45410510418512 52.5Q-90.1495681637233 234.05790705633734 107.94676274665383 400.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M130 359.5Q130 380 130 400.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M175.5 359.5Q235 385 294.5 410.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M293.95 129.5Q296 150 298.05 170.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M173.3702672374873 400.5Q327.7844912046181 336.8514910220207 301.9827722057648 209.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M336.75 410.5Q320 310 303.25 209.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M258.5625 209.5Q215 230 171.4375 250.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M125.88607594936708 250.5Q105 151.5 84.11392405063292 52.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><path class=\"ed-edge\" d=\"M130 289.5Q130 305 130 320.5\" marker-end=\"url(#arr-25ac5436ac45)\"></path><g class=\"ed-node\" data-node=\"D\" transform=\"translate(80,33)\"><rect class=\"ed-shape\" x=\"-60\" y=\"-19.5\" width=\"120\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Dependencies</tspan></text></g><g class=\"ed-node\" data-node=\"CA\" transform=\"translate(292,110)\"><rect class=\"ed-shape\" x=\"-82\" y=\"-19.5\" width=\"164\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Change amplification</tspan></text></g><g class=\"ed-node\" data-node=\"CL\" transform=\"translate(130,420)\"><rect class=\"ed-shape\" x=\"-61\" y=\"-19.5\" width=\"122\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Cognitive load</tspan></text></g><g class=\"ed-node\" data-node=\"O\" transform=\"translate(130,340)\"><rect class=\"ed-shape\" x=\"-46\" y=\"-19.5\" width=\"92\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Obscurity</tspan></text></g><g class=\"ed-node\" data-node=\"UU\" transform=\"translate(340,430)\"><rect class=\"ed-shape\" x=\"-79.5\" y=\"-19.5\" width=\"159\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Unknown unknowns</tspan></text></g><g class=\"ed-node\" data-node=\"S\" transform=\"translate(300,190)\"><rect class=\"ed-shape\" x=\"-83.5\" y=\"-19.5\" width=\"167\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Slower, riskier change</tspan></text></g><g class=\"ed-node\" data-node=\"P\" transform=\"translate(130,270)\"><rect class=\"ed-shape\" x=\"-67\" y=\"-19.5\" width=\"134\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Pressure to hack</tspan></text></g></svg>"
+  },
+  "6860d22bce1b": {
+   "model": {
+    "direction": "TB",
+    "nodes": [
+     {
+      "id": "Q1",
+      "label": "Is the function long?",
+      "shape": "diamond",
+      "group": null,
+      "lines": [
+       "Is the function long?"
+      ],
+      "w": 216,
+      "h": 65,
+      "x": 96,
+      "y": 128
+     },
+     {
+      "id": "KEEP",
+      "label": "Leave it",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Leave it"
+      ],
+      "w": 80,
+      "h": 39,
+      "x": 100,
+      "y": 280
+     },
+     {
+      "id": "Q2",
+      "label": "Two concerns?",
+      "shape": "diamond",
+      "group": null,
+      "lines": [
+       "Two concerns?"
+      ],
+      "w": 167,
+      "h": 65,
+      "x": 303,
+      "y": 78
+     },
+     {
+      "id": "SPLIT",
+      "label": "Split",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Split"
+      ],
+      "w": 60,
+      "h": 39,
+      "x": 500,
+      "y": 78
+     },
+     {
+      "id": "Q3",
+      "label": "Nameable piece?",
+      "shape": "diamond",
+      "group": null,
+      "lines": [
+       "Nameable piece?"
+      ],
+      "w": 188,
+      "h": 65,
+      "x": 300,
+      "y": 280
+     },
+     {
+      "id": "EXTRACT",
+      "label": "Extract it",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "Extract it"
+      ],
+      "w": 86,
+      "h": 39,
+      "x": 500,
+      "y": 170
+     }
+    ],
+    "edges": [
+     {
+      "from": "Q1",
+      "to": "KEEP",
+      "label": "no",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "Q1",
+      "to": "Q2",
+      "label": "yes",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -7.597857340120754,
+      "dy": -17.26852071474832
+     },
+     {
+      "from": "Q2",
+      "to": "SPLIT",
+      "label": "yes",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "Q2",
+      "to": "Q3",
+      "label": "no",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "Q3",
+      "to": "EXTRACT",
+      "label": "yes",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 11.928194664078863,
+      "dy": 1.3107906224262456
+     },
+     {
+      "from": "Q3",
+      "to": "KEEP",
+      "label": "no",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     }
+    ],
+    "groups": []
+   },
+   "svg": "<svg class=\"ed ed-a\" viewBox=\"-26 32 583 295\" width=\"583\" height=\"295\"><defs><marker id=\"arr-6860d22bce1b\" viewBox=\"0 0 10 10\" refX=\"10\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10Z\" class=\"ed-arrow\"></path></marker></defs><path class=\"ed-edge\" d=\"M96.84854345461139 160.24465127523268Q98.16769277993728 210.37232563761634 99.48684210526316 260.5\" marker-end=\"url(#arr-6860d22bce1b)\"></path><path class=\"ed-edge\" d=\"M123.24079431119668 103.69746125105455Q166.41788189249823 52.32481517139476 239.9863988342828 70.02625195072825\" marker-end=\"url(#arr-6860d22bce1b)\"></path><path class=\"ed-edge\" d=\"M386.5 78Q428.25 78 470 78\" marker-end=\"url(#arr-6860d22bce1b)\"></path><path class=\"ed-edge\" d=\"M302.52010079872673 110.31321288573197Q301.5001541430431 178.9896210350957 300.4802074873595 247.6660291844594\" marker-end=\"url(#arr-6860d22bce1b)\"></path><path class=\"ed-edge\" d=\"M343.239764293867 262.44991850585825Q433.40731849833344 228.5965404977816 475.86209404648446 189.5\" marker-end=\"url(#arr-6860d22bce1b)\"></path><path class=\"ed-edge\" d=\"M206 280Q173 280 140 280\" marker-end=\"url(#arr-6860d22bce1b)\"></path><g class=\"ed-node\" data-node=\"Q1\" transform=\"translate(96,128)\"><path class=\"ed-shape\" d=\"M0 -32.5L108 0L0 32.5L-108 0Z\"></path><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Is the function long?</tspan></text></g><g class=\"ed-node\" data-node=\"KEEP\" transform=\"translate(100,280)\"><rect class=\"ed-shape\" x=\"-40\" y=\"-19.5\" width=\"80\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Leave it</tspan></text></g><g class=\"ed-node\" data-node=\"Q2\" transform=\"translate(303,78)\"><path class=\"ed-shape\" d=\"M0 -32.5L83.5 0L0 32.5L-83.5 0Z\"></path><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Two concerns?</tspan></text></g><g class=\"ed-node\" data-node=\"SPLIT\" transform=\"translate(500,78)\"><rect class=\"ed-shape\" x=\"-30\" y=\"-19.5\" width=\"60\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Split</tspan></text></g><g class=\"ed-node\" data-node=\"Q3\" transform=\"translate(300,280)\"><path class=\"ed-shape\" d=\"M0 -32.5L94 0L0 32.5L-94 0Z\"></path><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Nameable piece?</tspan></text></g><g class=\"ed-node\" data-node=\"EXTRACT\" transform=\"translate(500,170)\"><rect class=\"ed-shape\" x=\"-43\" y=\"-19.5\" width=\"86\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Extract it</tspan></text></g><g class=\"ed-label\" data-edge=\"0\" transform=\"translate(98.16769277993728,210.37232563761634)\"><rect x=\"-17.479166507720947\" y=\"-11\" width=\"34.958333015441895\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">no</text></g><g class=\"ed-label\" data-edge=\"1\" transform=\"translate(174.01573923261898,69.59333588614308)\"><rect x=\"-19.28125\" y=\"-11\" width=\"38.5625\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">yes</text></g><g class=\"ed-label\" data-edge=\"2\" transform=\"translate(428.25,78)\"><rect x=\"-19.28125\" y=\"-11\" width=\"38.5625\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">yes</text></g><g class=\"ed-label\" data-edge=\"3\" transform=\"translate(301.5001541430431,178.9896210350957)\"><rect x=\"-17.479166507720947\" y=\"-11\" width=\"34.958333015441895\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">no</text></g><g class=\"ed-label\" data-edge=\"4\" transform=\"translate(421.4791238342546,227.28574987535538)\"><rect x=\"-19.28125\" y=\"-11\" width=\"38.5625\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">yes</text></g><g class=\"ed-label\" data-edge=\"5\" transform=\"translate(173,280)\"><rect x=\"-17.479166507720947\" y=\"-11\" width=\"34.958333015441895\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">no</text></g></svg>"
+  },
+  "3828d144d067": {
+   "model": {
+    "direction": "TB",
+    "nodes": [
+     {
+      "id": "R",
+      "label": "/ (root)",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/ (root)"
+      ],
+      "w": 76,
+      "h": 39,
+      "x": 58,
+      "y": 351
+     },
+     {
+      "id": "ETC",
+      "label": "/etc: configuration",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/etc: configuration"
+      ],
+      "w": 147,
+      "h": 39,
+      "x": 250,
+      "y": 40
+     },
+     {
+      "id": "VAR",
+      "label": "/var: logs, caches, data",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/var: logs, caches, data"
+      ],
+      "w": 172,
+      "h": 39,
+      "x": 300,
+      "y": 100
+     },
+     {
+      "id": "USR",
+      "label": "/usr: programs, libraries",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/usr: programs, libraries"
+      ],
+      "w": 179,
+      "h": 39,
+      "x": 360,
+      "y": 180
+     },
+     {
+      "id": "HOME",
+      "label": "/home: user files",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/home: user files"
+      ],
+      "w": 135,
+      "h": 39,
+      "x": 280,
+      "y": 260
+     },
+     {
+      "id": "OPT",
+      "label": "/opt and /srv: add-ons, served data",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/opt and /srv: add-ons,",
+       "served data"
+      ],
+      "w": 175,
+      "h": 58,
+      "x": 256,
+      "y": 351
+     },
+     {
+      "id": "TMP",
+      "label": "/tmp: temporary",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/tmp: temporary"
+      ],
+      "w": 135,
+      "h": 39,
+      "x": 256,
+      "y": 437
+     },
+     {
+      "id": "PROC",
+      "label": "/proc and /sys: live kernel view",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/proc and /sys: live kernel",
+       "view"
+      ],
+      "w": 191,
+      "h": 58,
+      "x": 250,
+      "y": 520
+     },
+     {
+      "id": "DEV",
+      "label": "/dev: device files",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/dev: device files"
+      ],
+      "w": 135,
+      "h": 39,
+      "x": 290,
+      "y": 630
+     },
+     {
+      "id": "BOOT",
+      "label": "/boot: boot files",
+      "shape": "rect",
+      "group": null,
+      "lines": [
+       "/boot: boot files"
+      ],
+      "w": 132,
+      "h": 39,
+      "x": 240,
+      "y": 690
+     }
+    ],
+    "edges": [
+     {
+      "from": "R",
+      "to": "ETC",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -61.441856384277344,
+      "dy": -24.267669677734375
+     },
+     {
+      "from": "R",
+      "to": "VAR",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -61.171958923339844,
+      "dy": -16.368031819661468
+     },
+     {
+      "from": "R",
+      "to": "USR",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -59.01658630371094,
+      "dy": -20.96136474609375
+     },
+     {
+      "from": "R",
+      "to": "HOME",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "R",
+      "to": "OPT",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "R",
+      "to": "TMP",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "R",
+      "to": "PROC",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "R",
+      "to": "DEV",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -59.59654998779297,
+      "dy": 17.9757080078125
+     },
+     {
+      "from": "R",
+      "to": "BOOT",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": -61.09514617919922,
+      "dy": 25.321044921875
+     }
+    ],
+    "groups": []
+   },
+   "svg": "<svg class=\"ed ed-a\" viewBox=\"6 7 458 717\" width=\"458\" height=\"717\"><defs><marker id=\"arr-3828d144d067\" viewBox=\"0 0 10 10\" refX=\"10\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10Z\" class=\"ed-arrow\"></path></marker></defs><path class=\"ed-edge\" d=\"M54.49188385860747 331.5Q8.51525203515277 146.96466064453125 208.30604574880743 59.5\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M56.33540013587021 331.5Q28.96851968333175 192.76393636067706 246.28947492415267 119.5\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M59.4787991737873 331.5Q46.95622697947178 220.49794259873806 270.5 193.34134418185116\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M96 335.4234234234234Q164.21428571428572 307.4617117117117 232.42857142857144 279.5\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M96 351Q132.25 351 168.5 351\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M96 367.5050505050505Q153.55232558139534 392.5025252525253 211.1046511627907 417.5\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M80.15384615384616 370.5Q148.60355029585799 430.75 217.05325443786984 491\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M56.46744422163685 370.5Q30.897432257522695 526.451416015625 243.7136202445804 610.5\" marker-end=\"url(#arr-3828d144d067)\"></path><path class=\"ed-edge\" d=\"M54.45869374829298 370.5Q6.82995697509142 571.14208984375 203.58180491868671 670.5\" marker-end=\"url(#arr-3828d144d067)\"></path><g class=\"ed-node\" data-node=\"R\" transform=\"translate(58,351)\"><rect class=\"ed-shape\" x=\"-38\" y=\"-19.5\" width=\"76\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/ (root)</tspan></text></g><g class=\"ed-node\" data-node=\"ETC\" transform=\"translate(250,40)\"><rect class=\"ed-shape\" x=\"-73.5\" y=\"-19.5\" width=\"147\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/etc: configuration</tspan></text></g><g class=\"ed-node\" data-node=\"VAR\" transform=\"translate(300,100)\"><rect class=\"ed-shape\" x=\"-86\" y=\"-19.5\" width=\"172\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/var: logs, caches, data</tspan></text></g><g class=\"ed-node\" data-node=\"USR\" transform=\"translate(360,180)\"><rect class=\"ed-shape\" x=\"-89.5\" y=\"-19.5\" width=\"179\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/usr: programs, libraries</tspan></text></g><g class=\"ed-node\" data-node=\"HOME\" transform=\"translate(280,260)\"><rect class=\"ed-shape\" x=\"-67.5\" y=\"-19.5\" width=\"135\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/home: user files</tspan></text></g><g class=\"ed-node\" data-node=\"OPT\" transform=\"translate(256,351)\"><rect class=\"ed-shape\" x=\"-87.5\" y=\"-29\" width=\"175\" height=\"58\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"-4.5\">/opt and /srv: add-ons,</tspan><tspan x=\"0\" y=\"14.5\">served data</tspan></text></g><g class=\"ed-node\" data-node=\"TMP\" transform=\"translate(256,437)\"><rect class=\"ed-shape\" x=\"-67.5\" y=\"-19.5\" width=\"135\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/tmp: temporary</tspan></text></g><g class=\"ed-node\" data-node=\"PROC\" transform=\"translate(250,520)\"><rect class=\"ed-shape\" x=\"-95.5\" y=\"-29\" width=\"191\" height=\"58\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"-4.5\">/proc and /sys: live kernel</tspan><tspan x=\"0\" y=\"14.5\">view</tspan></text></g><g class=\"ed-node\" data-node=\"DEV\" transform=\"translate(290,630)\"><rect class=\"ed-shape\" x=\"-67.5\" y=\"-19.5\" width=\"135\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/dev: device files</tspan></text></g><g class=\"ed-node\" data-node=\"BOOT\" transform=\"translate(240,690)\"><rect class=\"ed-shape\" x=\"-66\" y=\"-19.5\" width=\"132\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">/boot: boot files</tspan></text></g></svg>"
+  },
+  "8fb1c1d3f4fb": {
+   "model": {
+    "direction": "TB",
+    "nodes": [
+     {
+      "id": "UI",
+      "label": "UI / HTTP",
+      "shape": "rect",
+      "group": "Outer",
+      "lines": [
+       "UI / HTTP"
+      ],
+      "w": 92,
+      "h": 39,
+      "x": 102,
+      "y": 76
+     },
+     {
+      "id": "DB",
+      "label": "Database",
+      "shape": "cylinder",
+      "group": "Outer",
+      "lines": [
+       "Database"
+      ],
+      "w": 90,
+      "h": 55,
+      "x": 256,
+      "y": 76
+     },
+     {
+      "id": "EXT",
+      "label": "External services",
+      "shape": "rect",
+      "group": "Outer",
+      "lines": [
+       "External services"
+      ],
+      "w": 134,
+      "h": 39,
+      "x": 414,
+      "y": 76
+     },
+     {
+      "id": "CTRL",
+      "label": "Controllers",
+      "shape": "rect",
+      "group": "Mid",
+      "lines": [
+       "Controllers"
+      ],
+      "w": 100,
+      "h": 39,
+      "x": 102,
+      "y": 197
+     },
+     {
+      "id": "REPO",
+      "label": "Repositories",
+      "shape": "rect",
+      "group": "Mid",
+      "lines": [
+       "Repositories"
+      ],
+      "w": 108,
+      "h": 39,
+      "x": 335,
+      "y": 197
+     },
+     {
+      "id": "UC",
+      "label": "Use cases",
+      "shape": "rect",
+      "group": "Inner",
+      "lines": [
+       "Use cases"
+      ],
+      "w": 92,
+      "h": 39,
+      "x": 249,
+      "y": 310
+     },
+     {
+      "id": "ENT",
+      "label": "Domain entities",
+      "shape": "rect",
+      "group": "Inner",
+      "lines": [
+       "Domain entities"
+      ],
+      "w": 130,
+      "h": 39,
+      "x": 249,
+      "y": 387
+     }
+    ],
+    "edges": [
+     {
+      "from": "UI",
+      "to": "CTRL",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "CTRL",
+      "to": "UC",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "UC",
+      "to": "ENT",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "DB",
+      "to": "REPO",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "REPO",
+      "to": "UC",
+      "label": "implements",
+      "plain": false,
+      "dashed": true,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     },
+     {
+      "from": "EXT",
+      "to": "REPO",
+      "label": "",
+      "plain": false,
+      "dashed": false,
+      "both": false,
+      "dx": 0,
+      "dy": 0
+     }
+    ],
+    "groups": [
+     {
+      "id": "Outer",
+      "label": "Details (change often)"
+     },
+     {
+      "id": "Mid",
+      "label": "Adapters"
+     },
+     {
+      "id": "Inner",
+      "label": "Policy (change rarely)",
+      "below": true,
+      "tx": 0,
+      "ty": 0
+     }
+    ]
+   },
+   "svg": "<svg class=\"ed ed-a\" viewBox=\"22 1 489 454\" width=\"489\" height=\"454\"><defs><marker id=\"arr-8fb1c1d3f4fb\" viewBox=\"0 0 10 10\" refX=\"10\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0 0L10 5L0 10Z\" class=\"ed-arrow\"></path></marker></defs><g class=\"ed-group\" data-group=\"Outer\"><rect x=\"40\" y=\"14.5\" width=\"457\" height=\"105\" rx=\"10\"></rect><text x=\"268.5\" y=\"34.5\" text-anchor=\"middle\" data-title=\"Outer\">Details (change often)</text></g><g class=\"ed-group\" data-group=\"Mid\"><rect x=\"36\" y=\"143.5\" width=\"369\" height=\"89\" rx=\"10\"></rect><text x=\"220.5\" y=\"163.5\" text-anchor=\"middle\" data-title=\"Mid\">Adapters</text></g><g class=\"ed-group\" data-group=\"Inner\"><rect x=\"168\" y=\"274.5\" width=\"162\" height=\"166\" rx=\"10\"></rect><text x=\"249\" y=\"428.5\" text-anchor=\"middle\" data-title=\"Inner\">Policy (change rarely)</text></g><path class=\"ed-edge\" d=\"M102 95.5Q102 136.5 102 177.5\" marker-end=\"url(#arr-8fb1c1d3f4fb)\"></path><path class=\"ed-edge\" d=\"M127.36725663716814 216.5Q175.5 253.5 223.63274336283186 290.5\" marker-end=\"url(#arr-8fb1c1d3f4fb)\"></path><path class=\"ed-edge\" d=\"M249 329.5Q249 348.5 249 367.5\" marker-end=\"url(#arr-8fb1c1d3f4fb)\"></path><path class=\"ed-edge\" d=\"M273.95454545454544 103.5Q298.11157024793386 140.5 322.2685950413223 177.5\" marker-end=\"url(#arr-8fb1c1d3f4fb)\"></path><path class=\"ed-edge dashed\" d=\"M320.1592920353982 216.5Q292 253.5 263.8407079646018 290.5\" marker-end=\"url(#arr-8fb1c1d3f4fb)\"></path><path class=\"ed-edge\" d=\"M401.2685950413223 95.5Q374.5 136.5 347.7314049586777 177.5\" marker-end=\"url(#arr-8fb1c1d3f4fb)\"></path><g class=\"ed-node\" data-node=\"UI\" transform=\"translate(102,76)\"><rect class=\"ed-shape\" x=\"-46\" y=\"-19.5\" width=\"92\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">UI / HTTP</tspan></text></g><g class=\"ed-node\" data-node=\"DB\" transform=\"translate(256,76)\"><path class=\"ed-shape\" d=\"M-45 -19.5a45 8 0 0 1 90 0v39a45 8 0 0 1 -90 0Zm0 0a45 8 0 0 0 90 0\"></path><text text-anchor=\"middle\"><tspan x=\"0\" y=\"9\">Database</tspan></text></g><g class=\"ed-node\" data-node=\"EXT\" transform=\"translate(414,76)\"><rect class=\"ed-shape\" x=\"-67\" y=\"-19.5\" width=\"134\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">External services</tspan></text></g><g class=\"ed-node\" data-node=\"CTRL\" transform=\"translate(102,197)\"><rect class=\"ed-shape\" x=\"-50\" y=\"-19.5\" width=\"100\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Controllers</tspan></text></g><g class=\"ed-node\" data-node=\"REPO\" transform=\"translate(335,197)\"><rect class=\"ed-shape\" x=\"-54\" y=\"-19.5\" width=\"108\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Repositories</tspan></text></g><g class=\"ed-node\" data-node=\"UC\" transform=\"translate(249,310)\"><rect class=\"ed-shape\" x=\"-46\" y=\"-19.5\" width=\"92\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Use cases</tspan></text></g><g class=\"ed-node\" data-node=\"ENT\" transform=\"translate(249,387)\"><rect class=\"ed-shape\" x=\"-65\" y=\"-19.5\" width=\"130\" height=\"39\" rx=\"6\"></rect><text text-anchor=\"middle\"><tspan x=\"0\" y=\"5\">Domain entities</tspan></text></g><g class=\"ed-label\" data-edge=\"4\" transform=\"translate(292,253.5)\"><rect x=\"-43.5625\" y=\"-11\" width=\"87.125\" height=\"22\" rx=\"11\"></rect><text text-anchor=\"middle\" y=\"4.5\">implements</text></g></svg>"
+  }
+ }
+}

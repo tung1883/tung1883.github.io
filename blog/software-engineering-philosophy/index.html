@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Software engineering philosophy: fighting complexity · tung1883</title>
 <meta name="description" content="Deep modules, information hiding, strategic programming, refactoring, TDD and clean code, drawn from Ousterhout, Fowler, Beck and Martin, and where they disagree.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
 <link rel="canonical" href="https://tung1883.github.io/blog/software-engineering-philosophy/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Software engineering philosophy: fighting complexity · tung1883">
@@ -13,7 +14,9 @@
 <meta property="og:site_name" content="tung1883">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
-<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/blog.css">
 <link rel="stylesheet" href="../../assets/pygments.css">
 </head>
@@ -35,9 +38,13 @@
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">Software engineering philosophy: fighting complexity</h1>
     <div class="post-meta">7 Mar 2026 · 23 min read · design · refactoring · tdd</div>
+    <p class="post-sum-top">Deep modules, information hiding, strategic programming, refactoring, TDD and clean code, drawn from Ousterhout, Fowler, Beck and Martin, and where they disagree.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="A tangled line that unravels into a straight one"><path d="M20 75C90 75 150 10 190 45S120 140 100 90S230 5 255 80S150 130 160 60S290 20 270 105S190 90 235 45S330 70 340 75H620" class="ink draw " pathLength="1" style="--i:0"/><text x="180" y="145" text-anchor="middle">complexity</text><text x="500" y="100" text-anchor="middle">a deep, simple interface</text></svg>
   </div>
   <article class="post-body">
 <nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-the-only-problem-complexity">1. The only problem: complexity</a></li><li><a href="#2-modules-should-be-deep">2. Modules should be deep</a></li><li><a href="#3-pull-complexity-downwards-and-define-errors-out-of-existence">3. Pull complexity downwards, and define errors out of existence</a></li><li><a href="#4-strategic-versus-tactical-programming">4. Strategic versus tactical programming</a></li><li><a href="#5-refactoring-change-structure-without-changing-behaviour">5. Refactoring: change structure without changing behaviour</a></li><li><a href="#6-test-driven-development">6. Test-driven development</a></li><li><a href="#7-clean-code-what-to-keep-what-to-question">7. Clean Code: what to keep, what to question</a></li><li><a href="#8-design-it-twice-and-keep-it-obvious">8. Design it twice, and keep it obvious</a></li><li><a href="#9-where-the-schools-agree-and-where-they-disagree">9. Where the schools agree and where they disagree</a></li><li><a href="#10-a-working-checklist">10. A working checklist</a></li><li><a href="#further-reading">Further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<blockquote class="epi">“There are two ways of constructing a software design: one way is to make it so simple that there are obviously no deficiencies, and the other way is to make it so complicated that there are no obvious deficiencies.”<cite>C. A. R. Hoare, <em>The Emperor’s Old Clothes</em>, 1980</cite></blockquote>
+
 <p>Most arguments about code quality are really arguments about <strong>time</strong>. Code that is quick to write today and code that is quick to change in a year are often different code, and every school of software design is an answer to the same question: <em>how do I keep the cost of change from growing faster than the software does?</em></p>
 <p>This post collects the ideas worth knowing, from John Ousterhout's <em>A Philosophy of Software Design</em>, Martin Fowler's writing on refactoring and evolutionary design, Kent Beck's test-driven development, and Robert Martin's <em>Clean Code</em>, plus the older work they all stand on (Parnas, Brooks, Hickey). Where they agree, I treat it as solid. Where they disagree, I say so and explain which side I take and why. Everything ends with a short quiz so you can check that the ideas stuck.</p>
 <h2 id="1-the-only-problem-complexity">1. The only problem: complexity</h2>
@@ -75,17 +82,7 @@
 <li><strong>Dependencies</strong>: a piece of code cannot be understood or changed in isolation.</li>
 <li><strong>Obscurity</strong>: important information is not obvious (a vague name, a hidden side effect, an undocumented invariant).</li>
 </ul>
-<pre class="mermaid">flowchart LR
-    D[Dependencies] --&gt; CA[Change amplification]
-    D --&gt; CL[Cognitive load]
-    O[Obscurity] --&gt; CL
-    O --&gt; UU[Unknown unknowns]
-    CA --&gt; S[Slower, riskier change]
-    CL --&gt; S
-    UU --&gt; S
-    S --&gt; P[Pressure to hack around it]
-    P --&gt; D
-    P --&gt; O</pre>
+<figure class="ed-fig"><svg class="ed ed-a" viewBox="-21 0 454 464" width="454" height="464"><defs><marker id="arr-25ac5436ac45" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ed-arrow"></path></marker></defs><path class="ed-edge" d="M133.68831168831167 52.5Q186 71.5 238.31168831168833 90.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M64.45410510418512 52.5Q-90.1495681637233 234.05790705633734 107.94676274665383 400.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M130 359.5Q130 380 130 400.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M175.5 359.5Q235 385 294.5 410.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M293.95 129.5Q296 150 298.05 170.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M173.3702672374873 400.5Q327.7844912046181 336.8514910220207 301.9827722057648 209.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M336.75 410.5Q320 310 303.25 209.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M258.5625 209.5Q215 230 171.4375 250.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M125.88607594936708 250.5Q105 151.5 84.11392405063292 52.5" marker-end="url(#arr-25ac5436ac45)"></path><path class="ed-edge" d="M130 289.5Q130 305 130 320.5" marker-end="url(#arr-25ac5436ac45)"></path><g class="ed-node" data-node="D" transform="translate(80,33)"><rect class="ed-shape" x="-60" y="-19.5" width="120" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Dependencies</tspan></text></g><g class="ed-node" data-node="CA" transform="translate(292,110)"><rect class="ed-shape" x="-82" y="-19.5" width="164" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Change amplification</tspan></text></g><g class="ed-node" data-node="CL" transform="translate(130,420)"><rect class="ed-shape" x="-61" y="-19.5" width="122" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Cognitive load</tspan></text></g><g class="ed-node" data-node="O" transform="translate(130,340)"><rect class="ed-shape" x="-46" y="-19.5" width="92" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Obscurity</tspan></text></g><g class="ed-node" data-node="UU" transform="translate(340,430)"><rect class="ed-shape" x="-79.5" y="-19.5" width="159" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Unknown unknowns</tspan></text></g><g class="ed-node" data-node="S" transform="translate(300,190)"><rect class="ed-shape" x="-83.5" y="-19.5" width="167" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Slower, riskier change</tspan></text></g><g class="ed-node" data-node="P" transform="translate(130,270)"><rect class="ed-shape" x="-67" y="-19.5" width="134" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Pressure to hack</tspan></text></g></svg></figure>
 
 <p>The arrow from the bottom back to the top is the important one. Complexity is <strong>incremental</strong>: no single shortcut ruins a codebase. Each one adds a small dependency or a small obscurity, and the slower change gets, the more tempting the next shortcut becomes. That feedback loop is why codebases rot even when every individual decision looked reasonable.</p>
 <h3 id="essential-versus-accidental-complexity">Essential versus accidental complexity</h3>
@@ -98,17 +95,17 @@
 <li>A <strong>shallow</strong> module has an interface nearly as complicated as what it does.</li>
 </ul>
 <p>The benefit of a module is the functionality it provides. The cost is the interface it forces callers to learn. Deep modules maximise benefit minus cost.</p>
-<pre class="mermaid">flowchart TB
+<pre class="mermaid" data-icons="{}">flowchart TB
     subgraph Deep[&quot;Deep module&quot;]
         direction TB
-        DI[&quot;Interface: open(path) -&gt; Reader&quot;]
-        DIMPL[&quot;Implementation: buffering, retries, encoding detection, caching, locking, platform quirks&quot;]
+        DI[&quot;open(path)&quot;]
+        DIMPL[&quot;Hidden: buffering, retries, caching&quot;]
         DI --- DIMPL
     end
     subgraph Shallow[&quot;Shallow module&quot;]
         direction TB
-        SI[&quot;Interface: setBufferSize, setRetryCount, setEncoding, setCache, lock, unlock, flush, open, read, close&quot;]
-        SIMPL[&quot;Implementation: a few lines each&quot;]
+        SI[&quot;10 methods exposed&quot;]
+        SIMPL[&quot;Little inside&quot;]
         SI --- SIMPL
     end</pre>
 
@@ -145,14 +142,7 @@
 <li>File deletion shows the same thing. Windows refuses to delete a file that is open, which pushes retries and race handling onto every caller. Unix <code>unlink</code> removes the name immediately and lets open handles keep working until closed. The operation is defined so the error does not exist.</li>
 <li>Rust's <code>Vec::truncate(len)</code> has no effect when <code>len</code> is larger than the current length, instead of failing. Choosing total functions (defined for every input) over partial ones is "defining errors out of existence" at the API level, and a type such as <code>NonZeroU32</code> does the same job at the type level by making the bad value impossible to construct.</li>
 </ul>
-<pre class="mermaid">flowchart TD
-    A[Operation can fail in some case] --&gt; B{Can the case be made a normal outcome?}
-    B -- yes --&gt; C[Redefine the operation so it succeeds with a sensible result]
-    B -- no --&gt; D{Can the caller prevent it with a better type?}
-    D -- yes --&gt; E[Make the invalid state unrepresentable]
-    D -- no --&gt; F{Can you handle it in one place?}
-    F -- yes --&gt; G[Handle it centrally, e.g. in the module boundary]
-    F -- no --&gt; H[Expose the error, document it, test it]</pre>
+<div class="tree"><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><div><b>Can fail</b></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Make it normal?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Redefine to succeed</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Type prevents it?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg><div><b>Unrepresentable</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>One handler?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Handle centrally</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><div><b>Expose and test</b></div></div></li></ul></li></ul></li></ul></li></ul></li></ul></div>
 
 <p>The ladder matters. Exposing an error is the last resort, not the default, but when you reach it you should be loud and precise about it: a distinct error type, a clear message, and a test that provokes it.</p>
 <p>One caveat: defining errors out of existence is not the same as swallowing them. Making <code>delete</code> idempotent is fine because the caller's <em>goal</em> (the thing is gone) is met either way. Silently ignoring a failed write is hiding a problem. The test is whether the postcondition the caller cares about holds.</p>
@@ -163,7 +153,7 @@
 <li>A <strong>strategic programmer</strong> treats good design as the primary goal and working code as a consequence. They invest a modest, continuing amount of time (Ousterhout suggests on the order of 10 to 20 percent) in designing well and cleaning up as they go.</li>
 </ul>
 <p>The argument is economic. Tactical programming is faster <em>this week</em>, and it is slower from some crossover point onward, because complexity compounds.</p>
-<pre class="mermaid">xychart-beta
+<pre class="mermaid" data-icons="{}">xychart-beta
     title &quot;Cumulative features delivered (illustrative, not measured data)&quot;
     x-axis &quot;Time&quot; [W1, W2, W3, W4, W5, W6, W7, W8, W9, W10, W11, W12]
     y-axis &quot;Features&quot; 0 --&gt; 60
@@ -198,14 +188,14 @@
 <p>The prudent-deliberate corner is the only one that matches the metaphor, and the others are mostly excuses or ignorance. The discipline is to make the debt <em>visible</em> (a ticket, a comment with context, a failing-but-ignored test) so that repayment is a decision rather than archaeology.</p>
 <h2 id="5-refactoring-change-structure-without-changing-behaviour">5. Refactoring: change structure without changing behaviour</h2>
 <p>Fowler's <em>Refactoring</em> defines the activity precisely: a <strong>refactoring</strong> is a small, behaviour-preserving transformation. Each step is tiny (extract function, rename, inline variable, move method), and after each one the tests still pass. The power comes from the composition of many safe steps, not from heroic rewrites.</p>
-<pre class="mermaid">stateDiagram-v2
+<pre class="mermaid" data-icons="{}">stateDiagram-v2
     [*] --&gt; Green: tests pass
-    Green --&gt; Edit: apply one small transformation
+    Green --&gt; Edit: small change
     Edit --&gt; Run: run the tests
-    Run --&gt; Green: still green, keep going
+    Run --&gt; Green: still green
     Run --&gt; Revert: red, undo the step
     Revert --&gt; Green
-    Green --&gt; [*]: structure is better, behaviour is identical</pre>
+    Green --&gt; [*]: done</pre>
 
 <p>Two rules keep refactoring honest:</p>
 <ol>
@@ -220,11 +210,11 @@
 <li><strong>Green</strong>: write the simplest code that makes it pass.</li>
 <li><strong>Refactor</strong>: clean up both the code and the test while everything is green.</li>
 </ol>
-<pre class="mermaid">stateDiagram-v2
+<pre class="mermaid" data-icons="{}">stateDiagram-v2
     direction LR
     [*] --&gt; Red
-    Red --&gt; Green: write just enough code
-    Green --&gt; Refactor: remove duplication, improve names
+    Red --&gt; Green: make it pass
+    Green --&gt; Refactor: clean up
     Refactor --&gt; Red: next behaviour
     Refactor --&gt; [*]</pre>
 
@@ -282,36 +272,13 @@
 </tbody>
 </table></div>
 <p>The <strong>dependency rule</strong> of <em>Clean Architecture</em> is the same idea at system scale: source-code dependencies point inward, toward policy, never toward detail.</p>
-<pre class="mermaid">flowchart TB
-    subgraph Outer[&quot;Details (change often)&quot;]
-        UI[UI / HTTP]
-        DB[(Database)]
-        EXT[External services]
-    end
-    subgraph Mid[&quot;Adapters&quot;]
-        CTRL[Controllers / presenters]
-        REPO[Repository implementations]
-    end
-    subgraph Inner[&quot;Policy (change rarely)&quot;]
-        UC[Use cases]
-        ENT[Domain entities]
-    end
-    UI --&gt; CTRL --&gt; UC --&gt; ENT
-    DB --&gt; REPO
-    REPO -. implements .-&gt; UC
-    EXT --&gt; REPO</pre>
+<figure class="ed-fig"><svg class="ed ed-a" viewBox="22 1 489 454" width="489" height="454"><defs><marker id="arr-8fb1c1d3f4fb" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ed-arrow"></path></marker></defs><g class="ed-group" data-group="Outer"><rect x="40" y="14.5" width="457" height="105" rx="10"></rect><text x="268.5" y="34.5" text-anchor="middle" data-title="Outer">Details (change often)</text></g><g class="ed-group" data-group="Mid"><rect x="36" y="143.5" width="369" height="89" rx="10"></rect><text x="220.5" y="163.5" text-anchor="middle" data-title="Mid">Adapters</text></g><g class="ed-group" data-group="Inner"><rect x="168" y="274.5" width="162" height="166" rx="10"></rect><text x="249" y="428.5" text-anchor="middle" data-title="Inner">Policy (change rarely)</text></g><path class="ed-edge" d="M102 95.5Q102 136.5 102 177.5" marker-end="url(#arr-8fb1c1d3f4fb)"></path><path class="ed-edge" d="M127.36725663716814 216.5Q175.5 253.5 223.63274336283186 290.5" marker-end="url(#arr-8fb1c1d3f4fb)"></path><path class="ed-edge" d="M249 329.5Q249 348.5 249 367.5" marker-end="url(#arr-8fb1c1d3f4fb)"></path><path class="ed-edge" d="M273.95454545454544 103.5Q298.11157024793386 140.5 322.2685950413223 177.5" marker-end="url(#arr-8fb1c1d3f4fb)"></path><path class="ed-edge dashed" d="M320.1592920353982 216.5Q292 253.5 263.8407079646018 290.5" marker-end="url(#arr-8fb1c1d3f4fb)"></path><path class="ed-edge" d="M401.2685950413223 95.5Q374.5 136.5 347.7314049586777 177.5" marker-end="url(#arr-8fb1c1d3f4fb)"></path><g class="ed-node" data-node="UI" transform="translate(102,76)"><rect class="ed-shape" x="-46" y="-19.5" width="92" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">UI / HTTP</tspan></text></g><g class="ed-node" data-node="DB" transform="translate(256,76)"><path class="ed-shape" d="M-45 -19.5a45 8 0 0 1 90 0v39a45 8 0 0 1 -90 0Zm0 0a45 8 0 0 0 90 0"></path><text text-anchor="middle"><tspan x="0" y="9">Database</tspan></text></g><g class="ed-node" data-node="EXT" transform="translate(414,76)"><rect class="ed-shape" x="-67" y="-19.5" width="134" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">External services</tspan></text></g><g class="ed-node" data-node="CTRL" transform="translate(102,197)"><rect class="ed-shape" x="-50" y="-19.5" width="100" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Controllers</tspan></text></g><g class="ed-node" data-node="REPO" transform="translate(335,197)"><rect class="ed-shape" x="-54" y="-19.5" width="108" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Repositories</tspan></text></g><g class="ed-node" data-node="UC" transform="translate(249,310)"><rect class="ed-shape" x="-46" y="-19.5" width="92" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Use cases</tspan></text></g><g class="ed-node" data-node="ENT" transform="translate(249,387)"><rect class="ed-shape" x="-65" y="-19.5" width="130" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Domain entities</tspan></text></g><g class="ed-label" data-edge="4" transform="translate(292,253.5)"><rect x="-43.5625" y="-11" width="87.125" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">implements</text></g></svg></figure>
 
 <p>Where I part ways with a literal reading of <em>Clean Code</em> is on <strong>function size and comments</strong>, and here Ousterhout's critique is persuasive. Splitting a function into many tiny ones can <em>increase</em> complexity: you replace one function with a long interface to several shallow ones, each of which can only be understood alongside the others. The heuristic I use instead:</p>
 <blockquote>
 <p>Split a function when it does two <strong>separable</strong> things with different reasons to change, or when a piece can be given a name and an interface that make the caller <em>simpler to understand</em>. Do not split merely to hit a line count.</p>
 </blockquote>
-<pre class="mermaid">flowchart TD
-    Q1{Is the function long?} -- no --&gt; KEEP[Leave it]
-    Q1 -- yes --&gt; Q2{Does it mix two concerns with different reasons to change?}
-    Q2 -- yes --&gt; SPLIT[Split along the seam, give each part a deep interface]
-    Q2 -- no --&gt; Q3{Can I name a piece so the caller reads simpler?}
-    Q3 -- yes --&gt; EXTRACT[Extract it]
-    Q3 -- no --&gt; KEEP</pre>
+<figure class="ed-fig"><svg class="ed ed-a" viewBox="-26 32 583 295" width="583" height="295"><defs><marker id="arr-6860d22bce1b" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ed-arrow"></path></marker></defs><path class="ed-edge" d="M96.84854345461139 160.24465127523268Q98.16769277993728 210.37232563761634 99.48684210526316 260.5" marker-end="url(#arr-6860d22bce1b)"></path><path class="ed-edge" d="M123.24079431119668 103.69746125105455Q166.41788189249823 52.32481517139476 239.9863988342828 70.02625195072825" marker-end="url(#arr-6860d22bce1b)"></path><path class="ed-edge" d="M386.5 78Q428.25 78 470 78" marker-end="url(#arr-6860d22bce1b)"></path><path class="ed-edge" d="M302.52010079872673 110.31321288573197Q301.5001541430431 178.9896210350957 300.4802074873595 247.6660291844594" marker-end="url(#arr-6860d22bce1b)"></path><path class="ed-edge" d="M343.239764293867 262.44991850585825Q433.40731849833344 228.5965404977816 475.86209404648446 189.5" marker-end="url(#arr-6860d22bce1b)"></path><path class="ed-edge" d="M206 280Q173 280 140 280" marker-end="url(#arr-6860d22bce1b)"></path><g class="ed-node" data-node="Q1" transform="translate(96,128)"><path class="ed-shape" d="M0 -32.5L108 0L0 32.5L-108 0Z"></path><text text-anchor="middle"><tspan x="0" y="5">Is the function long?</tspan></text></g><g class="ed-node" data-node="KEEP" transform="translate(100,280)"><rect class="ed-shape" x="-40" y="-19.5" width="80" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Leave it</tspan></text></g><g class="ed-node" data-node="Q2" transform="translate(303,78)"><path class="ed-shape" d="M0 -32.5L83.5 0L0 32.5L-83.5 0Z"></path><text text-anchor="middle"><tspan x="0" y="5">Two concerns?</tspan></text></g><g class="ed-node" data-node="SPLIT" transform="translate(500,78)"><rect class="ed-shape" x="-30" y="-19.5" width="60" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Split</tspan></text></g><g class="ed-node" data-node="Q3" transform="translate(300,280)"><path class="ed-shape" d="M0 -32.5L94 0L0 32.5L-94 0Z"></path><text text-anchor="middle"><tspan x="0" y="5">Nameable piece?</tspan></text></g><g class="ed-node" data-node="EXTRACT" transform="translate(500,170)"><rect class="ed-shape" x="-43" y="-19.5" width="86" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">Extract it</tspan></text></g><g class="ed-label" data-edge="0" transform="translate(98.16769277993728,210.37232563761634)"><rect x="-17.479166507720947" y="-11" width="34.958333015441895" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">no</text></g><g class="ed-label" data-edge="1" transform="translate(174.01573923261898,69.59333588614308)"><rect x="-19.28125" y="-11" width="38.5625" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">yes</text></g><g class="ed-label" data-edge="2" transform="translate(428.25,78)"><rect x="-19.28125" y="-11" width="38.5625" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">yes</text></g><g class="ed-label" data-edge="3" transform="translate(301.5001541430431,178.9896210350957)"><rect x="-17.479166507720947" y="-11" width="34.958333015441895" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">no</text></g><g class="ed-label" data-edge="4" transform="translate(421.4791238342546,227.28574987535538)"><rect x="-19.28125" y="-11" width="38.5625" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">yes</text></g><g class="ed-label" data-edge="5" transform="translate(173,280)"><rect x="-17.479166507720947" y="-11" width="34.958333015441895" height="22" rx="11"></rect><text text-anchor="middle" y="4.5">no</text></g></svg></figure>
 
 <p>On <strong>comments</strong>, the view that "a comment is a failure to express yourself in code" goes too far. Code can say <em>what</em> happens; it cannot say <em>why this approach</em>, <em>what the invariant is</em>, or <em>what a caller may assume</em>. Ousterhout's position, which I share, is that comments are essential for the parts that are not obvious from the code: interface contracts, units, invariants, rejected alternatives, and the reasoning behind a surprising choice. Write the interface comment <em>first</em>; if it is hard to write, the design is probably wrong.</p>
 <h2 id="8-design-it-twice-and-keep-it-obvious">8. Design it twice, and keep it obvious</h2>
@@ -322,17 +289,17 @@
 </ul>
 <p>Alongside these, Fred Brooks's and Rob Pike's old advice still holds: show me your data structures and I will not need your code. Most of the design lives in what the types and tables can represent. If invalid states cannot be represented, a whole category of bugs and a whole category of tests disappear.</p>
 <h2 id="9-where-the-schools-agree-and-where-they-disagree">9. Where the schools agree and where they disagree</h2>
-<pre class="mermaid">flowchart LR
+<pre class="mermaid" data-icons="{&quot;A2&quot;: &quot;M13 2L5 14h6l-1 8 9-13h-6Z&quot;, &quot;A4&quot;: &quot;M13 2L5 14h6l-1 8 9-13h-6Z&quot;, &quot;D1&quot;: &quot;M9 7l-5 5 5 5M15 7l5 5-5 5&quot;, &quot;D3&quot;: &quot;M4 13l5 5L20 6&quot;}">flowchart LR
     subgraph Agree[&quot;Shared ground&quot;]
-        A1[Complexity is the enemy]
-        A2[Hide information behind interfaces]
-        A3[Design continuously, in small steps]
-        A4[Fast feedback beats big plans]
+        A1[Fight complexity]
+        A2[&quot;&amp;nbsp;&lt;br/&gt;Hide information&quot;]
+        A3[Small steps]
+        A4[&quot;&amp;nbsp;&lt;br/&gt;Fast feedback&quot;]
     end
     subgraph Differ[&quot;Real disagreements&quot;]
-        D1[Function size: tiny vs cohesive]
-        D2[Comments: avoid vs essential]
-        D3[Test-first: always vs where it helps]
+        D1[&quot;&amp;nbsp;&lt;br/&gt;Function size&quot;]
+        D2[Comments]
+        D3[&quot;&amp;nbsp;&lt;br/&gt;Test-first&quot;]
     end</pre>
 
 <div class="table-wrap"><table>
@@ -438,7 +405,6 @@
 </main>
 </div>
 </div>
-<script src="../../assets/wallpaper.js"></script>
 <script src="../../assets/blog-page.js"></script>
 </body>
 </html>

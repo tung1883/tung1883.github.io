@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound · tung1883</title>
 <meta name="description" content="One forward pass, prefill versus decode, the roofline, KV cache sizing, capacity planning and sampling, with the arithmetic worked out.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
 <link rel="canonical" href="https://tung1883.github.io/blog/ai-infra-01-how-inference-works/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound · tung1883">
@@ -13,7 +14,9 @@
 <meta property="og:site_name" content="tung1883">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
-<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/blog.css">
 <link rel="stylesheet" href="../../assets/pygments.css">
 </head>
@@ -35,9 +38,13 @@
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">Part 1: How LLM inference works: tokens, the KV cache and why decoding is memory-bound</h1>
     <div class="post-meta">9 Nov 2026 · 28 min read · llm · inference · gpu</div>
+    <p class="post-sum-top">One forward pass, prefill versus decode, the roofline, KV cache sizing, capacity planning and sampling, with the arithmetic worked out.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="Tokens decoded one by one, each adding to the KV cache"><path d="M40 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:0"/><text x="75" y="32" text-anchor="middle">The</text><path d="M75 42V70" class="ink draw " pathLength="1" style="--i:1"/><path d="M50 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:1"/><path d="M50 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:1"/><path d="M50 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:1"/><circle cx="75.0" cy="57.0" r="4" class="dot " style="--d:700ms"/><path d="M134 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:2"/><text x="169" y="32" text-anchor="middle">cat</text><path d="M169 42V70" class="ink draw " pathLength="1" style="--i:3"/><path d="M144 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:3"/><path d="M144 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:3"/><path d="M144 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:3"/><circle cx="169.0" cy="57.0" r="4" class="dot " style="--d:1100ms"/><path d="M228 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:4"/><text x="263" y="32" text-anchor="middle">sat</text><path d="M263 42V70" class="ink draw " pathLength="1" style="--i:5"/><path d="M238 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:5"/><path d="M238 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:5"/><path d="M238 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:5"/><circle cx="263.0" cy="57.0" r="4" class="dot " style="--d:1500ms"/><path d="M322 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:6"/><text x="357" y="32" text-anchor="middle">on</text><path d="M357 42V70" class="ink draw " pathLength="1" style="--i:7"/><path d="M332 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:7"/><path d="M332 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:7"/><path d="M332 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:7"/><circle cx="357.0" cy="57.0" r="4" class="dot " style="--d:1900ms"/><path d="M416 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:8"/><text x="451" y="32" text-anchor="middle">the</text><path d="M451 42V70" class="ink draw " pathLength="1" style="--i:9"/><path d="M426 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:9"/><path d="M426 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:9"/><path d="M426 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:9"/><circle cx="451.0" cy="57.0" r="4" class="dot " style="--d:2300ms"/><path d="M510 12h70v30h-70Z" class="ink draw " pathLength="1" style="--i:10"/><text x="545" y="32" text-anchor="middle">mat</text><path d="M545 42V70" class="ink draw " pathLength="1" style="--i:11"/><path d="M520 118h50v11h-50Z" class="ink draw " pathLength="1" style="--i:11"/><path d="M520 102h50v11h-50Z" class="ink draw " pathLength="1" style="--i:11"/><path d="M520 86h50v11h-50Z" class="ink draw " pathLength="1" style="--i:11"/><circle cx="545.0" cy="57.0" r="4" class="dot " style="--d:2700ms"/><text x="320" y="148" text-anchor="middle">each token leaves its keys and values in the cache</text></svg>
   </div>
   <article class="post-body">
 <nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-from-text-to-tokens">1. From text to tokens</a></li><li><a href="#2-one-forward-pass-step-by-step">2. One forward pass, step by step</a></li><li><a href="#3-attention-and-the-kv-cache">3. Attention and the KV cache</a></li><li><a href="#4-two-phases-prefill-and-decode">4. Two phases: prefill and decode</a></li><li><a href="#5-the-roofline-compute-bound-versus-memory-bound">5. The roofline: compute-bound versus memory-bound</a></li><li><a href="#6-capacity-planning-how-many-users-per-gpu">6. Capacity planning: how many users per GPU?</a></li><li><a href="#7-from-scores-to-text-sampling">7. From scores to text: sampling</a></li><li><a href="#8-the-whole-generation-loop">8. The whole generation loop</a></li><li><a href="#9-what-to-remember">9. What to remember</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<blockquote class="epi">“The biggest lesson that can be read from 70 years of AI research is that general methods that leverage computation are ultimately the most effective, and by a large margin.”<cite>Rich Sutton, <em>The Bitter Lesson</em>, 2019</cite></blockquote>
+
 <p>A large language model is, mechanically, a function that takes a sequence of integers (tokens) and returns a probability distribution over the next one. Everything else you see, from chat to code completion to autonomous agents, is machinery built around that single function call, repeated thousands of times.</p>
 <p>This series is about that machinery in three layers, from the bottom up:</p>
 <ol>
@@ -48,11 +55,7 @@
 <p>This first post gives you the foundation: how text becomes tokens, what happens inside one forward pass, why generation has two very different phases, how to calculate (not guess) the memory and speed limits of a given model and GPU, and how sampling turns scores into text. The arithmetic is simple, and it is the same arithmetic engineers use to decide what hardware to buy. A quiz closes the post.</p>
 <h2 id="1-from-text-to-tokens">1. From text to tokens</h2>
 <p>Models do not read characters or words. A <strong>tokenizer</strong> splits text into <strong>tokens</strong>: pieces from a fixed vocabulary of typically 32,000 to 200,000 entries. Most modern tokenizers use <strong>byte-pair encoding (BPE)</strong> or a close relative: start from individual bytes, repeatedly merge the most frequent adjacent pair into a new token, until the vocabulary reaches the target size.</p>
-<pre class="mermaid">flowchart LR
-    T[&quot;&#x27;Unbelievably fast inference&#x27;&quot;] --&gt; TOK[&quot;Tokenizer (BPE)&quot;]
-    TOK --&gt; P[&quot;[&#x27;Un&#x27;, &#x27;believ&#x27;, &#x27;ably&#x27;, &#x27; fast&#x27;, &#x27; inference&#x27;]&quot;]
-    P --&gt; IDS[&quot;[3118, 29142, 2606, 5409, 49669]&quot;]
-    IDS --&gt; M[&quot;Model: embeddings, transformer layers, logits&quot;]</pre>
+<ol class="steps line"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 9-13h-6Z"/></svg><div><b>&#x27;Unbelievably fast inference&#x27;</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><div><b>Tokenizer (BPE)</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 9-13h-6Z"/></svg><div><b>[&#x27;Un&#x27;, &#x27;believ&#x27;, &#x27;ably&#x27;, &#x27; fast&#x27;, &#x27; inference&#x27;]</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>[3118, 29142, 2606, 5409, 49669]</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6"/></svg><div><b>Model</b><span>layers to logits</span></div></li></ol>
 
 <p>The consequences are practical:</p>
 <ul>
@@ -62,25 +65,7 @@
 </ul>
 <h2 id="2-one-forward-pass-step-by-step">2. One forward pass, step by step</h2>
 <p>Most current LLMs are <strong>decoder-only transformers</strong>. The input tokens flow through a stack of identical layers, and the last position's output becomes the next-token distribution.</p>
-<pre class="mermaid">flowchart TB
-    TOK[&quot;Token ids: [t1, t2, ..., tn]&quot;] --&gt; EMB[&quot;Embedding lookup: each id becomes a vector of size d_model&quot;]
-    EMB --&gt; L1[&quot;Layer 1&quot;]
-    L1 --&gt; L2[&quot;Layer 2&quot;]
-    L2 --&gt; DOTS[&quot;...&quot;]
-    DOTS --&gt; LN[&quot;Layer N&quot;]
-    LN --&gt; NORM[&quot;Final normalisation&quot;]
-    NORM --&gt; HEAD[&quot;Output projection (unembedding): vector to a score for every vocabulary token&quot;]
-    HEAD --&gt; SM[&quot;Softmax: scores to probabilities&quot;]
-    SM --&gt; SAMPLE[&quot;Sample or pick the next token&quot;]
-    subgraph Layer[&quot;Inside one layer&quot;]
-        direction TB
-        X[&quot;Input x&quot;] --&gt; N1[&quot;Normalise&quot;]
-        N1 --&gt; ATT[&quot;Self-attention&quot;]
-        ATT --&gt; ADD1[&quot;Add residual: x + attention output&quot;]
-        ADD1 --&gt; N2[&quot;Normalise&quot;]
-        N2 --&gt; MLP[&quot;Feed-forward network (MLP)&quot;]
-        MLP --&gt; ADD2[&quot;Add residual&quot;]
-    end</pre>
+<ol class="steps line"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><div><b>Token ids</b><span>[t1, t2, ..., tn]</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 14h6l-1 8 9-13h-6Z"/></svg><div><b>Embed</b><span>id to vector</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Layer 1</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Layer 2</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>...</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Layer N</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Final normalisation</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><div><b>Unembed</b><span>score per token</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Softmax</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><div><b>Pick next token</b></div></li></ol><h4>Inside one layer</h4><ol class="steps line"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Input x</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Normalise</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Self-attention</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Add residual</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Normalise</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>MLP</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Add residual</b></div></li></ol>
 
 <p>Four building blocks do all the work:</p>
 <ol>
@@ -139,13 +124,13 @@
 </code></pre></div>
 
 <p>In a <strong>decoder</strong> the attention is <strong>causal</strong>: position <code>i</code> may only look at positions <code>≤ i</code> (it cannot see the future), enforced by a mask. Models use many <strong>heads</strong> in parallel (each with its own <code>d_head</code>, commonly 64 or 128), so different heads can specialise in different relationships.</p>
-<pre class="mermaid">flowchart LR
-    H[&quot;Hidden states (n positions)&quot;] --&gt; WQ[&quot;x W_Q = Q&quot;]
+<pre class="mermaid" data-icons="{}">flowchart LR
+    H[&quot;Hidden states&quot;] --&gt; WQ[&quot;x W_Q = Q&quot;]
     H --&gt; WK[&quot;x W_K = K&quot;]
     H --&gt; WV[&quot;x W_V = V&quot;]
     WQ --&gt; S[&quot;scores = Q Kᵀ / √d_head (n x n)&quot;]
     WK --&gt; S
-    S --&gt; MASK[&quot;causal mask: block future positions&quot;]
+    S --&gt; MASK[&quot;causal mask&quot;]
     MASK --&gt; SMX[&quot;softmax per row&quot;]
     SMX --&gt; OUT[&quot;scores x V = output&quot;]
     WV --&gt; OUT</pre>
@@ -153,14 +138,14 @@
 <h3 id="31-why-a-cache-exists">3.1 Why a cache exists</h3>
 <p>Processing a prompt of <code>n</code> tokens computes Q, K and V for all <code>n</code> positions, and the score matrix is <code>n × n</code>: cost grows with <code>n²</code>. Now generate the next token. Positions <code>1..n</code> have not changed, so their <strong>keys and values</strong> are exactly what they were a moment ago. Only the new token needs fresh Q, K and V, and its query attends over the stored keys and values of the past.</p>
 <p>So we <strong>cache every past token's K and V</strong> (the <strong>KV cache</strong>), and each new token costs work proportional to <code>n</code> (one query against <code>n</code> keys) rather than <code>n²</code>:</p>
-<pre class="mermaid">sequenceDiagram
+<pre class="mermaid" data-icons="{}">sequenceDiagram
     participant E as Engine
     participant C as KV cache (GPU memory)
-    E-&gt;&gt;C: Prefill: compute K,V for all n prompt tokens and store them
+    E-&gt;&gt;C: Prefill: store K,V
     E--&gt;&gt;E: Predict token n+1
     loop For each new token
-        E-&gt;&gt;C: Read all stored K,V (n entries)
-        E-&gt;&gt;E: Compute Q,K,V for the new token only
+        E-&gt;&gt;C: Read K,V
+        E-&gt;&gt;E: Compute new Q,K,V
         E-&gt;&gt;C: Append the new K,V
         E--&gt;&gt;E: Predict the next token
     end</pre>
@@ -213,15 +198,15 @@
 <p>Look at the row for the 7B model: <em>one</em> 4,096-token conversation needs 2 GB of cache, and a long 128,000-token context needs 64 GB, more than the model's own weights. This is why architectures changed. <strong>Multi-query attention (MQA)</strong> shares one K/V across all query heads; <strong>grouped-query attention (GQA)</strong> shares each K/V among a group of query heads. Both shrink the cache dramatically (the second row is 4x smaller than the first) with little quality loss, which is why most recent open models use GQA. Other levers are quantizing the cache to 8 or 4 bits, and sliding-window or compressed-attention variants.</p>
 <h2 id="4-two-phases-prefill-and-decode">4. Two phases: prefill and decode</h2>
 <p>Generation has two phases with opposite performance characteristics, and nearly every optimisation in the next posts is about one or the other.</p>
-<pre class="mermaid">sequenceDiagram
+<pre class="mermaid" data-icons="{}">sequenceDiagram
     participant U as User
     participant G as GPU
     U-&gt;&gt;G: Prompt of n tokens
-    Note over G: PREFILL: all n tokens processed in parallel (big matrix multiplies)
-    G--&gt;&gt;U: First output token (time to first token, TTFT)
-    loop Until stop token or limit
-        Note over G: DECODE: one token per step, reading all weights and the KV cache
-        G--&gt;&gt;U: Next token (time per output token, TPOT)
+    Note over G: PREFILL: all at once
+    G--&gt;&gt;U: First token (TTFT)
+    loop Until stop
+        Note over G: DECODE: one per step
+        G--&gt;&gt;U: Next token (TPOT)
     end</pre>
 
 <div class="table-wrap"><table>
@@ -342,7 +327,7 @@
 <div class="hl"><pre><span></span><code>decode, batch size B:   2B FLOPs / 2 bytes  =  B FLOPs per byte
 </code></pre></div>
 
-<pre class="mermaid">xychart-beta
+<pre class="mermaid" data-icons="{}">xychart-beta
     title &quot;Decode throughput vs batch size (illustrative shape)&quot;
     x-axis &quot;Batch size&quot; [1, 2, 4, 8, 16, 32, 64, 128, 256]
     y-axis &quot;Tokens per second (relative)&quot; 0 --&gt; 100
@@ -504,7 +489,6 @@ If each conversation averages 2,000 tokens of context:
 </main>
 </div>
 </div>
-<script src="../../assets/wallpaper.js"></script>
 <script src="../../assets/blog-page.js"></script>
 </body>
 </html>

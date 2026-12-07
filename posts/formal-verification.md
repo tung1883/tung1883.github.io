@@ -1,3 +1,5 @@
+<blockquote class="epi">“Beware of bugs in the above code; I have only proved it correct, not tried it.”<cite>Donald Knuth, memo to Peter van Emde Boas, 1977</cite></blockquote>
+
 Testing, however clever, **samples** behaviour: it runs the program on some inputs and some schedules and tells you those were fine. **Formal verification** takes a different bet. You write down, in a precise mathematical language, what the system is supposed to do, and a tool checks that the claim holds for **all** behaviours the description allows, not just the ones you tried.
 
 That sounds like a research topic, and for decades it mostly was. In the last few years it has moved: major companies verify production code, the Rust standard library is the subject of a community verification effort, proof assistants like Lean have grown large ecosystems, and large language models have made writing proofs plausible for the first time. This post explains what formal verification is, how each major technique works (with runnable examples), a worked model you can run yourself, where the field stands as of late 2026, what AI changes, and the honest limits.
@@ -14,10 +16,10 @@ Three words carry the whole idea.
 
 ```mermaid
 flowchart LR
-    SPEC[Specification: what must hold] --> CHECK{Checker}
-    SYS[System or model: what it does] --> CHECK
-    CHECK -- all behaviours satisfy it --> OK[Verified]
-    CHECK -- some behaviour violates it --> CE[Counterexample: a concrete failing execution]
+    SPEC[Specification] --> CHECK{Checker}
+    SYS[Model] --> CHECK
+    CHECK -- all pass --> OK[Verified]
+    CHECK -- one fails --> CE[Counterexample]
 ```
 
 The counterexample is half the value. A model checker does not just say "no"; it hands you the exact sequence of steps that breaks the property, which is often the first time anyone realises the bug is possible.
@@ -28,12 +30,12 @@ Formal methods are not one thing. They are a ladder, and each rung trades effort
 
 ```mermaid
 flowchart BT
-    A["Types: wrong programs do not compile"] --> B["Tests: sampled behaviours"]
-    B --> C["Property-based tests and fuzzing: generated behaviours"]
-    C --> D["Bounded model checking: all behaviours up to a size bound"]
-    D --> E["Model checking of a design: all states of a model"]
-    E --> F["Auto-active verification (SMT): proofs of code, mostly automatic"]
-    F --> G["Interactive proof: machine-checked proofs, full human guidance"]
+    A["Types"] --> B["Tests: sampled behaviours"]
+    B --> C["Property tests, fuzzing"]
+    C --> D["Bounded checking"]
+    D --> E["Model checking"]
+    E --> F["SMT verification"]
+    F --> G["Interactive proof"]
 ```
 
 You do not have to climb to the top. Most real value comes from picking the *lowest rung that rules out the bug you fear*, and using the higher rungs only for the small core where a mistake is catastrophic: consensus protocols, memory allocators, cryptography, authorisation rules, file-system commit paths.
@@ -92,13 +94,13 @@ The property in plain English: **once both processes are done, the counter is 2.
 ```mermaid
 sequenceDiagram
     participant P1 as Process 1
-    participant X as Counter x (starts at 0)
+    participant X as x = 0
     participant P2 as Process 2
     P1->>X: read (sees 0)
     P2->>X: read (sees 0)
     P1->>X: write 0 + 1 = 1
     P2->>X: write 0 + 1 = 1
-    Note over X: Final value is 1, not 2: one update was lost
+    Note over X: x = 1: lost update
 ```
 
 A test would have to get the scheduler to pick exactly this interleaving. A model checker tries all of them. In Quint, the system is a state machine: **variables**, an `init` action, and the **actions** (steps) that may happen in any order, with `nondet` choosing which process moves:
@@ -201,10 +203,10 @@ From those, the tool generates **verification conditions**: logical formulas tha
 
 ```mermaid
 flowchart LR
-    CODE["Code + requires / ensures / invariant annotations"] --> VCG[Verification-condition generator]
+    CODE["Annotated code"] --> VCG[VC generator]
     VCG --> SMT["SMT solver (e.g. Z3)"]
     SMT -- proved --> OK[Verified]
-    SMT -- failed or unknown --> HELP["Add a lemma or stronger invariant, retry"]
+    SMT -- failed or unknown --> HELP["Add lemma, retry"]
     HELP --> CODE
 ```
 
@@ -331,13 +333,14 @@ For decades the main obstacle was labour: writing specifications and proofs by h
 > **A checker does not care who wrote the proof.** An LLM can hallucinate, but it cannot make a false statement pass a sound proof checker. The kernel (or the SMT solver and its verifier) is the trust anchor, so you can use a probabilistic, untrusted generator with a deterministic, trusted verifier.
 
 ```mermaid
+%% keep
 flowchart LR
-    H[Human: intent in plain language] --> SPEC[Formal specification, human-reviewed]
-    SPEC --> LLM[LLM proposes code and proof]
-    LLM --> CHK{Verifier: Lean kernel / Dafny / Verus}
-    CHK -- rejected, with error messages --> LLM
-    CHK -- accepted --> OUT[Code proven to meet the spec]
-    SPEC -. the human must still trust this part .-> OUT
+    H[Intent] --> SPEC[Reviewed spec]
+    SPEC --> LLM[LLM proposes]
+    LLM --> CHK{Verifier}
+    CHK -- rejected --> LLM
+    CHK -- accepted --> OUT[Proven code]
+    SPEC -. trusted .-> OUT
 ```
 
 The loop (propose, check, read the error, repair) is exactly what coding agents do well. The measurements so far, with the caveats the authors themselves give:
@@ -376,16 +379,16 @@ A practical path that rewards you at each step, so you can stop when the margina
 
 ```mermaid
 flowchart TD
-    A["1. Make invalid states unrepresentable with types (enums, newtypes, NonZero, typestate)"] --> B["2. Property-based tests and a fuzzer on every parser and codec"]
-    B --> C{"Is there a concurrent or distributed protocol where interleavings matter?"}
-    C -- yes --> D["3. Model it in Quint or TLA+; check invariants; keep an 'unfixed' variant to prove the check can fail"]
+    A["1. Types"] --> B["2. Property tests, fuzzing"]
+    B --> C{"Concurrency matters?"}
+    C -- yes --> D["model in Quint / TLA+"]
     C -- no --> E
-    D --> E{"Unsafe code, arithmetic edge cases, or panics in a critical path?"}
-    E -- yes --> F["4. Add Kani proof harnesses in CI"]
+    D --> E{"Critical unsafe code?"}
+    E -- yes --> F["add Kani in CI"]
     E -- no --> G
-    F --> G{"A small, critical algorithm or policy engine?"}
-    G -- yes --> H["5. Specify and verify it in Dafny, Verus or Lean; use AI to draft proofs, the checker to accept them"]
-    G -- no --> Z[Stop here: you already have strong assurance]
+    F --> G{"Small critical core?"}
+    G -- yes --> H["prove in Dafny / Lean"]
+    G -- no --> Z[Done]
     H --> Z
 ```
 

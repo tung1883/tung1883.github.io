@@ -1,3 +1,5 @@
+<blockquote class="epi">“The first principle is that you must not fool yourself, and you are the easiest person to fool.”<cite>Richard Feynman, <em>Cargo Cult Science</em>, 1974</cite></blockquote>
+
 A test is an **executable claim** about your software: "given this situation, this happens". A test suite is a pile of such claims that a machine re-checks every time you change something. That is its entire value: it lets you change code without being afraid.
 
 Edsger Dijkstra's warning sits over the whole subject: *testing can show the presence of bugs, never their absence*. A passing suite only tells you the claims you wrote down still hold. It says nothing about the claims you did not think to write. Every technique in this post, from plain unit tests to fuzzing, deterministic simulation and (in the next post) formal verification, is a different answer to the same question: **how do I get closer to the claims I forgot?**
@@ -13,17 +15,18 @@ Mike Cohn's **test pyramid** is the classic picture: many fast unit tests at the
 ```mermaid
 flowchart TB
     subgraph Pyramid["Where tests live"]
-        E2E["End-to-end: few, slow, real browser/device, real services"]
-        INT["Integration / contract: some, real database, real protocol, real files"]
-        UNIT["Unit and property: many, in-process, milliseconds"]
+        E2E["End-to-end: few, slow"]
+        INT["Integration: some"]
+        UNIT["Unit: many, fast"]
     end
     UNIT --> INT --> E2E
     subgraph Beyond["Beyond examples"]
-        FUZZ["Fuzzing: machine-generated inputs"]
-        SIM["Simulation: machine-generated schedules and faults"]
-        MODEL["Models and proofs: all states"]
+        FUZZ["Fuzzing"]
+        SIM["Simulation"]
+        MODEL["Proofs"]
     end
-    E2E --> FUZZ --> SIM --> MODEL
+    FUZZ --> SIM --> MODEL
+    Pyramid --> Beyond
 ```
 
 What each level is good at:
@@ -171,7 +174,7 @@ sequenceDiagram
         M-->>G: observable state
         G->>G: assert states agree
     end
-    Note over G: On failure, shrink the whole operation sequence
+    Note over G: Shrink on failure
 ```
 
 ### Mutation testing: testing the tests
@@ -193,8 +196,8 @@ Practical rules I follow:
 ```mermaid
 flowchart LR
     C[Consumer tests] -->|records expectations| P[(Contract)]
-    P -->|replayed against| PR[Provider's real implementation]
-    PR -->|fails the build if a contract breaks| CI[Provider CI]
+    P -->|replayed against| PR[Real provider]
+    PR -->|break fails build| CI[Provider CI]
 ```
 
 A cheap variant for a single repo: define the wire format in one schema (JSON Schema, protobuf, a shared Rust crate) and generate both sides from it, so the "contract" is the code.
@@ -244,14 +247,14 @@ Early "dumb" fuzzers just fired random bytes. Modern fuzzers (AFL, AFL++, libFuz
 ```mermaid
 flowchart LR
     S[Seed corpus] --> Q[Input queue]
-    Q --> M[Mutate: flip bits, splice, insert tokens]
-    M --> R[Run target with instrumentation]
+    Q --> M[Mutate: flip, splice]
+    M --> R[Run target]
     R --> D{New coverage?}
     D -- yes --> A[Add to corpus]
     A --> Q
     D -- no --> X[Discard]
-    R --> C{Crash, hang or sanitizer error?}
-    C -- yes --> F[Save reproducer, then minimise it]
+    R --> C{Crash?}
+    C -- yes --> F[Save and minimise]
     F --> BUG[(Bug report)]
 ```
 
@@ -308,12 +311,12 @@ The systematic way to test it is **crash-at-every-write**:
 
 ```mermaid
 flowchart TD
-    A[Run the workload once on a recording disk] --> B[Log every write in order: w1, w2, ... wn]
+    A[Run on recording disk] --> B[Log writes]
     B --> C[For each k from 0 to n]
-    C --> D[Build a disk image containing only writes w1..wk]
-    D --> E[Run recovery on that image]
-    E --> F{Invariants hold? Old state or new state, checksums valid, no leaked space}
-    F -- no --> BUG[(Bug: crash after write k corrupts)]
+    C --> D[Image of first k writes]
+    D --> E[Recover]
+    E --> F{Invariants hold?}
+    F -- no --> BUG[(Bug at write k)]
     F -- yes --> C
 ```
 
@@ -332,11 +335,11 @@ All nondeterminism in a program comes from a short list of sources: **time**, **
 ```mermaid
 flowchart TB
     SEED[Seed number] --> RNG[Seeded RNG]
-    RNG --> SCHED[Scheduler: picks which task runs next]
-    RNG --> NET[Simulated network: delay, drop, reorder, partition]
-    RNG --> DISK[Simulated disk: latency, torn write, corruption]
-    RNG --> CLK[Simulated clock: jumps forward instantly]
-    subgraph SUT[System under test: the real production code]
+    RNG --> SCHED[Scheduler: picks next task]
+    RNG --> NET[Fake network]
+    RNG --> DISK[Fake disk]
+    RNG --> CLK[Fake clock]
+    subgraph SUT[Real code under test]
         N1[Node 1]
         N2[Node 2]
         N3[Node 3]
@@ -346,7 +349,7 @@ flowchart TB
     DISK <--> SUT
     CLK --> SUT
     SUT --> INV{Invariants hold?}
-    INV -- no --> REPLAY[(Failure plus its seed: replay exactly)]
+    INV -- no --> REPLAY[(Seed replays failure)]
 ```
 
 The payoffs are large:
@@ -418,11 +421,11 @@ No single technique wins. They stack, each catching what the one below misses:
 
 ```mermaid
 flowchart BT
-    L1["Example tests: behaviours you thought of"] --> L2["Property tests: classes of behaviour"]
-    L2 --> L3["Fuzzing: inputs you could not think of"]
-    L3 --> L4["Fault injection and crash tests: failures you could not think of"]
-    L4 --> L5["Deterministic simulation: interleavings you could not think of"]
-    L5 --> L6["Models and proofs: every state, not just the sampled ones"]
+    L1["Example tests"] --> L2["Property tests"]
+    L2 --> L3["Fuzzing: unknown inputs"]
+    L3 --> L4["Fault injection"]
+    L4 --> L5["Simulation"]
+    L5 --> L6["Proofs: every state"]
 ```
 
 A working allocation for a typical project:

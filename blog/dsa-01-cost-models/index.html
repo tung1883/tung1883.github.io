@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Part 1: Cost models: why Big-O is not the whole story · tung1883</title>
 <meta name="description" content="Asymptotics and amortized analysis, the memory hierarchy, branch prediction, benchmarking honestly, data-structure choice and a map of problem-solving patterns.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
 <link rel="canonical" href="https://tung1883.github.io/blog/dsa-01-cost-models/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Part 1: Cost models: why Big-O is not the whole story · tung1883">
@@ -13,7 +14,9 @@
 <meta property="og:site_name" content="tung1883">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
-<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/blog.css">
 <link rel="stylesheet" href="../../assets/pygments.css">
 </head>
@@ -35,9 +38,13 @@
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">Part 1: Cost models: why Big-O is not the whole story</h1>
     <div class="post-meta">30 Apr 2026 · 26 min read · algorithms · performance</div>
+    <p class="post-sum-top">Asymptotics and amortized analysis, the memory hierarchy, branch prediction, benchmarking honestly, data-structure choice and a map of problem-solving patterns.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="Growth curves from constant to quadratic"><path d="M60 10V125H580" class="ink draw " pathLength="1" style="--i:0"/><path d="M60 117.0 L65 117.0 L70 117.0 L75 117.0 L80 117.0 L85 117.0 L90 117.0 L95 117.0 L100 117.0 L105 117.0 L110 117.0 L115 117.0 L120 117.0 L125 117.0 L130 117.0 L135 117.0 L140 117.0 L145 117.0 L150 117.0 L155 117.0 L160 117.0 L165 117.0 L170 117.0 L175 117.0 L180 117.0 L185 117.0 L190 117.0 L195 117.0 L200 117.0 L205 117.0 L210 117.0 L215 117.0 L220 117.0 L225 117.0 L230 117.0 L235 117.0 L240 117.0 L245 117.0 L250 117.0 L255 117.0 L260 117.0 L265 117.0 L270 117.0 L275 117.0 L280 117.0 L285 117.0 L290 117.0 L295 117.0 L300 117.0 L305 117.0 L310 117.0 L315 117.0 L320 117.0 L325 117.0 L330 117.0 L335 117.0 L340 117.0 L345 117.0 L350 117.0 L355 117.0 L360 117.0 L365 117.0 L370 117.0 L375 117.0 L380 117.0 L385 117.0 L390 117.0 L395 117.0 L400 117.0 L405 117.0 L410 117.0 L415 117.0 L420 117.0 L425 117.0 L430 117.0 L435 117.0 L440 117.0 L445 117.0 L450 117.0 L455 117.0 L460 117.0 L465 117.0 L470 117.0 L475 117.0 L480 117.0 L485 117.0 L490 117.0 L495 117.0 L500 117.0 L505 117.0 L510 117.0 L515 117.0 L520 117.0 L525 117.0 L530 117.0 L535 117.0 L540 117.0" class="ink draw " pathLength="1" style="--i:1"/><text x="548" y="121" text-anchor="start">O(1)</text><path d="M60 125.0 L65 122.9 L70 121.1 L75 119.5 L80 118.0 L85 116.7 L90 115.5 L95 114.3 L100 113.3 L105 112.3 L110 111.4 L115 110.6 L120 109.8 L125 109.0 L130 108.3 L135 107.6 L140 106.9 L145 106.3 L150 105.7 L155 105.1 L160 104.6 L165 104.0 L170 103.5 L175 103.0 L180 102.5 L185 102.1 L190 101.6 L195 101.2 L200 100.7 L205 100.3 L210 99.9 L215 99.5 L220 99.2 L225 98.8 L230 98.4 L235 98.1 L240 97.7 L245 97.4 L250 97.1 L255 96.7 L260 96.4 L265 96.1 L270 95.8 L275 95.5 L280 95.2 L285 94.9 L290 94.7 L295 94.4 L300 94.1 L305 93.9 L310 93.6 L315 93.4 L320 93.1 L325 92.9 L330 92.6 L335 92.4 L340 92.1 L345 91.9 L350 91.7 L355 91.5 L360 91.2 L365 91.0 L370 90.8 L375 90.6 L380 90.4 L385 90.2 L390 90.0 L395 89.8 L400 89.6 L405 89.4 L410 89.2 L415 89.0 L420 88.9 L425 88.7 L430 88.5 L435 88.3 L440 88.1 L445 88.0 L450 87.8 L455 87.6 L460 87.5 L465 87.3 L470 87.1 L475 87.0 L480 86.8 L485 86.6 L490 86.5 L495 86.3 L500 86.2 L505 86.0 L510 85.9 L515 85.7 L520 85.6 L525 85.4 L530 85.3 L535 85.1 L540 85.0" class="ink draw " pathLength="1" style="--i:3"/><text x="548" y="89.0" text-anchor="start">O(log n)</text><path d="M60 125.0 L65 124.2 L70 123.5 L75 122.8 L80 122.0 L85 121.2 L90 120.5 L95 119.8 L100 119.0 L105 118.2 L110 117.5 L115 116.8 L120 116.0 L125 115.2 L130 114.5 L135 113.8 L140 113.0 L145 112.2 L150 111.5 L155 110.8 L160 110.0 L165 109.2 L170 108.5 L175 107.8 L180 107.0 L185 106.2 L190 105.5 L195 104.8 L200 104.0 L205 103.2 L210 102.5 L215 101.8 L220 101.0 L225 100.2 L230 99.5 L235 98.8 L240 98.0 L245 97.2 L250 96.5 L255 95.8 L260 95.0 L265 94.2 L270 93.5 L275 92.8 L280 92.0 L285 91.2 L290 90.5 L295 89.8 L300 89.0 L305 88.2 L310 87.5 L315 86.8 L320 86.0 L325 85.2 L330 84.5 L335 83.8 L340 83.0 L345 82.2 L350 81.5 L355 80.8 L360 80.0 L365 79.2 L370 78.5 L375 77.8 L380 77.0 L385 76.2 L390 75.5 L395 74.8 L400 74.0 L405 73.2 L410 72.5 L415 71.8 L420 71.0 L425 70.2 L430 69.5 L435 68.8 L440 68.0 L445 67.2 L450 66.5 L455 65.8 L460 65.0 L465 64.2 L470 63.5 L475 62.8 L480 62.0 L485 61.2 L490 60.5 L495 59.8 L500 59.0 L505 58.2 L510 57.5 L515 56.8 L520 56.0 L525 55.2 L530 54.5 L535 53.8 L540 53.0" class="ink draw " pathLength="1" style="--i:5"/><text x="548" y="57.0" text-anchor="start">O(n)</text><path d="M60 125.0 L65 124.8 L70 124.5 L75 124.0 L80 123.5 L85 122.8 L90 122.1 L95 121.4 L100 120.6 L105 119.8 L110 118.9 L115 118.0 L120 117.1 L125 116.2 L130 115.2 L135 114.3 L140 113.3 L145 112.2 L150 111.2 L155 110.2 L160 109.1 L165 108.0 L170 106.9 L175 105.8 L180 104.7 L185 103.5 L190 102.4 L195 101.2 L200 100.1 L205 98.9 L210 97.7 L215 96.5 L220 95.3 L225 94.0 L230 92.8 L235 91.6 L240 90.3 L245 89.1 L250 87.8 L255 86.5 L260 85.3 L265 84.0 L270 82.7 L275 81.4 L280 80.1 L285 78.8 L290 77.4 L295 76.1 L300 74.8 L305 73.4 L310 72.1 L315 70.7 L320 69.4 L325 68.0 L330 66.6 L335 65.3 L340 63.9 L345 62.5 L350 61.1 L355 59.7 L360 58.3 L365 56.9 L370 55.5 L375 54.1 L380 52.6 L385 51.2 L390 49.8 L395 48.4 L400 46.9 L405 45.5 L410 44.0 L415 42.6 L420 41.1 L425 39.7 L430 38.2 L435 36.7 L440 35.2 L445 33.8 L450 32.3 L455 30.8 L460 29.3 L465 27.8 L470 26.3 L475 24.8 L480 23.3 L485 21.8 L490 20.3 L495 18.8 L500 17.3 L505 15.7 L510 14.2" class="ink draw " pathLength="1" style="--i:7"/><text x="518" y="18.217638360492174" text-anchor="start">O(n log n)</text><path d="M60 125.0 L65 125.0 L70 124.9 L75 124.7 L80 124.4 L85 124.1 L90 123.7 L95 123.2 L100 122.7 L105 122.1 L110 121.4 L115 120.7 L120 119.8 L125 118.9 L130 118.0 L135 116.9 L140 115.8 L145 114.7 L150 113.4 L155 112.1 L160 110.7 L165 109.2 L170 107.7 L175 106.1 L180 104.4 L185 102.6 L190 100.8 L195 98.9 L200 96.9 L205 94.9 L210 92.8 L215 90.6 L220 88.3 L225 86.0 L230 83.6 L235 81.1 L240 78.6 L245 76.0 L250 73.3 L255 70.5 L260 67.7 L265 64.8 L270 61.8 L275 58.8 L280 55.7 L285 52.5 L290 49.2 L295 45.9 L300 42.5 L305 39.0 L310 35.5 L315 31.9 L320 28.2 L325 24.4 L330 20.6 L335 16.7" class="ink draw " pathLength="1" style="--i:9"/><text x="343" y="20.682942708333343" text-anchor="start">O(n²)</text><text x="320" y="146" text-anchor="middle">input size</text></svg>
   </div>
   <article class="post-body">
 <nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-what-cost-means">1. What &quot;cost&quot; means</a></li><li><a href="#2-the-models-blind-spot-memory-is-not-flat">2. The model&#x27;s blind spot: memory is not flat</a></li><li><a href="#3-the-cpu-pipeline-and-branch-prediction">3. The CPU pipeline and branch prediction</a></li><li><a href="#4-measuring-without-fooling-yourself">4. Measuring without fooling yourself</a></li><li><a href="#5-choosing-a-data-structure">5. Choosing a data structure</a></li><li><a href="#6-the-pattern-map-for-problem-solving">6. The pattern map for problem solving</a></li><li><a href="#7-how-to-practise-so-it-sticks">7. How to practise so it sticks</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<blockquote class="epi">“Fancy algorithms are slow when n is small, and n is usually small.”<cite>Rob Pike, <em>Notes on Programming in C</em>, 1989</cite></blockquote>
+
 <p>Data structures and algorithms are usually taught as a set of puzzles with a Big-O label. That is a fine start, and it is enough to pass many interviews, but it leaves out half the story: <strong>the machine your code actually runs on.</strong> Two algorithms with the same asymptotic complexity can differ in speed by a factor of fifty, and an "asymptotically worse" algorithm can beat a "better" one for every input you will ever see.</p>
 <p>This series connects the two worlds. It combines the classic problem-solving patterns you meet in interviews and contests with the performance-engineering view: how caches, pipelines and SIMD change which algorithm wins. The goal is an engineer who can both solve the problem and explain, with numbers, why the solution is fast.</p>
 <p>This first post sets the foundation: how to reason about cost (and where the standard model lies), how the memory hierarchy and the CPU pipeline shape real performance, how to benchmark without fooling yourself, and a map of the common problem-solving patterns that the rest of the series fills in. Everything ends with a quiz.</p>
@@ -140,10 +147,7 @@
 <p>A useful rule of thumb for judging feasibility: <strong>a modern CPU does very roughly 10^8 to 10^9 simple operations per second</strong>, so an O(n²) algorithm is fine for <code>n</code> ≈ 10^4, doubtful at 10^5, and hopeless at 10^6; this is why problem constraints in contests and interviews hint at the intended complexity.</p>
 <h3 id="12-amortized-analysis">1.2 Amortized analysis</h3>
 <p>Some operations are usually cheap but occasionally expensive. <strong>Amortized cost</strong> is the average over a worst-case <em>sequence</em> of operations, not a probabilistic average. The standard example is the dynamic array (Rust's <code>Vec</code>, C++'s <code>std::vector</code>, Python's <code>list</code>): <code>push</code> is O(1) most of the time, but when the buffer is full it allocates a bigger one (usually double the capacity) and copies everything.</p>
-<pre class="mermaid">flowchart LR
-    A[&quot;capacity 4, len 4: full&quot;] --&gt;|&quot;push: allocate 8, copy 4 elements&quot;| B[&quot;capacity 8, len 5&quot;]
-    B --&gt;|&quot;3 cheap pushes&quot;| C[&quot;capacity 8, len 8: full&quot;]
-    C --&gt;|&quot;push: allocate 16, copy 8&quot;| D[&quot;capacity 16, len 9&quot;]</pre>
+<ol class="steps"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>capacity 4, len 4</b><span>full</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><em>push: allocate 8, copy 4 elements</em><b>capacity 8, len 5</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><em>3 cheap pushes</em><b>capacity 8, len 8</b><span>full</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><em>push: allocate 16, copy 8</em><b>capacity 16, len 9</b></div></li></ol>
 
 <p>Total copying over <code>n</code> pushes is <code>1 + 2 + 4 + ... + n/2 &lt; n</code> element copies, so the <em>average</em> per push is a constant: <strong>amortized O(1)</strong>. Doubling matters: growing by a fixed amount (say +10) would make the total O(n²). The same accounting applies to hash-table resizing and to union-find with path compression.</p>
 <h3 id="13-recurrences-and-divide-and-conquer">1.3 Recurrences and divide and conquer</h3>
@@ -181,13 +185,7 @@
 <p>You rarely need the formal theorem; drawing the recursion tree and summing each level does the same job and shows <em>why</em>.</p>
 <h2 id="2-the-models-blind-spot-memory-is-not-flat">2. The model's blind spot: memory is not flat</h2>
 <p>The standard model, the <strong>RAM model</strong>, assumes every memory access costs one unit, regardless of address. Real machines have a <strong>memory hierarchy</strong>, and the cost of a read spans more than two orders of magnitude depending on where the data is.</p>
-<pre class="mermaid">flowchart TB
-    R[&quot;Registers: ~0 cycles&quot;] --&gt; L1[&quot;L1 cache: ~4 cycles, 32-64 KB per core&quot;]
-    L1 --&gt; L2[&quot;L2 cache: ~12-14 cycles, 256 KB-2 MB per core&quot;]
-    L2 --&gt; L3[&quot;L3 cache: ~40 cycles, several MB to tens of MB, shared&quot;]
-    L3 --&gt; RAM[&quot;DRAM: ~200+ cycles (~60-100 ns), GBs&quot;]
-    RAM --&gt; SSD[&quot;SSD: ~100,000+ ns&quot;]
-    SSD --&gt; HDD[&quot;Disk seek: ~10,000,000 ns&quot;]</pre>
+<figure class="pyramid"><ol style="--n:7"><li style="--k:0"><b>Registers</b><span>~0 cycles</span></li><li style="--k:1"><b>L1</b><span>~4 cycles</span></li><li style="--k:2"><b>L2</b><span>~12 cycles</span></li><li style="--k:3"><b>L3</b><span>~40 cycles</span></li><li style="--k:4"><b>DRAM</b><span>~200+ cycles</span></li><li style="--k:5"><b>SSD</b><span>~100,000+ ns</span></li><li style="--k:6"><b>Disk</b><span>~10 ms</span></li></ol><figcaption>lower: bigger and slower</figcaption></figure>
 
 <p>The numbers are typical for a modern desktop or server CPU (they vary by chip; use them for their ratios). A cache hit is on the order of a nanosecond; a trip to DRAM is on the order of a hundred. <strong>A single cache miss costs as much as several hundred arithmetic instructions.</strong> For many programs, the question is not "how many operations?" but "how many cache misses?".</p>
 <h3 id="21-cache-lines-and-locality">2.1 Cache lines and locality</h3>
@@ -266,18 +264,7 @@
 <p>These matter in hot loops of tens of millions of iterations; they are noise elsewhere. That brings us to measurement.</p>
 <h2 id="4-measuring-without-fooling-yourself">4. Measuring without fooling yourself</h2>
 <p>Performance intuition is unreliable. Measure, but measure carefully, because benchmarks lie in predictable ways.</p>
-<pre class="mermaid">flowchart TD
-    A[&quot;Write the benchmark&quot;] --&gt; B{&quot;Is the compiler allowed to delete the work?&quot;}
-    B -- yes --&gt; C[&quot;Wrap inputs and outputs in black_box so the result is &#x27;used&#x27;&quot;]
-    B -- no --&gt; D{&quot;Optimised build? (--release / -O2/-O3)&quot;}
-    C --&gt; D
-    D -- no --&gt; E[&quot;Rebuild with optimisations; debug builds are 10-100x slower and misleading&quot;]
-    D -- yes --&gt; F{&quot;Warm-up and many repetitions?&quot;}
-    E --&gt; F
-    F -- no --&gt; G[&quot;Warm up caches and the CPU frequency; run many iterations&quot;]
-    F -- yes --&gt; H{&quot;Report a distribution, not a single number?&quot;}
-    G --&gt; H
-    H --&gt; I[&quot;Compare against a baseline; check variance; vary input size&quot;]</pre>
+<ol class="steps cards"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-6M12 20V9M17 20V4"/></svg><div><b>Write the benchmark</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg><div><b>Work deletable?</b><span><em>yes</em>use black_box</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/></svg><div><b>Optimised build?</b><span><em>no</em>rebuild with --release</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Warmed up?</b><span><em>no</em>warm up, repeat</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Report a distribution</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Compare to baseline</b></div></li></ol>
 
 <p>Pitfalls to avoid:</p>
 <ol>
@@ -456,20 +443,7 @@
 </tr>
 </tbody>
 </table></div>
-<pre class="mermaid">flowchart TD
-    S[&quot;Read the problem&quot;] --&gt; A{&quot;Need to look things up or count?&quot;}
-    A -- yes --&gt; H[&quot;Hash map or set&quot;]
-    A -- no --&gt; B{&quot;Sorted array, or can sort without hurting?&quot;}
-    B -- yes --&gt; C{&quot;Pair or range with a sum?&quot;}
-    C -- yes --&gt; TP[&quot;Two pointers or binary search&quot;]
-    C -- no --&gt; G[&quot;Greedy after sorting&quot;]
-    B -- no --&gt; D{&quot;Contiguous subarray or substring?&quot;}
-    D -- yes --&gt; SW[&quot;Sliding window or prefix sums&quot;]
-    D -- no --&gt; E{&quot;Graph, grid, tree or dependencies?&quot;}
-    E -- yes --&gt; GR[&quot;DFS, BFS, union-find, topological sort&quot;]
-    E -- no --&gt; F{&quot;Overlapping subproblems or &#x27;count the ways&#x27;?&quot;}
-    F -- yes --&gt; DP[&quot;Dynamic programming&quot;]
-    F -- no --&gt; BT[&quot;Backtracking with pruning, or a heap for top-k&quot;]</pre>
+<div class="tree"><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><div><b>Read the problem</b></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Lookup or count?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Hash map or set</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a8 3 0 1 0 16 0a8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0"/></svg><div><b>Sortable?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Pair sum?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Two pointers</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Greedy after sorting</b></div></div></li></ul></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Contiguous?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Sliding window</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Graph or tree?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>DFS, BFS</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Overlapping?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg><div><b>Dynamic programming</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Backtrack or heap</b></div></div></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></li></ul></div>
 
 <h3 id="a-worked-example-two-sum-with-the-cost-model">A worked example: Two Sum, with the cost model</h3>
 <p><em>Given an array of integers and a target, return the indices of two numbers that add to the target.</em></p>
@@ -548,7 +522,6 @@
 </main>
 </div>
 </div>
-<script src="../../assets/wallpaper.js"></script>
 <script src="../../assets/blog-page.js"></script>
 </body>
 </html>

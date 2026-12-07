@@ -1,3 +1,5 @@
+<blockquote class="epi">“A distributed system is one in which the failure of a computer you didn’t even know existed can render your own computer unusable.”<cite>Leslie Lamport, 1987</cite></blockquote>
+
 System design is the discipline of deciding **what the parts of a system are, how they talk, and what happens when things break**, before and while you write the code. It is where most of the expensive mistakes live: a wrong boundary or a wrong consistency choice cannot be fixed with a faster server or a better framework.
 
 This series covers the fundamentals of data systems (replication, partitioning, transactions and consensus), the vocabulary of object-level design, and a practical map of distributed-system patterns (domain-driven design, sagas, the outbox, resilience, observability, deployment), organised around a useful mental model: **Design, then Build, then Run**.
@@ -10,9 +12,9 @@ Kleppmann opens his book with three words that organise the whole subject. Almos
 
 ```mermaid
 flowchart TB
-    G["A good data system"] --> R["Reliable: keeps working correctly when things go wrong"]
-    G --> S["Scalable: copes sensibly as load grows"]
-    G --> M["Maintainable: many people can work on it productively over time"]
+    G["A good data system"] --> R["Reliable: survives faults"]
+    G --> S["Scalable: handles growth"]
+    G --> M["Maintainable: easy to change"]
     R --> R1["Hardware faults"]
     R --> R2["Software faults"]
     R --> R3["Human errors"]
@@ -63,14 +65,14 @@ Kleppmann's worked example is a social network's home timeline (Twitter's, circa
 
 ```mermaid
 flowchart LR
-    subgraph A["Approach 1: fan-out on READ"]
+    subgraph A["Fan-out on read"]
         direction TB
-        A1["Tweet is stored once"] --> A2["On timeline request: query tweets of everyone I follow, merge, sort"]
+        A1["Tweet is stored once"] --> A2["Read: query and merge"]
     end
-    subgraph B["Approach 2: fan-out on WRITE"]
+    subgraph B["Fan-out on write"]
         direction TB
-        B1["Tweet is stored"] --> B2["Push it into the cached timeline of every follower"]
-        B2 --> B3["Timeline request is a cheap cache read"]
+        B1["Tweet is stored"] --> B2["Push to followers"]
+        B2 --> B3["Cheap read"]
     end
 ```
 
@@ -118,9 +120,9 @@ If your service handles 2,000 requests/s and each takes 50 ms on average, there 
 
 ```mermaid
 flowchart LR
-    V["Vertical scaling (scale up): a bigger machine"] --> VP["Simple, no distribution needed, but has a ceiling and is a single point of failure"]
-    H["Horizontal scaling (scale out): more machines"] --> HP["Near-unlimited and fault tolerant, but adds distributed-systems complexity"]
-    H --> SN["Shared-nothing: each node has its own CPU, memory and disk"]
+    V["Scale up"] --> VP["Simple, but has a ceiling"]
+    H["Scale out"] --> HP["Resilient, but complex"]
+    H --> SN["Shared-nothing: nothing shared"]
 ```
 
 There is **no magic scaling sauce**: an architecture that handles 10,000 requests/s is rarely the one that handles 1,000,000. Each order of magnitude of growth tends to force a rethink. Two pragmatic rules:
@@ -158,9 +160,9 @@ Partitions are not optional: networks do fail, so you do not get to "choose" awa
 
 ```mermaid
 flowchart TD
-    P["Network partition: node A cannot reach node B"] --> Q{"A client writes to A. What should B do for reads?"}
-    Q -- "Refuse until the partition heals" --> CP["CP: stays consistent, gives up availability (returns errors/timeouts)"]
-    Q -- "Answer with what it has" --> AP["AP: stays available, may return stale data (reconcile later)"]
+    P["A cannot reach B"] --> Q{"B gets a read?"}
+    Q -- "refuse" --> CP["CP: consistent"]
+    Q -- "answer" --> AP["AP: available, maybe stale"]
 ```
 
 CAP says nothing about the normal case, where there is no partition. **PACELC** (Daniel Abadi) extends it: if there is a **P**artition, choose **A** or **C**; **E**lse, choose **L**atency or **C**onsistency. Even without failures, getting stronger consistency means coordinating between replicas, which costs time. That is the more day-to-day trade-off.
@@ -191,9 +193,9 @@ An architectural style is a recurring answer to the question *how should the par
 
 ```mermaid
 flowchart LR
-    M["Monolith: one deployable unit"] --> MM["Modular monolith: one deployable, strict internal module boundaries"]
-    MM --> MS["Microservices: many independently deployable services"]
-    MS --> EDA["Event-driven: services communicate through events and queues"]
+    M["Monolith"] --> MM["Modular monolith"]
+    MM --> MS["Microservices: independent services"]
+    MS --> EDA["Event-driven: events and queues"]
 ```
 
 | Style | Strengths | Costs | Fits when |
@@ -266,13 +268,13 @@ Whether you are in an interview, a design review or planning a real service, the
 
 ```mermaid
 flowchart TD
-    A["1. Clarify requirements: functional and non-functional (scale, latency, consistency, availability)"] --> B["2. Estimate: traffic, storage, bandwidth"]
-    B --> C["3. Define the API and the core data model"]
-    C --> D["4. Sketch a high-level design: components and data flow"]
-    D --> E["5. Deep-dive the hard parts: data partitioning, consistency, hot spots"]
-    E --> F["6. Find bottlenecks and failure modes: what breaks first? what is the blast radius?"]
-    F --> G["7. Plan to operate it: metrics, alerts, rollouts, capacity"]
-    G -.->|"learn from incidents"| A
+    A["1 · Requirements"] --> B["2 · Estimate"]
+    B --> C["3 · API and data model"]
+    C --> D["4 · High-level design"]
+    D --> E["5 · Hard parts"]
+    E --> F["6 · Bottlenecks"]
+    F --> G["7 · Operations"]
+    G -.->|"learn"| A
 ```
 
 Applied to the URL shortener, the high-level design that falls out is small:
@@ -280,12 +282,12 @@ Applied to the URL shortener, the high-level design that falls out is small:
 ```mermaid
 flowchart LR
     U["Client"] --> LB["Load balancer"]
-    LB --> API1["Stateless API server"]
-    LB --> API2["Stateless API server"]
+    LB --> API1["API server"]
+    LB --> API2["API server"]
     API1 --> C["Cache (hot short keys)"]
     API2 --> C
-    C --> DB[("Database: key, long_url, created_at")]
-    API1 --> KG["Key generator: unique IDs, base62-encoded"]
+    C --> DB[("Database: key, long_url")]
+    API1 --> KG["Key generator"]
     API2 --> KG
 ```
 

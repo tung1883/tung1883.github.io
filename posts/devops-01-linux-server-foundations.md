@@ -1,3 +1,5 @@
+<blockquote class="epi">“Every program and every user of the system should operate using the least set of privileges necessary to complete the job.”<cite>Saltzer and Schroeder, <em>The Protection of Information in Computer Systems</em>, 1975</cite></blockquote>
+
 This is the first post in a series on running real software on real servers: the part of engineering that decides whether your code is reachable, safe, and still alive at 3 a.m. The series follows the shape of a production deployment, from a blank virtual machine to a monitored, automatically deployed service.
 
 Today's topic is **the foundation**: what a Linux server actually is, how users and permissions work, how to provision a machine, how to lock down SSH, and how to put a firewall in front of everything. Nothing later in the series is safe if this layer is wrong, so we will go slowly and explain the *why* behind every command.
@@ -23,11 +25,11 @@ When the machine starts, a chain of programs hands control forward until your se
 
 ```mermaid
 flowchart LR
-    FW["Firmware (UEFI/BIOS) runs self-tests and finds a boot device"] --> BL["Bootloader (GRUB) loads the kernel and initial RAM disk"]
-    BL --> K["Kernel starts, mounts the root filesystem, starts PID 1"]
-    K --> INIT["PID 1: systemd starts units in dependency order"]
-    INIT --> NET["Network up, filesystems mounted"]
-    NET --> SVC["Services start: sshd, cron, your app"]
+    FW["Firmware: UEFI/BIOS"] --> BL["Bootloader: GRUB"]
+    BL --> K["Kernel"]
+    K --> INIT["systemd: PID 1"]
+    INIT --> NET["Network and mounts"]
+    NET --> SVC["Services: sshd, cron, app"]
     SVC --> READY["Server is reachable"]
 ```
 
@@ -41,15 +43,15 @@ The tree follows the **Filesystem Hierarchy Standard**:
 
 ```mermaid
 flowchart TB
-    R["/ (root)"] --> ETC["/etc: system-wide configuration (text files)"]
-    R --> VAR["/var: data that changes: logs, caches, spools, databases"]
-    R --> USR["/usr: installed programs and libraries (mostly read-only)"]
-    R --> HOME["/home: users' personal files"]
-    R --> OPT["/opt and /srv: add-on software and data served by this machine"]
-    R --> TMP["/tmp: temporary files, cleared on reboot"]
-    R --> PROC["/proc and /sys: live view of kernel and processes (not on disk)"]
+    R["/ (root)"] --> ETC["/etc: configuration"]
+    R --> VAR["/var: logs, caches, data"]
+    R --> USR["/usr: programs, libraries"]
+    R --> HOME["/home: user files"]
+    R --> OPT["/opt and /srv: add-ons, served data"]
+    R --> TMP["/tmp: temporary"]
+    R --> PROC["/proc and /sys: live kernel view"]
     R --> DEV["/dev: device files"]
-    R --> BOOT["/boot: kernel and bootloader files"]
+    R --> BOOT["/boot: boot files"]
 ```
 
 Three habits come from this layout:
@@ -178,16 +180,16 @@ Before you leave this session, **open a second terminal and confirm you can log 
 sequenceDiagram
     participant C as Client (your laptop)
     participant S as Server (sshd)
-    C->>S: Connect, negotiate protocol and algorithms
-    S->>C: Host public key and key-exchange data
-    Note over C: Client checks the host key against ~/.ssh/known_hosts
-    C->>S: Key exchange completes, both derive a session key
-    Note over C,S: From here on, traffic is encrypted and integrity-protected
-    C->>S: "I am deploy. Here is my public key"
-    S->>C: Challenge (random data, bound to the session)
-    C->>S: Signature made with the private key
-    Note over S: Server checks the signature against ~/.ssh/authorized_keys
-    S->>C: Authenticated, start the shell
+    C->>S: Negotiate
+    S->>C: Host key
+    Note over C: Check known_hosts
+    C->>S: Session key
+    Note over C,S: Encrypted from here
+    C->>S: "deploy" + public key
+    S->>C: Challenge
+    C->>S: Signature
+    Note over S: Check authorized_keys
+    S->>C: Shell
 ```
 
 Two separate trust questions are answered here, and people confuse them:
@@ -267,9 +269,9 @@ A **firewall** inspects network packets and decides whether to accept, reject or
 
 ```mermaid
 flowchart LR
-    NET["Packet arrives from the internet"] --> EST{"Part of an established connection?"}
+    NET["Packet"] --> EST{"Established?"}
     EST -- yes --> ACC["Accept"]
-    EST -- no --> RULES{"Matches an allow rule?<br/>(e.g. TCP 22, 80, 443)"}
+    EST -- no --> RULES{"Allowed port?"}
     RULES -- yes --> ACC
     RULES -- no --> DROP["Drop (default deny)"]
 ```
@@ -317,12 +319,12 @@ No single control is enough, so you stack independent ones. If one fails, anothe
 
 ```mermaid
 flowchart TB
-    A["Provider firewall: only expected ports reach the VM"] --> B["Host firewall (ufw): default deny"]
-    B --> C["sshd: keys only, no root, allow-list of users"]
-    C --> D["Accounts: unprivileged users, sudo with audit trail"]
-    D --> E["Patching: unattended security updates"]
-    E --> F["Services: bound to localhost unless public, run as their own users"]
-    F --> G["Detection: logs, fail2ban, alerts"]
+    A["Provider firewall"] --> B["ufw: default deny"]
+    B --> C["sshd: keys only, no root"]
+    C --> D["Accounts: least privilege"]
+    D --> E["Patching: auto updates"]
+    E --> F["Services: localhost, own users"]
+    F --> G["Detection: logs, alerts"]
 ```
 
 A useful way to think about it is a **threat model**: who might attack, what do they want, and how would they get it? For a public server the realistic attackers are automated scanners, which probe SSH and well-known web paths constantly, so an unprotected machine tends to see login attempts within minutes of going online. They are not targeting *you*; they are trying everything, everywhere. The controls above defeat that class of attacker. Targeted attackers need more, and that is what later posts (TLS, web-layer hardening, CI scanning, monitoring) add.
@@ -380,14 +382,14 @@ You will eventually lock yourself out. Know the way back in before you need it:
 
 ```mermaid
 flowchart TD
-    A["Cannot SSH in"] --> B{"Does the host respond at all? (ping, provider console)"}
-    B -- no --> C["Check provider status, instance state and cloud firewall"]
-    B -- yes --> D{"Port 22 reachable? (nc -vz host 22)"}
-    D -- no --> E["Firewall or sshd not listening: use the provider's web console"]
-    D -- yes --> F{"Authentication failing?"}
-    F -- yes --> G["Wrong key or user? Check -v output, permissions on ~/.ssh, AllowUsers"]
-    F -- no --> H["Read the server log: journalctl -u ssh"]
-    E --> I["Fix via console: ufw allow OpenSSH, systemctl restart ssh"]
+    A["Cannot SSH in"] --> B{"Host responds?"}
+    B -- no --> C["Check provider"]
+    B -- yes --> D{"Port 22 open?"}
+    D -- no --> E["Use web console"]
+    D -- yes --> F{"Auth failing?"}
+    F -- yes --> G["Check key and user"]
+    F -- no --> H["journalctl -u ssh"]
+    E --> I["Fix via console"]
 ```
 
 Practical rules: **`ssh -v` (and `-vv`) shows exactly where authentication fails**; the cloud **web console** gives you a login path that does not depend on SSH or the network firewall (set a local password on `deploy` for console use, or use the provider's rescue mode); and **snapshot the machine before risky changes**, so the worst case is a rollback and not a rebuild.

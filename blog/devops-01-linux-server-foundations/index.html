@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Part 1: Linux server foundations: provisioning, users, SSH and firewalls · tung1883</title>
 <meta name="description" content="What a server is, users and permissions, hardening SSH, default-deny firewalls and defence in depth, with the commands and the reasons behind them.">
+<link rel="icon" type="image/svg+xml" href="../../assets/logo.svg">
 <link rel="canonical" href="https://tung1883.github.io/blog/devops-01-linux-server-foundations/">
 <meta property="og:type" content="article">
 <meta property="og:title" content="Part 1: Linux server foundations: provisioning, users, SSH and firewalls · tung1883">
@@ -13,7 +14,9 @@
 <meta property="og:site_name" content="tung1883">
 <meta name="twitter:card" content="summary">
 <link rel="alternate" type="application/rss+xml" title="tung1883 blog" href="https://tung1883.github.io/blog/feed.xml">
-<script>try{if(localStorage.getItem("theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>document.documentElement.className="js"</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@600&family=Instrument+Sans:ital,wght@0,400;0,600;1,400&display=swap">
+<script>try{if(localStorage.getItem("theme")!=="dark")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <link rel="stylesheet" href="../../assets/blog.css">
 <link rel="stylesheet" href="../../assets/pygments.css">
 </head>
@@ -35,9 +38,13 @@
     <a href="../index.html" class="post-back">&larr; all posts</a>
     <h1 class="post-h1">Part 1: Linux server foundations: provisioning, users, SSH and firewalls</h1>
     <div class="post-meta">25 Sep 2026 · 24 min read · linux · security · ssh</div>
+    <p class="post-sum-top">What a server is, users and permissions, hardening SSH, default-deny firewalls and defence in depth, with the commands and the reasons behind them.</p>
+    <svg class="river" viewBox="0 0 640 155" role="img" aria-label="A key passing through a firewall to a server"><path d="M400 15h130v120h-130Z" class="ink draw " pathLength="1" style="--i:0"/><path d="M412 28h106v24h-106Z" class="ink draw " pathLength="1" style="--i:1"/><circle cx="500.0" cy="40.0" r="3.5" class="dot " style="--d:1600ms"/><path d="M412 62h106v24h-106Z" class="ink draw " pathLength="1" style="--i:2"/><circle cx="500.0" cy="74.0" r="3.5" class="dot " style="--d:1850ms"/><path d="M412 96h106v24h-106Z" class="ink draw " pathLength="1" style="--i:3"/><circle cx="500.0" cy="108.0" r="3.5" class="dot " style="--d:2100ms"/><path d="M270 15h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 39h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 63h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 87h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 111h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 135h40" class="ink draw " pathLength="1" style="--i:3"/><path d="M270 15V135M310 15V135" class="ink draw " pathLength="1" style="--i:2"/><path d="M290 15v24" class="ink draw " pathLength="1" style="--i:4"/><path d="M290 63v24" class="ink draw " pathLength="1" style="--i:4"/><path d="M290 111v24" class="ink draw " pathLength="1" style="--i:4"/><path d="M40 75H262" class="ink draw " pathLength="1" style="--i:5"/><path d="M252 68l12 7l-12 7" class="ink draw " pathLength="1" style="--i:6"/><path d="M310 75H400" class="ink draw " pathLength="1" style="--i:7"/><path d="M105 42a13 13 0 1 0 .1 0M118 55h40m-12 0v10m12-10v14" class="ink draw " pathLength="1" style="--i:8"/><text x="130" y="105" text-anchor="middle">ssh key</text><text x="290" y="148" text-anchor="middle">firewall</text><text x="465" y="148" text-anchor="middle">server</text></svg>
   </div>
   <article class="post-body">
 <nav class="post-toc inline" aria-label="Contents"><div class="post-toc-title">contents</div><ol><li><a href="#1-what-a-server-actually-is">1. What a server actually is</a></li><li><a href="#2-everything-is-a-file-and-where-files-live">2. Everything is a file (and where files live)</a></li><li><a href="#3-users-groups-and-permissions">3. Users, groups and permissions</a></li><li><a href="#4-provisioning-the-machine">4. Provisioning the machine</a></li><li><a href="#5-ssh-the-front-door">5. SSH: the front door</a></li><li><a href="#6-the-firewall-default-deny">6. The firewall: default deny</a></li><li><a href="#7-defence-in-depth">7. Defence in depth</a></li><li><a href="#8-verify-do-not-assume">8. Verify, do not assume</a></li><li><a href="#9-make-it-repeatable">9. Make it repeatable</a></li><li><a href="#10-when-things-go-wrong-recovering-from-a-lockout">10. When things go wrong: recovering from a lockout</a></li><li><a href="#11-a-checklist-for-a-new-server">11. A checklist for a new server</a></li><li><a href="#what-comes-next">What comes next</a></li><li><a href="#sources-and-further-reading">Sources and further reading</a></li><li><a href="#quiz">Quiz</a></li></ol></nav>
+<blockquote class="epi">“Every program and every user of the system should operate using the least set of privileges necessary to complete the job.”<cite>Saltzer and Schroeder, <em>The Protection of Information in Computer Systems</em>, 1975</cite></blockquote>
+
 <p>This is the first post in a series on running real software on real servers: the part of engineering that decides whether your code is reachable, safe, and still alive at 3 a.m. The series follows the shape of a production deployment, from a blank virtual machine to a monitored, automatically deployed service.</p>
 <p>Today's topic is <strong>the foundation</strong>: what a Linux server actually is, how users and permissions work, how to provision a machine, how to lock down SSH, and how to put a firewall in front of everything. Nothing later in the series is safe if this layer is wrong, so we will go slowly and explain the <em>why</em> behind every command.</p>
 <p>All examples assume Debian or Ubuntu (the most common choice for a first server) and a root or <code>sudo</code> shell. Commands that change security settings are marked so you do not run them blindly, because <strong>the most common way to lose a server is to lock yourself out of it</strong>.</p>
@@ -77,28 +84,13 @@
 <p>The kernel boundary matters for security. A normal program cannot touch hardware or other programs' memory directly. It asks the kernel through <strong>system calls</strong> (<code>open</code>, <code>read</code>, <code>write</code>, <code>fork</code>, <code>execve</code>, <code>socket</code>...), and the kernel checks whether the caller is <em>allowed</em>. Almost all of system administration is configuring who is allowed to do what.</p>
 <h3 id="the-boot-sequence">The boot sequence</h3>
 <p>When the machine starts, a chain of programs hands control forward until your services are running. Knowing the chain tells you where to look when a server will not come up.</p>
-<pre class="mermaid">flowchart LR
-    FW[&quot;Firmware (UEFI/BIOS) runs self-tests and finds a boot device&quot;] --&gt; BL[&quot;Bootloader (GRUB) loads the kernel and initial RAM disk&quot;]
-    BL --&gt; K[&quot;Kernel starts, mounts the root filesystem, starts PID 1&quot;]
-    K --&gt; INIT[&quot;PID 1: systemd starts units in dependency order&quot;]
-    INIT --&gt; NET[&quot;Network up, filesystems mounted&quot;]
-    NET --&gt; SVC[&quot;Services start: sshd, cron, your app&quot;]
-    SVC --&gt; READY[&quot;Server is reachable&quot;]</pre>
+<ol class="steps line"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Firmware</b><span>UEFI/BIOS</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1"/></svg><div><b>Bootloader</b><span>GRUB</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10H7ZM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></svg><div><b>Kernel</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9a3 3 0 1 0 .1 0M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/></svg><div><b>systemd</b><span>PID 1</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><div><b>Network and mounts</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM9 11V8a3 3 0 0 1 6 0v3"/></svg><div><b>Services</b><span>sshd, cron, app</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1"/></svg><div><b>Server is reachable</b></div></li></ol>
 
 <p>On modern distributions PID 1 is <strong>systemd</strong>, the init system and service manager. You will meet it constantly: <code>systemctl status sshd</code> shows a service, <code>journalctl -u sshd</code> shows its logs. Cloud images also run <strong>cloud-init</strong> early in boot, which reads instructions from the provider (your SSH key, a hostname, a setup script) and applies them. That is how a brand-new VM already knows your key.</p>
 <h2 id="2-everything-is-a-file-and-where-files-live">2. Everything is a file (and where files live)</h2>
 <p>A guiding idea of Unix: <strong>resources are presented as files</strong>. Regular data, directories, devices (<code>/dev/sda</code>), processes (<code>/proc/1234</code>), kernel settings (<code>/proc/sys</code>, <code>/sys</code>), and sockets all appear in one tree and are accessed through the same few calls. That is why the same tool (<code>cat</code>, <code>grep</code>, <code>ls</code>) works on a log, a device and a process.</p>
 <p>The tree follows the <strong>Filesystem Hierarchy Standard</strong>:</p>
-<pre class="mermaid">flowchart TB
-    R[&quot;/ (root)&quot;] --&gt; ETC[&quot;/etc: system-wide configuration (text files)&quot;]
-    R --&gt; VAR[&quot;/var: data that changes: logs, caches, spools, databases&quot;]
-    R --&gt; USR[&quot;/usr: installed programs and libraries (mostly read-only)&quot;]
-    R --&gt; HOME[&quot;/home: users&#x27; personal files&quot;]
-    R --&gt; OPT[&quot;/opt and /srv: add-on software and data served by this machine&quot;]
-    R --&gt; TMP[&quot;/tmp: temporary files, cleared on reboot&quot;]
-    R --&gt; PROC[&quot;/proc and /sys: live view of kernel and processes (not on disk)&quot;]
-    R --&gt; DEV[&quot;/dev: device files&quot;]
-    R --&gt; BOOT[&quot;/boot: kernel and bootloader files&quot;]</pre>
+<figure class="ed-fig"><svg class="ed ed-a" viewBox="6 7 458 717" width="458" height="717"><defs><marker id="arr-3828d144d067" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" class="ed-arrow"></path></marker></defs><path class="ed-edge" d="M54.49188385860747 331.5Q8.51525203515277 146.96466064453125 208.30604574880743 59.5" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M56.33540013587021 331.5Q28.96851968333175 192.76393636067706 246.28947492415267 119.5" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M59.4787991737873 331.5Q46.95622697947178 220.49794259873806 270.5 193.34134418185116" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M96 335.4234234234234Q164.21428571428572 307.4617117117117 232.42857142857144 279.5" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M96 351Q132.25 351 168.5 351" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M96 367.5050505050505Q153.55232558139534 392.5025252525253 211.1046511627907 417.5" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M80.15384615384616 370.5Q148.60355029585799 430.75 217.05325443786984 491" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M56.46744422163685 370.5Q30.897432257522695 526.451416015625 243.7136202445804 610.5" marker-end="url(#arr-3828d144d067)"></path><path class="ed-edge" d="M54.45869374829298 370.5Q6.82995697509142 571.14208984375 203.58180491868671 670.5" marker-end="url(#arr-3828d144d067)"></path><g class="ed-node" data-node="R" transform="translate(58,351)"><rect class="ed-shape" x="-38" y="-19.5" width="76" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/ (root)</tspan></text></g><g class="ed-node" data-node="ETC" transform="translate(250,40)"><rect class="ed-shape" x="-73.5" y="-19.5" width="147" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/etc: configuration</tspan></text></g><g class="ed-node" data-node="VAR" transform="translate(300,100)"><rect class="ed-shape" x="-86" y="-19.5" width="172" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/var: logs, caches, data</tspan></text></g><g class="ed-node" data-node="USR" transform="translate(360,180)"><rect class="ed-shape" x="-89.5" y="-19.5" width="179" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/usr: programs, libraries</tspan></text></g><g class="ed-node" data-node="HOME" transform="translate(280,260)"><rect class="ed-shape" x="-67.5" y="-19.5" width="135" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/home: user files</tspan></text></g><g class="ed-node" data-node="OPT" transform="translate(256,351)"><rect class="ed-shape" x="-87.5" y="-29" width="175" height="58" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="-4.5">/opt and /srv: add-ons,</tspan><tspan x="0" y="14.5">served data</tspan></text></g><g class="ed-node" data-node="TMP" transform="translate(256,437)"><rect class="ed-shape" x="-67.5" y="-19.5" width="135" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/tmp: temporary</tspan></text></g><g class="ed-node" data-node="PROC" transform="translate(250,520)"><rect class="ed-shape" x="-95.5" y="-29" width="191" height="58" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="-4.5">/proc and /sys: live kernel</tspan><tspan x="0" y="14.5">view</tspan></text></g><g class="ed-node" data-node="DEV" transform="translate(290,630)"><rect class="ed-shape" x="-67.5" y="-19.5" width="135" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/dev: device files</tspan></text></g><g class="ed-node" data-node="BOOT" transform="translate(240,690)"><rect class="ed-shape" x="-66" y="-19.5" width="132" height="39" rx="6"></rect><text text-anchor="middle"><tspan x="0" y="5">/boot: boot files</tspan></text></g></svg></figure>
 
 <p>Three habits come from this layout:</p>
 <ul>
@@ -236,19 +228,19 @@ apt<span class="w"> </span>install<span class="w"> </span>-y<span class="w"> </s
 <h2 id="5-ssh-the-front-door">5. SSH: the front door</h2>
 <p><strong>SSH</strong> (Secure Shell) is how you administer a server remotely. It gives you an encrypted channel, authentication of both sides, and a remote shell, file copy (<code>scp</code>, <code>sftp</code>) and port forwarding. Because it is exposed to the whole internet, it is the first thing attackers probe, and the first thing to harden.</p>
 <h3 id="51-how-an-ssh-login-works">5.1 How an SSH login works</h3>
-<pre class="mermaid">sequenceDiagram
+<pre class="mermaid" data-icons="{}">sequenceDiagram
     participant C as Client (your laptop)
     participant S as Server (sshd)
-    C-&gt;&gt;S: Connect, negotiate protocol and algorithms
-    S-&gt;&gt;C: Host public key and key-exchange data
-    Note over C: Client checks the host key against ~/.ssh/known_hosts
-    C-&gt;&gt;S: Key exchange completes, both derive a session key
-    Note over C,S: From here on, traffic is encrypted and integrity-protected
-    C-&gt;&gt;S: &quot;I am deploy. Here is my public key&quot;
-    S-&gt;&gt;C: Challenge (random data, bound to the session)
-    C-&gt;&gt;S: Signature made with the private key
-    Note over S: Server checks the signature against ~/.ssh/authorized_keys
-    S-&gt;&gt;C: Authenticated, start the shell</pre>
+    C-&gt;&gt;S: Negotiate
+    S-&gt;&gt;C: Host key
+    Note over C: Check known_hosts
+    C-&gt;&gt;S: Session key
+    Note over C,S: Encrypted from here
+    C-&gt;&gt;S: &quot;deploy&quot; + public key
+    S-&gt;&gt;C: Challenge
+    C-&gt;&gt;S: Signature
+    Note over S: Check authorized_keys
+    S-&gt;&gt;C: Shell</pre>
 
 <p>Two separate trust questions are answered here, and people confuse them:</p>
 <ol>
@@ -310,12 +302,12 @@ Host db-1
 
 <h2 id="6-the-firewall-default-deny">6. The firewall: default deny</h2>
 <p>A <strong>firewall</strong> inspects network packets and decides whether to accept, reject or drop them. The right default for a server is <strong>deny everything inbound, then allow exactly what you serve</strong>. A service you forgot about (a debug port, a database bound to all interfaces) is a hole; a default-deny firewall turns forgotten services into closed doors.</p>
-<pre class="mermaid">flowchart LR
-    NET[&quot;Packet arrives from the internet&quot;] --&gt; EST{&quot;Part of an established connection?&quot;}
+<pre class="mermaid" data-icons="{&quot;DROP&quot;: &quot;M12 3l10 18H2ZM12 10v5M12 18h.1&quot;}">flowchart LR
+    NET[&quot;Packet&quot;] --&gt; EST{&quot;Established?&quot;}
     EST -- yes --&gt; ACC[&quot;Accept&quot;]
-    EST -- no --&gt; RULES{&quot;Matches an allow rule?&lt;br/&gt;(e.g. TCP 22, 80, 443)&quot;}
+    EST -- no --&gt; RULES{&quot;Allowed port?&quot;}
     RULES -- yes --&gt; ACC
-    RULES -- no --&gt; DROP[&quot;Drop (default deny)&quot;]</pre>
+    RULES -- no --&gt; DROP[&quot;&amp;nbsp;&lt;br/&gt;Drop (default deny)&quot;]</pre>
 
 <p>On Debian and Ubuntu, <code>ufw</code> ("uncomplicated firewall") is a friendly front end for the kernel's packet filter (<code>nftables</code>/<code>iptables</code> underneath):</p>
 <div class="hl"><pre><span></span><code>ufw<span class="w"> </span>default<span class="w"> </span>deny<span class="w"> </span>incoming<span class="w">        </span><span class="c1"># block everything inbound by default</span>
@@ -349,13 +341,7 @@ ufw<span class="w"> </span>status<span class="w"> </span>verbose<span class="w">
 <p>With key-only SSH, brute force cannot succeed anyway, so fail2ban mainly cuts log noise and protects other services (web logins, mail). It is cheap defence in depth, not a substitute for the controls above.</p>
 <h2 id="7-defence-in-depth">7. Defence in depth</h2>
 <p>No single control is enough, so you stack independent ones. If one fails, another still stands.</p>
-<pre class="mermaid">flowchart TB
-    A[&quot;Provider firewall: only expected ports reach the VM&quot;] --&gt; B[&quot;Host firewall (ufw): default deny&quot;]
-    B --&gt; C[&quot;sshd: keys only, no root, allow-list of users&quot;]
-    C --&gt; D[&quot;Accounts: unprivileged users, sudo with audit trail&quot;]
-    D --&gt; E[&quot;Patching: unattended security updates&quot;]
-    E --&gt; F[&quot;Services: bound to localhost unless public, run as their own users&quot;]
-    F --&gt; G[&quot;Detection: logs, fail2ban, alerts&quot;]</pre>
+<ol class="steps line"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6Z"/></svg><div><b>Provider firewall</b></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2ZM12 10v5M12 18h.1"/></svg><div><b>ufw</b><span>default deny</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM9 11V8a3 3 0 0 1 6 0v3"/></svg><div><b>sshd</b><span>keys only, no root</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Accounts</b><span>least privilege</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Patching</b><span>auto updates</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a4 4 0 1 0 .1 0M4 21c0-5 4-7 8-7s8 2 8 7"/></svg><div><b>Services</b><span>localhost, own users</span></div></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 0 .1 0M15 15l6 6"/></svg><div><b>Detection</b><span>logs, alerts</span></div></li></ol>
 
 <p>A useful way to think about it is a <strong>threat model</strong>: who might attack, what do they want, and how would they get it? For a public server the realistic attackers are automated scanners, which probe SSH and well-known web paths constantly, so an unprotected machine tends to see login attempts within minutes of going online. They are not targeting <em>you</em>; they are trying everything, everywhere. The controls above defeat that class of attacker. Targeted attackers need more, and that is what later posts (TLS, web-layer hardening, CI scanning, monitoring) add.</p>
 <h2 id="8-verify-do-not-assume">8. Verify, do not assume</h2>
@@ -400,15 +386,7 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>ssh<span class="w"> 
 <p>The same server built from this file is identical every time, and you can review it in a pull request. Tools like Ansible, Terraform (for the infrastructure itself) and NixOS take the idea further and are covered later in the series.</p>
 <h2 id="10-when-things-go-wrong-recovering-from-a-lockout">10. When things go wrong: recovering from a lockout</h2>
 <p>You will eventually lock yourself out. Know the way back in before you need it:</p>
-<pre class="mermaid">flowchart TD
-    A[&quot;Cannot SSH in&quot;] --&gt; B{&quot;Does the host respond at all? (ping, provider console)&quot;}
-    B -- no --&gt; C[&quot;Check provider status, instance state and cloud firewall&quot;]
-    B -- yes --&gt; D{&quot;Port 22 reachable? (nc -vz host 22)&quot;}
-    D -- no --&gt; E[&quot;Firewall or sshd not listening: use the provider&#x27;s web console&quot;]
-    D -- yes --&gt; F{&quot;Authentication failing?&quot;}
-    F -- yes --&gt; G[&quot;Wrong key or user? Check -v output, permissions on ~/.ssh, AllowUsers&quot;]
-    F -- no --&gt; H[&quot;Read the server log: journalctl -u ssh&quot;]
-    E --&gt; I[&quot;Fix via console: ufw allow OpenSSH, systemctl restart ssh&quot;]</pre>
+<div class="tree"><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM9 11V8a3 3 0 0 1 6 0v3"/></svg><div><b>Cannot SSH in</b></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7H4ZM4 13h16v7H4ZM8 7.5h.1M8 16.5h.1"/></svg><div><b>Host responds?</b></div></div><ul><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><div><b>Check provider</b></div></div></li><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Port 22 open?</b></div></div><ul><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><div><b>Use web console</b></div></div><ul><li><div class="row"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0"/></svg><div><b>Fix via console</b></div></div></li></ul></li><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM9 11V8a3 3 0 0 1 6 0v3"/></svg><div><b>Auth failing?</b></div></div><ul><li><div class="row"><em>yes</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg><div><b>Check key and user</b></div></div></li><li><div class="row"><em>no</em><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6ZM9 11V8a3 3 0 0 1 6 0v3"/></svg><div><b>journalctl -u ssh</b></div></div></li></ul></li></ul></li></ul></li></ul></li></ul></div>
 
 <p>Practical rules: <strong><code>ssh -v</code> (and <code>-vv</code>) shows exactly where authentication fails</strong>; the cloud <strong>web console</strong> gives you a login path that does not depend on SSH or the network firewall (set a local password on <code>deploy</code> for console use, or use the provider's rescue mode); and <strong>snapshot the machine before risky changes</strong>, so the worst case is a rollback and not a rebuild.</p>
 <h2 id="11-a-checklist-for-a-new-server">11. A checklist for a new server</h2>
@@ -463,7 +441,6 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>ssh<span class="w"> 
 </main>
 </div>
 </div>
-<script src="../../assets/wallpaper.js"></script>
 <script src="../../assets/blog-page.js"></script>
 </body>
 </html>
